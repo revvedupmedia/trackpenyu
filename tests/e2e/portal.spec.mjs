@@ -134,3 +134,19 @@ test('backup "Termasuk fail": resit & video latar masuk ZIP pada laluan asal', a
   await expect(page.locator('#backupProgress')).toContainText('1 fail gagal')
   expect(page.errors).toEqual([])
 })
+
+test('animasi pembukaan: sekali selepas log masuk, tidak pada muat semula', async ({ page }) => {
+  await boot(page, { session: false, user: KERANI, tables: { staff_profiles: profiles } })
+  await page.goto('login.html')
+  await page.fill('#email', KERANI.email); await page.fill('#pw', 'betul'); await page.click('#btn')
+  await page.waitForURL(/portal\.html/)
+  await expect(page.locator('#lpp-intro')).toBeAttached()
+  // Lapisan tidak menyekat klik semasa animasi.
+  await expect(page.locator('#lpp-intro')).toHaveCSS('pointer-events', 'none')
+  await expect(page.locator('#lpp-intro')).toHaveCount(0, { timeout: 5000 })
+  await expect(page.locator('#hello')).toContainText('Kerani Ujian')
+  await page.reload()
+  await expect(page.locator('#hello')).toContainText('Kerani Ujian')
+  await expect(page.locator('#lpp-intro')).toHaveCount(0)
+  expect(page.errors).toEqual([])
+})
