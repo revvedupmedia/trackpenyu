@@ -235,6 +235,8 @@
 </style>
 <!-- Selepas <style> di atas, sama kedudukan dengan Tailwind CDN dahulu (utiliti menang). -->
 <link rel="stylesheet" href="tailwind.css" />
+<link rel="stylesheet" href="../shared/kemas.css" />
+<script src="../shared/gerak.js"></script>
 </head>
 <body class="dark">
 <script src="../shared/intro.js"></script>
@@ -248,14 +250,14 @@
 
 <nav id="navbar" class="fixed bottom-0 inset-x-0 px-4 pb-4 hidden">
   <div class="frosted flex items-center justify-around px-2 py-2 max-w-md mx-auto overflow-x-auto">
-    <button id="navEntry" onclick="go('entry')" class="flex flex-col items-center px-2.5 py-1.5">🐢<span class="text-[10px]">Entri</span></button>
-    <button onclick="go('entries')" class="flex flex-col items-center px-2.5 py-1.5">📋<span class="text-[10px]">Log</span></button>
-    <button onclick="go('dashboard')" class="flex flex-col items-center px-2.5 py-1.5">📊<span class="text-[10px]">Dashboard</span></button>
-    <button id="navAdmin" onclick="go('admin')" class="flex-col items-center px-2.5 py-1.5 hidden">⚙️<span class="text-[10px]">Admin</span></button>
-    <button onclick="toggleTheme()" class="flex flex-col items-center px-2.5 py-1.5"><span id="themeIcon">🌙</span><span class="text-[10px]">Mod</span></button>
-    <a id="navPortal" href="../portal.html" class="flex-col items-center px-2.5 py-1.5 hidden">🏠<span class="text-[10px]">Portal</span></a>
-    <a id="navPw" href="../login.html?tukar=1&amp;next=penyu%2F" class="flex-col items-center px-2.5 py-1.5 hidden">🔑<span class="text-[10px]">Kata laluan</span></a>
-    <button onclick="logout()" class="flex flex-col items-center px-2.5 py-1.5">🚪<span class="text-[10px]">Keluar</span></button>
+    <button id="navEntry" data-r="entry" onclick="go('entry')" class="flex flex-col items-center px-2.5 py-1.5"><svg class="k-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span class="text-[10px]">Entri</span></button>
+    <button data-r="entries" onclick="go('entries')" class="flex flex-col items-center px-2.5 py-1.5"><svg class="k-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span class="text-[10px]">Log</span></button>
+    <button data-r="dashboard" onclick="go('dashboard')" class="flex flex-col items-center px-2.5 py-1.5"><svg class="k-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg><span class="text-[10px]">Dashboard</span></button>
+    <button id="navAdmin" data-r="admin" onclick="go('admin')" class="flex-col items-center px-2.5 py-1.5 hidden"><svg class="k-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span class="text-[10px]">Admin</span></button>
+    <button onclick="toggleTheme()" class="flex flex-col items-center px-2.5 py-1.5"><span id="themeIcon"></span><span class="text-[10px]">Mod</span></button>
+    <a id="navPortal" href="../portal.html" class="flex-col items-center px-2.5 py-1.5 hidden"><svg class="k-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/></svg><span class="text-[10px]">Portal</span></a>
+    <a id="navPw" href="../login.html?tukar=1&amp;next=penyu%2F" class="flex-col items-center px-2.5 py-1.5 hidden"><svg class="k-ikon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></svg><span class="text-[10px]">Kata laluan</span></a>
+    <button onclick="logout()" class="flex flex-col items-center px-2.5 py-1.5"><svg class="k-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg><span class="text-[10px]">Keluar</span></button>
   </div>
 </nav>
 
@@ -276,13 +278,21 @@ const MONTH_SHEET_NAMES = ['JAN','FEB','MAC','APRIL','MEI','JUN','JULAI','OGOS',
 let state = { island: sessionStorage.getItem('penyu-island') || null, profile: null, editTarget: null, entriesTab: 'saya' }
 
 // ---------- Theme ----------
+// Ikon tema: bulan (mod cerah sekarang, tekan untuk gelap) / matahari.
+const THEME_ICON = {
+  light: '<svg class="k-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+  dark: '<svg class="k-ikon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+}
 function toggleTheme() {
   const html = document.documentElement
   const isDark = html.classList.contains('dark')
-  html.classList.toggle('dark', !isDark)
-  html.classList.toggle('light', isDark)
-  document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙'
-  localStorage.setItem('penyu-theme', isDark ? 'light' : 'dark')
+  const apply = () => {
+    html.classList.toggle('dark', !isDark)
+    html.classList.toggle('light', isDark)
+    document.getElementById('themeIcon').innerHTML = THEME_ICON[isDark ? 'light' : 'dark']
+    localStorage.setItem('penyu-theme', isDark ? 'light' : 'dark')
+  }
+  if (window.lppTema) window.lppTema(apply); else apply()
 }
 window.toggleTheme = toggleTheme
 
@@ -292,14 +302,15 @@ async function logout() {
   await portalLogout()
 }
 window.logout = logout
-const savedTheme = localStorage.getItem('penyu-theme') || 'dark'
+const savedTheme = localStorage.getItem('penyu-theme') || 'light'
 document.documentElement.classList.remove('dark','light')
 document.documentElement.classList.add(savedTheme)
-document.getElementById('themeIcon').textContent = savedTheme === 'dark' ? '🌙' : '☀️'
+document.getElementById('themeIcon').innerHTML = THEME_ICON[savedTheme === 'dark' ? 'dark' : 'light']
 
 // ---------- Background video (repo file) ----------
 const bgVideoEl = document.getElementById('bgvideo')
-bgVideoEl.src = '../assets/background.mp4'
+// Reka bentuk Kemas: tiada video di belakang kandungan (jimat data juga).
+if (!document.documentElement.classList.contains('kemas')) bgVideoEl.src = '../assets/background.mp4'
 bgVideoEl.onerror = () => { bgVideoEl.style.display = 'none' }
 
 // ---------- Offline queue ----------
@@ -340,10 +351,10 @@ function clearDraft(key) { localStorage.removeItem('draft-' + key) }
 // ---------- Toast notifications ----------
 function toast(message, type = 'info') {
   const host = document.getElementById('toastHost')
-  const icons = { success:'✅', error:'⚠️', info:'💬' }
+  const icons = { success:'✓', error:'!', info:'i' }
   const el = document.createElement('div')
   el.className = `toast toast-${type}`
-  el.innerHTML = `<span>${icons[type] || icons.info}</span><span>${message}</span>`
+  el.innerHTML = `<span class="toast-ic">${icons[type] || icons.info}</span><span>${message}</span>`
   host.appendChild(el)
   const dismiss = () => {
     el.classList.add('leaving')
@@ -540,6 +551,7 @@ document.addEventListener('keydown', (e) => {
   if (goBack()) e.preventDefault()
 })
 
+let lastRoute = null
 async function render(route) {
   // Skrin lama (login di sini dulu) => halaman login bersama.
   if (['login', 'forgot', 'resetpw'].includes(route)) { location.replace('../login.html'); return }
@@ -550,6 +562,12 @@ async function render(route) {
     history.replaceState(null, '', '#dashboard')
   }
   if (IN_APP_ROUTES.includes(route) && !state.island) route = 'island'
+  // Peralihan ikut arah: skrin di kanan menu masuk dari kanan, dan sebaliknya.
+  const NAV_ORDER = ['island','entry','editentry','entries','dashboard','monthdetail','admin']
+  const prevIdx = NAV_ORDER.indexOf(lastRoute), nextIdx = NAV_ORDER.indexOf(route)
+  document.documentElement.style.setProperty('--k-dx', prevIdx < 0 || nextIdx < 0 || prevIdx === nextIdx ? '0px' : (nextIdx > prevIdx ? '28px' : '-28px'))
+  lastRoute = route
+  document.querySelectorAll('#navbar [data-r]').forEach(b => b.classList.toggle('on', b.dataset.r === route))
   trackRoute(route)
   document.getElementById('navbar').classList.toggle('hidden', !['entry','entries','dashboard','admin'].includes(route))
   if (state.profile) {
@@ -1252,7 +1270,7 @@ function buildMenetasForm() {
       c.querySelector('#m_diramBox').innerHTML = `
         <div class="flex justify-between"><span class="opacity-70">Telur diram ${MONTH_LABELS[month-1]} ${year} · ${ramLabel(ram)}</span><span class="font-display text-lg tabular-num">${(d.b+d.t).toLocaleString()}</span></div>
         ${ram === 'ALL' ? '' : `<div class="flex justify-between text-xs opacity-70 tabular-num"><span>Bertag ${d.b.toLocaleString()}</span><span>Tak Bertag ${d.t.toLocaleString()}</span></div>`}
-        ${existing ? '<div class="text-xs text-amber-300 mt-1">✏️ Rekod ini sudah wujud — hantar semula akan mengemaskini.</div>' : ''}
+        ${existing ? '<div class="text-xs text-amber-300 mt-1">Rekod ini sudah wujud — hantar semula akan mengemaskini.</div>' : ''}
         ${note}`
       const dr = loadDraft('menetas') || {}
       const sameKey = dr.year == year && dr.month == month && dr.ram === ram
@@ -1475,7 +1493,7 @@ async function screenEntries() {
             <div class="text-xs opacity-75 tabular-num">${e.summary}</div>
             <div class="text-[11px] opacity-50">${e.ownerName}</div>
           </div>
-          ${canEdit ? '<span class="opacity-50">✏️</span>' : ''}
+          ${canEdit ? '<span class="opacity-50" aria-hidden="true">›</span>' : ''}
         </div>
       `, 'mb-2 p-2')
       if (bulkMode) {
@@ -1735,6 +1753,12 @@ function destroyCharts() { chartInstances.forEach(c => c.destroy()); chartInstan
 // Lets hover/touch trigger the tooltip anywhere along a column, not just
 // exactly on top of a point/bar — much easier to hit with a finger.
 const CHART_INTERACTION = { mode: 'index', intersect: false }
+// Warna carta: reka bentuk Kemas (mod cerah) guna hijau LPP yang lebih gelap
+// supaya jelas atas latar putih; selain itu warna asal (ditala untuk gelap).
+const kp = (kemasCerah, asal) => {
+  const h = document.documentElement.classList
+  return h.contains('kemas') && !h.contains('dark') ? kemasCerah : asal
+}
 // Kad masuk dengan animasi skala (.screen); carta yang dicipta semasa animasi
 // diukur sedikit kecil. Ukur semula semua carta bila animasi kad tamat.
 document.addEventListener('animationend', (e) => {
@@ -1880,7 +1904,7 @@ async function screenMonthDetail() {
     const rate = L.telur_menetas != null && L.jumlah_telur ? (Math.round(L.telur_menetas / L.jumlah_telur * 1000) / 10) + '%' : '—'
     const cell = (k, v) => `<div><div class="text-[11px] opacity-70">${k}</div><div class="font-display text-xl tabular-num">${v}</div></div>`
     const lc = card(`
-      <div class="eyebrow mb-3">📜 Rekod Lama (Bulanan)</div>
+      <div class="eyebrow mb-3">Rekod Lama (Bulanan)</div>
       <div class="grid grid-cols-3 gap-3 mb-2">
         ${cell('Penyu / Sarang', (L.bilangan_penyu ?? 0).toLocaleString())}
         ${cell('Telur Dikutip', L.telur_dikutip == null ? '—' : L.telur_dikutip.toLocaleString())}
@@ -2133,14 +2157,14 @@ async function screenDashboard() {
   stats.appendChild(card(target ? `
     <div class="flex items-center justify-between mb-2">
       <div class="eyebrow">Misi Tahun ${year}</div>
-      <div class="text-xs font-bold px-2 py-1 rounded-full tabular-num ${pctReal >= 100 ? 'bg-amber-400/25 text-amber-200' : 'bg-emerald-400/20 text-emerald-300'}" title="Peratus sasaran tahunan dicapai">${pctReal >= 100 ? '🎯 ' : ''}${pctReal}% SASARAN</div>
+      <div class="text-xs font-bold px-2 py-1 rounded-full tabular-num ${pctReal >= 100 ? 'bg-amber-400/25 text-amber-200' : 'bg-emerald-400/20 text-emerald-300'}" title="Peratus sasaran tahunan dicapai">${pctReal}% sasaran</div>
     </div>
     <div class="font-display text-5xl tabular-num mb-1"><span id="heroCount">0</span> <span class="text-lg opacity-60">/ ${target.toLocaleString()}</span></div>
     <div class="xp-bar mt-3">
       <div class="xp-fill" id="heroBar" style="width:0%; background:${progressColor(pct)}; box-shadow:${progressGlow(pct)};"></div>
       ${[25,50,75].map(m => `<div class="milestone" style="left:${m}%"></div>`).join('')}
     </div>
-    <div class="text-sm mt-3 flex items-center gap-2"><span>🐢</span><span><b class="tabular-num" id="cntPenyu">0</b> <span class="opacity-70">penyu mendarat</span></span></div>
+    <div class="text-sm mt-3 flex items-center gap-2"><span><b class="tabular-num" id="cntPenyu">0</b> <span class="opacity-70">penyu mendarat</span></span></div>
     <div class="text-xs opacity-70 mt-2">${pct}% menuju sasaran · Baki ${(target-jumlahTelur).toLocaleString()} telur</div>
     <div class="text-xs mt-1">${deltaHTML(jumlahTelur, cmpTelur, { big: true })}</div>
   ` : `
@@ -2154,7 +2178,7 @@ async function screenDashboard() {
       <div class="flex items-center gap-2 text-xs"><span class="w-10 font-semibold tabular-num">${year}</span><div class="flex-1 h-3 rounded-full bg-white/5 overflow-hidden"><div class="cmp-bar h-full rounded-full" data-w="${Math.round(jumlahTelur/cmpMax*100)}" style="width:0%; background:linear-gradient(90deg,#1F6F78,#6EE7B7); transition:width 1.1s cubic-bezier(.16,1,.3,1)"></div></div><span class="w-16 text-right tabular-num">${jumlahTelur.toLocaleString()}</span></div>
       <div class="flex items-center gap-2 text-xs opacity-80"><span class="w-10 font-semibold tabular-num">${cmpYear}</span><div class="flex-1 h-3 rounded-full bg-white/5 overflow-hidden"><div class="cmp-bar h-full rounded-full" data-w="${Math.round(cmpTelur/cmpMax*100)}" style="width:0%; background:rgba(148,163,184,.6); transition:width 1.1s cubic-bezier(.16,1,.3,1)"></div></div><span class="w-16 text-right tabular-num">${cmpTelur.toLocaleString()}</span></div>
     </div>
-    <div class="text-sm mt-3 flex items-center gap-2"><span>🐢</span><span><b class="tabular-num" id="cntPenyu">0</b> <span class="opacity-70">penyu / sarang</span></span></div>
+    <div class="text-sm mt-3 flex items-center gap-2"><span><b class="tabular-num" id="cntPenyu">0</b> <span class="opacity-70">penyu / sarang</span></span></div>
     ${year >= thisYear ? `<div class="text-[11px] opacity-60 mt-2">Sasaran ${year} belum ditetapkan untuk ${viewIsland} (Admin → Sasaran)</div>` : ''}
   `, 'mb-4'))
 
@@ -2163,11 +2187,11 @@ async function screenDashboard() {
   const canDownload = state.profile?.role !== 'lihat'
   stats.appendChild(flatCard(`
     <button id="presModeBtn" class="btn btn-primary w-full flex items-center justify-center gap-2" style="padding-top:.9rem; padding-bottom:.9rem; font-size:1rem">
-      <span>🎬</span><span>Mod Pembentangan</span>
+      <span>Mod Pembentangan</span>
     </button>
     <p class="text-xs opacity-60 mt-2 mb-3 text-center">Skrin penuh, interaktif — pilih pulau &amp; tahun, banding on-demand. Terbaik di PC / projektor.</p>
     ${canDownload ? `<button id="presentBtn" class="btn btn-ghost w-full flex items-center justify-center gap-2 text-sm">
-      <span>📄</span><span>Muat turun PowerPoint</span>
+      <span>Muat turun PowerPoint</span>
     </button>
     <div id="presentPick" class="hidden mt-3">
       <p class="text-xs opacity-70 mb-2 text-center">Slaid sama macam Mod Pembentangan (tanpa animasi). Fail .pptx boleh dibuka di PowerPoint atau Google Slides.</p>
@@ -2222,7 +2246,7 @@ async function screenDashboard() {
         <div class="month-hp-fill" data-fill="${fill}" style="width:0%; background:linear-gradient(90deg,#164e54,#2FA4B8);"></div>
         <div class="month-hp-ghost" style="position:absolute; left:${Math.round(prev / peak * 100)}%; top:8px; bottom:8px; width:2px; background:rgba(255,255,255,.55); ${prev ? '' : 'display:none;'}"></div>
         <div class="month-hp-content">
-          <span class="month-hp-label">${label}${isPeak ? ' 🔝' : ''}</span>
+          <span class="month-hp-label">${label}${isPeak ? ' ▲' : ''}</span>
           <span class="month-hp-value tabular-num"><span class="mhp-count" data-count="${actual}">0</span></span>
           <span class="month-hp-pct tabular-num">${actual === 0 && prev === 0 ? '<span class="opacity-50">tiada</span>' : d === null ? `<span class="opacity-60">${cmpYear}: 0</span>` : `<span class="${d >= 0 ? 'text-emerald-300' : 'text-orange-300'}">${d >= 0 ? '▲' : '▼'}${Math.abs(d)}%</span> <span class="opacity-60">vs ${cmpYear}</span>`}</span>
         </div>
@@ -2235,7 +2259,7 @@ async function screenDashboard() {
       <div class="month-hp ${achieved ? 'achieved' : ''} cursor-pointer" data-month="${m}">
         <div class="month-hp-fill" data-fill="${mTarget ? fillPct : 0}" style="width:0%; background:${progressColor(mPct)};"></div>
         <div class="month-hp-content">
-          <span class="month-hp-label">${label}${achieved ? ' 🏆' : ''}</span>
+          <span class="month-hp-label">${label}${achieved ? ' ✓' : ''}</span>
           <span class="month-hp-value tabular-num"><span class="mhp-count" data-count="${actual}">0</span> / ${mTarget ? mTarget.toLocaleString() : '—'}</span>
           <span class="month-hp-pct tabular-num">${mTarget ? mPct + '%' : ''}</span>
         </div>
@@ -2245,7 +2269,7 @@ async function screenDashboard() {
 
   const monthGridCard = flatCard(`
     <div class="eyebrow mb-1">${hasTargets ? 'Progress Bulanan' : 'Telur Ditanam Ikut Bulan'} ${year}</div>
-    <p class="text-xs opacity-50 mb-3">${hasTargets ? 'Tekan mana-mana bulan untuk lihat jadual harian penuh' : `Bar = telur bulan itu berbanding bulan tertinggi · garis putih = ${cmpYear} · 🔝 bulan puncak · tekan untuk butiran`}</p>
+    <p class="text-xs opacity-50 mb-3">${hasTargets ? 'Tekan mana-mana bulan untuk lihat jadual harian penuh' : `Bar = telur bulan itu berbanding bulan tertinggi · garis putih = ${cmpYear} · ▲ bulan puncak · tekan untuk butiran`}</p>
     <div class="grid grid-cols-3 gap-2">${hpCells}</div>
   `, 'mb-4')
   stats.appendChild(monthGridCard)
@@ -2349,8 +2373,8 @@ async function screenDashboard() {
   const barCtx = stats.querySelector('#chartBar').getContext('2d')
   const barChart = new Chart(barCtx, {
     type: 'bar',
-    data: { labels: MONTH_LABELS, datasets: [{ label:'Telur', data: monthly.map(m=>m.telur), backgroundColor:'#2E9099', borderRadius:6 }] },
-    options: { interaction: CHART_INTERACTION, plugins:{legend:{display:false}}, scales:{ y:{ grid:{color:'rgba(255,255,255,.06)'}, ticks:{color:'#9ca3af', precision:0} }, x:{ grid:{display:false}, ticks:{color:'#9ca3af'} } } }
+    data: { labels: MONTH_LABELS, datasets: [{ label:'Telur', data: monthly.map(m=>m.telur), backgroundColor:kp('#2F8F74','#2E9099'), borderRadius:6 }] },
+    options: { interaction: CHART_INTERACTION, plugins:{legend:{display:false}}, scales:{ y:{ grid:{color:kp('rgba(16,26,22,.07)','rgba(255,255,255,.06)')}, ticks:{color:'#9ca3af', precision:0} }, x:{ grid:{display:false}, ticks:{color:'#9ca3af'} } } }
   })
   chartInstances.push(barChart)
   attachChartExpand(barCard, () => `Trend Bulanan ${year} — ${currentMetric === 'telur' ? 'Jumlah Telur' : 'Bilangan Penyu'}`, () => barChart)
@@ -2363,8 +2387,8 @@ async function screenDashboard() {
   const lineCtx = stats.querySelector('#chartLine').getContext('2d')
   const lineChart = new Chart(lineCtx, {
     type: 'line',
-    data: { labels: MONTH_LABELS, datasets: [{ label:'Kumulatif', data: cumulativeChart('telur'), borderColor:'#6EE7B7', backgroundColor:'rgba(110,231,183,.15)', fill:true, tension:.35 }] },
-    options: { interaction: CHART_INTERACTION, plugins:{legend:{display:false}}, scales:{ y:{ grid:{color:'rgba(255,255,255,.06)'}, ticks:{color:'#9ca3af', precision:0} }, x:{ grid:{display:false}, ticks:{color:'#9ca3af'} } } }
+    data: { labels: MONTH_LABELS, datasets: [{ label:'Kumulatif', data: cumulativeChart('telur'), borderColor:kp('#17604A','#6EE7B7'), backgroundColor:kp('rgba(23,96,74,.08)','rgba(110,231,183,.15)'), fill:true, tension:.35 }] },
+    options: { interaction: CHART_INTERACTION, plugins:{legend:{display:false}}, scales:{ y:{ grid:{color:kp('rgba(16,26,22,.07)','rgba(255,255,255,.06)')}, ticks:{color:'#9ca3af', precision:0} }, x:{ grid:{display:false}, ticks:{color:'#9ca3af'} } } }
   })
   chartInstances.push(lineChart)
   attachChartExpand(lineCard, () => stats.querySelector('#cumulativeLabel').textContent, () => lineChart)
@@ -2385,7 +2409,7 @@ async function screenDashboard() {
     if (compareChart) { compareChart.destroy(); chartInstances = chartInstances.filter(c => c !== compareChart); compareChart = null }
     const years = Array.from({length:nYears}, (_,i) => year - i).reverse()
     const { data: multi } = await supabase.rpc('get_multi_year_monthly', { p_years: years, p_island: viewIsland })
-    const colors = ['#2E9099','#6EE7B7','#E0A458','#E1604C','#9AB18F']
+    const colors = kp(['#A3B1AB','#17604A','#B7791F','#B42318','#1D5D8A'], ['#2E9099','#6EE7B7','#E0A458','#E1604C','#9AB18F'])
     const datasets = years.map((y,i) => ({
       label: String(y),
       data: (multi?.[y] || monthly.map(m=>({month:m.month,telur:0}))).map(m=>m.telur),
@@ -2395,7 +2419,7 @@ async function screenDashboard() {
     compareChart = new Chart(compareCtx, {
       type: 'line',
       data: { labels: MONTH_LABELS, datasets },
-      options: { interaction: CHART_INTERACTION, plugins:{legend:{labels:{color:'#9ca3af'}}}, scales:{ y:{ grid:{color:'rgba(255,255,255,.06)'}, ticks:{color:'#9ca3af'} }, x:{ grid:{display:false}, ticks:{color:'#9ca3af'} } } }
+      options: { interaction: CHART_INTERACTION, plugins:{legend:{labels:{color:'#9ca3af'}}}, scales:{ y:{ grid:{color:kp('rgba(16,26,22,.07)','rgba(255,255,255,.06)')}, ticks:{color:'#9ca3af'} }, x:{ grid:{display:false}, ticks:{color:'#9ca3af'} } } }
     })
     chartInstances.push(compareChart)
   }
@@ -2409,7 +2433,7 @@ async function screenDashboard() {
   let hatchPrev = emptyHatch()
   const rateOf = (m, b) => (m + b) ? Math.round(m / (m + b) * 1000) / 10 : null
   const sumOf = (arr, k) => arr.reduce((s, r) => s + (Number(r[k]) || 0), 0)
-  const axisOpts = (extra = {}) => ({ y:{ grid:{color:'rgba(255,255,255,.06)'}, ticks:{color:'#9ca3af', precision:0}, ...(extra.y||{}) }, x:{ grid:{display:false}, ticks:{color:'#9ca3af'}, ...(extra.x||{}) } })
+  const axisOpts = (extra = {}) => ({ y:{ grid:{color:kp('rgba(16,26,22,.07)','rgba(255,255,255,.06)')}, ticks:{color:'#9ca3af', precision:0}, ...(extra.y||{}) }, x:{ grid:{display:false}, ticks:{color:'#9ca3af'}, ...(extra.x||{}) } })
   let hatchChart = null
   let yearlySeries = null
   let hatchView = localStorage.getItem('penyu-hatchview') || 'donut'
@@ -2458,7 +2482,7 @@ async function screenDashboard() {
           { label: 'Buruk', data: hatchNow.map(r => r.buruk||0), backgroundColor: HATCH_COLORS.buruk, borderRadius: 4, stack: 's' },
           { label: 'Belum direkod', data: belum, backgroundColor: HATCH_COLORS.belum, borderRadius: 4, stack: 's' }
         ] },
-        options: { interaction: CHART_INTERACTION, plugins: { legend, tooltip: { callbacks: { footer: (items) => { const r = hatchNow[items[0].dataIndex]; const k = rateOf(r.menetas||0, r.buruk||0); return `Diram ${(r.telur||0).toLocaleString()}${k === null ? '' : ` · Kadar ${k}%`}` } } } }, scales: { ...axisOpts(), x: { stacked: true, grid:{display:false}, ticks:{color:'#9ca3af'} }, y: { stacked: true, grid:{color:'rgba(255,255,255,.06)'}, ticks:{color:'#9ca3af', precision:0} } } }
+        options: { interaction: CHART_INTERACTION, plugins: { legend, tooltip: { callbacks: { footer: (items) => { const r = hatchNow[items[0].dataIndex]; const k = rateOf(r.menetas||0, r.buruk||0); return `Diram ${(r.telur||0).toLocaleString()}${k === null ? '' : ` · Kadar ${k}%`}` } } } }, scales: { ...axisOpts(), x: { stacked: true, grid:{display:false}, ticks:{color:'#9ca3af'} }, y: { stacked: true, grid:{color:kp('rgba(16,26,22,.07)','rgba(255,255,255,.06)')}, ticks:{color:'#9ca3af', precision:0} } } }
       }
     } else if (hatchView === 'kadar') {
       cfg = {
@@ -2510,7 +2534,7 @@ async function screenDashboard() {
     const withData = yearlySeries.filter(r => r.telur > 0).sort((a, b) => b.telur - a.telur)
     const rank = withData.findIndex(r => r.year === year) + 1
     const rk = stats.querySelector('#heroRank')
-    if (rk && rank) rk.innerHTML = rank === 1 ? '🏆 Tertinggi sejak ' + withData.map(r => r.year).sort()[0] : `#${rank} daripada ${withData.length} tahun`
+    if (rk && rank) rk.innerHTML = rank === 1 ? 'Tertinggi sejak ' + withData.map(r => r.year).sort()[0] : `#${rank} daripada ${withData.length} tahun`
     if (hatchView === 'tahunan') renderHatchChart()
   })
   if (hatchView === 'kadar' || hatchView === 'bilangan') renderHatchChart()
@@ -2536,8 +2560,8 @@ async function screenAdmin() {
       ${islandPill()}
     </div>
     ${isKerani ? '' : `<div class="seg mb-5" id="adminTabs">
-      <button type="button" data-t="data">⚙️ Data &amp; Tetapan</button>
-      <button type="button" data-t="pres">🎬 Pembentangan</button>
+      <button type="button" data-t="data">Data &amp; Tetapan</button>
+      <button type="button" data-t="pres">Pembentangan</button>
     </div>`}
     <div id="adminBody" class="space-y-5 stagger"></div>
     <div id="adminPres" class="space-y-5 hidden"></div>`
@@ -3460,12 +3484,12 @@ git push</pre>
         <h2 class="font-display text-lg">Teks Pembentangan</h2>
         <span id="pt_status" class="text-xs opacity-60"></span>
       </div>
-      <p class="text-sm opacity-70 mb-4">Ubah teks yang dipapar dalam <b>🎬 Mod Pembentangan</b>. Kosongkan medan untuk guna teks asal. Tekan <b>Pratonton</b> untuk lihat dahulu sebelum simpan.</p>
+      <p class="text-sm opacity-70 mb-4">Ubah teks yang dipapar dalam <b>Mod Pembentangan</b>. Kosongkan medan untuk guna teks asal. Tekan <b>Pratonton</b> untuk lihat dahulu sebelum simpan.</p>
       <div id="pt_warn" class="hidden text-xs text-amber-300 mb-3 border border-amber-500/40 rounded-lg p-2"></div>
       <div id="pt_form" class="opacity-50 pointer-events-none">
         <div class="text-sm font-semibold mb-2">Animasi</div>
         <div class="seg mb-1" id="pt_anim">
-          <button type="button" data-v="hidup">🐢 Hidup</button>
+          <button type="button" data-v="hidup">Hidup</button>
           <button type="button" data-v="ringkas">Ringkas</button>
           <button type="button" data-v="mati">Mati</button>
         </div>
@@ -3483,9 +3507,9 @@ git push</pre>
         <div class="text-[11px] opacity-60 mb-2">Dipapar selepas Rumusan, hanya jika diisi.</div>
         <div class="grid grid-cols-2 gap-2 mb-4" id="pt_closing"></div>
         <div class="grid grid-cols-3 gap-2">
-          <button id="pt_preview" class="btn btn-ghost">👁 Pratonton</button>
+          <button id="pt_preview" class="btn btn-ghost">Pratonton</button>
           <button id="pt_reset" class="btn btn-ghost">↺ Set semula</button>
-          <button id="pt_save" class="btn btn-primary">💾 Simpan</button>
+          <button id="pt_save" class="btn btn-primary">Simpan</button>
         </div>
         <div id="pt_resetConfirm" class="hidden text-xs mt-3 border border-amber-500/40 rounded-lg p-2">
           Kembalikan semua medan kepada teks asal? (Belum disimpan sehingga anda tekan Simpan.)
@@ -3548,7 +3572,7 @@ git push</pre>
       const btn = q('#pt_save'); btn.disabled = true; btn.textContent = 'Menyimpan…'
       const value = collect()
       const { error } = await supabase.from('app_settings').upsert({ key: 'presentation', value, updated_at: new Date().toISOString() }, { onConflict: 'key' })
-      btn.disabled = false; btn.textContent = '💾 Simpan'
+      btn.disabled = false; btn.textContent = 'Simpan'
       if (error) { toast('Gagal simpan: ' + error.message, 'error'); return }
       q('#pt_status').textContent = 'Disimpan ' + new Date().toLocaleString('ms-MY')
       toast('Teks pembentangan disimpan', 'success')
@@ -4223,7 +4247,7 @@ function injectPresStyles() {
   .pres-up { color:#6EE7B7 } .pres-down { color:#F2A07B }
   .pres select { background:#0b2a35; color:#fff; border:1px solid rgba(110,231,183,.5); border-radius:999px; padding:.45rem 2rem .45rem .9rem; font-weight:700; font-size:1rem; }
   .pres-insight { display:flex; gap:14px; align-items:flex-start; padding:16px 18px; }
-  .pres-insight .ic { font-size:1.6rem; line-height:1; }
+  .pres-insight .ic { flex:none; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; font-size:.9rem; font-weight:700; line-height:1; background:rgba(110,231,183,.16); color:#6EE7B7; }
   .pres-eggc { position:absolute; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; }
   .pres-beach { display:block; width:min(1000px,100%); height:88px; margin-top:18px; }
   .pres-prose { font-size:clamp(1.02rem,1.55vw,1.3rem); line-height:1.7; max-width:62ch; text-align:left; white-space:normal; }
@@ -4310,8 +4334,8 @@ async function openPresentation(opts = {}) {
       <img src="../assets/logo.png" alt="" onerror="this.style.display='none'" />
       <div class="pres-crumb" id="presCrumb"><b>Lembaga Pengurusan Penyu</b></div>
       <div style="flex:1"></div>
-      <button class="pres-btn" id="pIsl" style="display:none">🏝 Pulau</button>
-      <button class="pres-btn" id="pYear" style="display:none">📅 Tahun</button>
+      <button class="pres-btn" id="pIsl" style="display:none">Pulau</button>
+      <button class="pres-btn" id="pYear" style="display:none">Tahun</button>
       <button class="pres-btn" id="pFull" title="Skrin penuh (F)">⛶</button>
       <button class="pres-btn" id="pClose" title="Keluar (Esc di skrin utama)">✕</button>
     </div>
@@ -4813,8 +4837,7 @@ async function openPresentation(opts = {}) {
               ['🐣', 'Anak penyu menetas', s.menetas]
             ].map((c, i) => `
               <div class="pres-card p-5 pa" ${delay(i, .35)}>
-                <div style="font-size:1.6rem">${c[0]}</div>
-                <div class="pres-num mt-1" style="font-size:clamp(1.8rem,3.4vw,3rem)" data-count="${c[2]}" data-wait="${450 + i * 150}">0</div>
+                                <div class="pres-num mt-1" style="font-size:clamp(1.8rem,3.4vw,3rem)" data-count="${c[2]}" data-wait="${450 + i * 150}">0</div>
                 <div class="text-sm opacity-70">${c[1]}</div>
                 ${C.prevYear && i < 4 ? `<div class="text-xs mt-1">${i === 3 ? hatchCmpTxt(c[2], S.year, s, C.prevYear.menetas, C.prevYear.y, C.prevYear) : `${deltaTxt(c[2], [C.prevYear.penyu, C.prevYear.dikutip, C.prevYear.telur][i])} <span class="opacity-60">vs ${C.prevYear.y}</span>`}</div>` : ''}
               </div>`).join('')}
@@ -4829,7 +4852,7 @@ async function openPresentation(opts = {}) {
       show(`
         ${head(`${isl.name} · ${S.year}`, 'Perjalanan 12 bulan')}
         <div class="pres-card p-5 pa" ${delay(2)} style="width:min(1200px,100%); height:clamp(300px,52vh,520px)"><canvas id="c1"></canvas></div>
-        ${landas.length ? `<div class="text-sm opacity-75 mt-4 pa" ${delay(3)}>🌊 Tiada pendaratan direkod: <b>${landas.join(', ')}</b> — musim landas, kakitangan tidak dapat ke pulau.</div>` : ''}`, (scr) => {
+        ${landas.length ? `<div class="text-sm opacity-75 mt-4 pa" ${delay(3)}>Tiada pendaratan direkod: <b>${landas.join(', ')}</b> — musim landas, kakitangan tidak dapat ke pulau.</div>` : ''}`, (scr) => {
         const ds = [{ label: 'Telur ditanam', data: months.map(r => r.telur), backgroundColor: months.map((r, i) => i === C.s.active.reduce((b, x) => x.telur > (months[b]?.telur || 0) ? x.m : b, 0) ? '#E0A458' : '#2FA4B8'), borderRadius: 8, order: 2 }]
         if (showDikutip) ds.push({ type: 'line', label: 'Telur dikutip', data: months.map(r => r.dikutip), borderColor: 'rgba(255,255,255,.7)', borderDash: [6, 5], pointRadius: 0, borderWidth: 2, order: 1, noLabel: true })
         ds.push({ type: 'line', label: 'Penyu / sarang', data: months.map(r => r.penyu), yAxisID: 'y2', borderColor: '#A7F3D0', backgroundColor: '#A7F3D0', pointRadius: 4, tension: .35, borderWidth: 2, order: 0, hidden: true })
@@ -4862,10 +4885,10 @@ async function openPresentation(opts = {}) {
       show(`
         ${head(`${isl.name} · ${S.year}`, 'Bulan terbaik & terendah')}
         <div class="grid gap-5" style="width:min(1200px,100%); grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
-          ${card2('🏆 Bulan terbaik', '#E0A458', best, `<div class="text-sm mt-3 opacity-90">${best.menetas + best.buruk ? `Kadar menetas bulan ini: <b>${(best.menetas / (best.menetas + best.buruk) * 100).toFixed(1)}%</b>` : ''}</div>`, 0)}
-          ${card2('📉 Bulan terendah (yang ada pendaratan)', '#7DD3FC', low, `<div class="text-sm mt-3 opacity-90">${act.length} bulan ada pendaratan tahun ini</div>`, 1)}
+          ${card2('Bulan terbaik', '#E0A458', best, `<div class="text-sm mt-3 opacity-90">${best.menetas + best.buruk ? `Kadar menetas bulan ini: <b>${(best.menetas / (best.menetas + best.buruk) * 100).toFixed(1)}%</b>` : ''}</div>`, 0)}
+          ${card2('Bulan terendah (yang ada pendaratan)', '#7DD3FC', low, `<div class="text-sm mt-3 opacity-90">${act.length} bulan ada pendaratan tahun ini</div>`, 1)}
         </div>
-        ${bestRate ? `<div class="pres-card p-4 mt-5 pa text-sm" ${delay(3, .3)} style="width:min(1200px,100%)">🐣 Kadar menetas tertinggi: <b>${MONTH_FULL[bestRate.m]}</b> — ${(bestRate.menetas / (bestRate.menetas + bestRate.buruk) * 100).toFixed(1)}% (${fmt(bestRate.menetas)} anak penyu)</div>` : ''}`)
+        ${bestRate ? `<div class="pres-card p-4 mt-5 pa text-sm" ${delay(3, .3)} style="width:min(1200px,100%)">Kadar menetas tertinggi: <b>${MONTH_FULL[bestRate.m]}</b> — ${(bestRate.menetas / (bestRate.menetas + bestRate.buruk) * 100).toFixed(1)}% (${fmt(bestRate.menetas)} anak penyu)</div>` : ''}`)
       return
     }
 
@@ -4967,10 +4990,10 @@ async function openPresentation(opts = {}) {
       show(`
         ${head(isl.name, `${S.year} dalam sejarah ${ser[0].y}–${ser[ser.length - 1].y}`)}
         <div class="grid gap-3 mb-4" style="width:min(1200px,100%); grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
-          <div class="pres-card p-4 pa" ${delay(0, .2)}><div class="text-xs opacity-70">🏆 Tahun tertinggi</div><div class="pres-num" style="font-size:1.6rem; color:#E0A458">${best.y}</div><div class="text-xs opacity-75">${fmt(best.dikutip)} telur dikutip</div></div>
-          <div class="pres-card p-4 pa" ${delay(1, .2)}><div class="text-xs opacity-70">📉 Tahun terendah</div><div class="pres-num" style="font-size:1.6rem; color:#7DD3FC">${worst.y}</div><div class="text-xs opacity-75">${fmt(worst.dikutip)} telur dikutip</div></div>
-          ${bestRate ? `<div class="pres-card p-4 pa" ${delay(2, .2)}><div class="text-xs opacity-70">🐣 Kadar menetas terbaik</div><div class="pres-num" style="font-size:1.6rem; color:#6EE7B7">${bestRate.y}</div><div class="text-xs opacity-75">${bestRate.rate.toFixed(1)}%</div></div>` : ''}
-          <div class="pres-card p-4 pa" ${delay(3, .2)}><div class="text-xs opacity-70">📍 ${S.year}</div><div class="pres-num" style="font-size:1.6rem">#${C.rank}</div><div class="text-xs opacity-75">${deltaTxt(s.dikutip, avg)} berbanding purata</div></div>
+          <div class="pres-card p-4 pa" ${delay(0, .2)}><div class="text-xs opacity-70">Tahun tertinggi</div><div class="pres-num" style="font-size:1.6rem; color:#E0A458">${best.y}</div><div class="text-xs opacity-75">${fmt(best.dikutip)} telur dikutip</div></div>
+          <div class="pres-card p-4 pa" ${delay(1, .2)}><div class="text-xs opacity-70">Tahun terendah</div><div class="pres-num" style="font-size:1.6rem; color:#7DD3FC">${worst.y}</div><div class="text-xs opacity-75">${fmt(worst.dikutip)} telur dikutip</div></div>
+          ${bestRate ? `<div class="pres-card p-4 pa" ${delay(2, .2)}><div class="text-xs opacity-70">Kadar menetas terbaik</div><div class="pres-num" style="font-size:1.6rem; color:#6EE7B7">${bestRate.y}</div><div class="text-xs opacity-75">${bestRate.rate.toFixed(1)}%</div></div>` : ''}
+          <div class="pres-card p-4 pa" ${delay(3, .2)}><div class="text-xs opacity-70">Kedudukan ${S.year}</div><div class="pres-num" style="font-size:1.6rem">#${C.rank}</div><div class="text-xs opacity-75">${deltaTxt(s.dikutip, avg)} berbanding purata</div></div>
         </div>
         <div class="pres-card p-5 pa" ${delay(4, .2)} style="width:min(1200px,100%); height:clamp(260px,42vh,440px)"><canvas id="c5"></canvas></div>
         <div class="text-xs opacity-60 mt-2 pa" ${delay(5, .2)}>Klik mana-mana tahun pada graf untuk terus ke laporan tahun itu.</div>`, (scr) => {
@@ -5014,13 +5037,13 @@ async function openPresentation(opts = {}) {
       show(`
         ${head(`${isl.name} · ${S.year}`, 'Rumusan')}
         <div class="grid gap-3" style="width:min(1000px,100%)">
-          ${ins.map((t, i) => `<div class="pres-card pres-insight pa" ${delay(i, .35)}><div class="ic">${t[0]}</div><div style="font-size:clamp(1rem,1.6vw,1.25rem); line-height:1.5">${t[1]}</div></div>`).join('')}
+          ${ins.map((t, i) => `<div class="pres-card pres-insight pa" ${delay(i, .35)}><div class="ic">${i + 1}</div><div style="font-size:clamp(1rem,1.6vw,1.25rem); line-height:1.5">${t[1]}</div></div>`).join('')}
         </div>
         ${MODE === 'hidup' ? `<canvas class="pres-beach pa" id="beachC" ${delay(ins.length, .35)} aria-hidden="true"></canvas>` : ''}
         <div class="flex gap-3 mt-5 flex-wrap justify-center pa" ${delay(ins.length + 1, .35)}>
-          <button class="pres-btn" id="rIsl" style="font-size:1rem; padding:.7rem 1.3rem">🏝 Pulau lain</button>
-          <button class="pres-btn" id="rYear" style="font-size:1rem; padding:.7rem 1.3rem">📅 Tahun lain</button>
-          <button class="pres-btn" id="rHome" style="font-size:1rem; padding:.7rem 1.3rem">🏠 Utama</button>
+          <button class="pres-btn" id="rIsl" style="font-size:1rem; padding:.7rem 1.3rem">Pulau lain</button>
+          <button class="pres-btn" id="rYear" style="font-size:1rem; padding:.7rem 1.3rem">Tahun lain</button>
+          <button class="pres-btn" id="rHome" style="font-size:1rem; padding:.7rem 1.3rem">Utama</button>
           ${hasClosing ? '<button class="pres-btn" id="rEnd" style="font-size:1rem; padding:.7rem 1.3rem; border-color:rgba(110,231,183,.6)">Penutup →</button>' : ''}
         </div>`, (scr) => {
         scr.querySelector('#rIsl').onclick = () => { dir = -1; renderIslands() }
@@ -5044,7 +5067,7 @@ async function openPresentation(opts = {}) {
         ${P.date ? `<div class="pres-eyebrow pa" ${delay(2, .6)}>${presEsc(P.date)}</div>` : ''}
         <div class="flex gap-3 mt-4 flex-wrap justify-center pa" ${delay(3, .6)}>
           <button class="pres-btn" id="cBack" style="font-size:1rem; padding:.7rem 1.3rem">‹ Rumusan</button>
-          <button class="pres-btn" id="cHome" style="font-size:1rem; padding:.7rem 1.3rem">🏠 Utama</button>
+          <button class="pres-btn" id="cHome" style="font-size:1rem; padding:.7rem 1.3rem">Utama</button>
         </div>
       </div>`, (scr) => {
       scr.querySelector('#cBack').onclick = () => back()

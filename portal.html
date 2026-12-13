@@ -10,8 +10,9 @@
 <meta name="theme-color" content="#0A1F2B" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<script>try { document.documentElement.classList.add(localStorage.getItem('penyu-theme') || 'dark') } catch { document.documentElement.classList.add('dark') }</script>
+<script>try { document.documentElement.classList.add(localStorage.getItem('penyu-theme') || 'light') } catch { document.documentElement.classList.add('light') }</script>
 <link rel="stylesheet" href="shared/portal.css" />
+<script src="shared/gerak.js"></script>
 <style>
   .greet { padding: 28px 0 22px; }
   .greet h1 { font-size: clamp(28px, 5vw, 40px); }
@@ -48,6 +49,7 @@
   .btn-danger { background: transparent; color: #FF8A8A; border-color: rgba(255,107,107,.45); }
   .err-list li { display: flex; flex-direction: column; gap: 2px; font-size: 13px; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.18); word-break: break-word; }
 </style>
+<link rel="stylesheet" href="shared/kemas.css" />
 </head>
 <body>
 <script src="shared/intro.js"></script>
@@ -58,7 +60,7 @@
   <header class="topbar">
     <a class="brand" href="./"><img src="assets/logo.png" alt="" onerror="this.remove()" /><span class="brand-name">Portal LPP</span></a>
     <div class="actions">
-      <button class="icon-toggle" id="theme" title="Tukar mod gelap/cerah">🌙</button>
+      <button class="icon-toggle" id="theme" title="Tukar mod gelap/cerah" aria-label="Tukar mod gelap/cerah"></button>
       <button class="btn btn-ghost" id="logout">Log Keluar</button>
     </div>
   </header>
@@ -67,16 +69,16 @@
     <section class="greet rise">
       <h1 id="hello">Selamat datang</h1>
       <p id="who"></p>
-      <a class="link-btn small" id="changePw" href="login.html?tukar=1" style="display:inline-block;margin-top:8px">🔑 Tukar kata laluan</a>
+      <a class="link-btn small" id="changePw" href="login.html?tukar=1" style="display:inline-block;margin-top:8px">Tukar kata laluan</a>
     </section>
     <div id="notice" class="msg msg-err" hidden></div>
     <div class="app-grid rise" id="apps"></div>
 
     <section id="adminZone" class="admin-zone" hidden>
-      <h2>🛠 Pentadbiran</h2>
+      <h2>Pentadbiran</h2>
       <div class="card staff-card">
         <div class="staff-head">
-          <div><h3>👥 Urus Staf</h3>
+          <div><h3>Urus Staf</h3>
           <p class="muted small" style="margin:0">Daftar akaun baharu, tukar peranan & pulau, nyahaktif, reset MFA. Akaun login baharu dicipta dahulu di Supabase → Authentication → Add user.</p></div>
           <button class="btn btn-ghost" id="staffReload" title="Muat semula">↻</button>
         </div>
@@ -85,7 +87,7 @@
       </div>
       <div class="admin-grid">
         <div class="card">
-          <h3>💾 Backup Data</h3>
+          <h3>Backup Data</h3>
           <p class="muted small">Muat turun semua jadual database dan senarai akaun login (Excel untuk dibaca + JSON untuk dipulihkan) dalam satu fail ZIP. Simpan di Google Drive atau komputer pejabat.</p>
           <div id="backupStatus" class="msg" hidden></div>
           <label class="check"><input type="checkbox" id="backupFiles"> Termasuk fail resit Minyak &amp; video latar (lebih besar, lebih lama)</label>
@@ -93,7 +95,7 @@
           <p class="small muted" id="backupProgress" style="margin:8px 0 0"></p>
         </div>
         <div class="card">
-          <h3>🐞 Log Ralat</h3>
+          <h3>Log Ralat</h3>
           <p class="muted small">Ralat yang berlaku pada telefon atau komputer staf, 30 terkini.</p>
           <ul id="errList" class="err-list"><li class="muted small">Memuatkan...</li></ul>
         </div>
@@ -113,14 +115,22 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<':
 document.getElementById('logout').onclick = logout
 
 const themeBtn = document.getElementById('theme')
-const setThemeIcon = () => { themeBtn.textContent = document.documentElement.classList.contains('light') ? '☀️' : '🌙' }
+// Ikon garis (bukan emoji): bulan dalam mod cerah, matahari dalam mod gelap.
+const THEME_SVG = {
+  light: '<svg class="k-ikon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+  dark: '<svg class="k-ikon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+}
+const setThemeIcon = () => { themeBtn.innerHTML = THEME_SVG[document.documentElement.classList.contains('light') ? 'light' : 'dark'] }
 themeBtn.onclick = () => {
   const html = document.documentElement
   const toLight = !html.classList.contains('light')
-  html.classList.toggle('light', toLight)
-  html.classList.toggle('dark', !toLight)
-  try { localStorage.setItem('penyu-theme', toLight ? 'light' : 'dark') } catch {}
-  setThemeIcon()
+  const apply = () => {
+    html.classList.toggle('light', toLight)
+    html.classList.toggle('dark', !toLight)
+    try { localStorage.setItem('penyu-theme', toLight ? 'light' : 'dark') } catch {}
+    setThemeIcon()
+  }
+  if (window.lppTema) window.lppTema(apply); else apply()
 }
 setThemeIcon()
 

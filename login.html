@@ -9,8 +9,9 @@
 <meta name="theme-color" content="#0A1F2B" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<script>try { document.documentElement.classList.add(localStorage.getItem('penyu-theme') || 'dark') } catch { document.documentElement.classList.add('dark') }</script>
+<script>try { document.documentElement.classList.add(localStorage.getItem('penyu-theme') || 'light') } catch { document.documentElement.classList.add('light') }</script>
 <link rel="stylesheet" href="shared/portal.css" />
+<script src="shared/gerak.js"></script>
 <style>
   main { min-height: calc(100svh - 80px); display: grid; align-content: center; padding: 8px 0 48px; }
   .card { padding: 30px 24px 26px; border-radius: 28px; }
@@ -25,6 +26,7 @@
   .bg-tint { background: radial-gradient(ellipse at 50% 40%, rgba(10,31,43,.6), rgba(10,31,43,.93) 75%); }
   html.light .bg-tint { background: radial-gradient(ellipse at 50% 40%, rgba(237,227,207,.6), rgba(237,227,207,.94) 75%); }
 </style>
+<link rel="stylesheet" href="shared/kemas.css" />
 </head>
 <body>
 <video class="bg-video" src="assets/background.mp4" autoplay muted loop playsinline aria-hidden="true"></video>

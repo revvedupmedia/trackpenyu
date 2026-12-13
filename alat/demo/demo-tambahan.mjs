@@ -93,7 +93,7 @@ try { if (typeof window !== 'undefined') window.confirm = () => true } catch {}
     const b = document.createElement('div')
     b.setAttribute('aria-label', 'Mod demo')
     b.style.cssText = 'position:fixed;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:2147483600;display:flex;gap:8px;align-items:center;background:rgba(17,24,20,.82);color:#fff;font:600 11px/1 system-ui,sans-serif;padding:4px 4px 4px 10px;border-radius:999px;opacity:.85;backdrop-filter:blur(6px);pointer-events:auto'
-    const t = document.createElement('span'); t.textContent = 'DEMO'; t.title = 'Demo: tidak disambung ke database sebenar'; t.style.textShadow = 'none'
+    const t = document.createElement('span'); t.textContent = 'DEMO'; t.title = 'Demo: tidak disambung ke database sebenar'; t.style.textShadow = 'none'; t.style.setProperty('color', '#fff', 'important')
     const r = document.createElement('button'); r.type = 'button'; r.textContent = 'Set semula'
     r.style.cssText = 'border:0;border-radius:999px;background:#fff;color:#111;font:600 11px/1 system-ui,sans-serif;padding:5px 9px;cursor:pointer;text-shadow:none'
     // confirm() disekat dalam bingkai artifact: tekan dua kali untuk sahkan.
