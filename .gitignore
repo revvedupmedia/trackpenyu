@@ -5,3 +5,6 @@ tests/playwright-report/
 Backup_PortalLPP_*
 backup-*.json
 pulih.sql
+
+# Demo pembentangan (alat/demo): mengandungi data sebenar, jangan commit.
+.demo-out/

@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+// Bina DEMO Portal LPP: app sebenar (login, portal, Penyu) berjalan atas
+// database tiruan dalam pelayar, diisi dari fail backup Portal. Untuk
+// pembentangan: apa-apa yang ditekan dalam demo TIDAK sampai ke Supabase.
+//
+//   node alat/demo/bina-demo.mjs <backup-*.json> <folder-keluar>
+//
+// Privasi: hanya jadual Penyu dibawa masuk. Nama, emel, catatan staf, log
+// masuk, audit dan Minyak TIDAK dimasukkan; pencipta rekod = "Staf Demo".
+// Folder keluar mengandungi data sebenar (jumlah penyu/telur): JANGAN commit.
+import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const [src, out] = process.argv.slice(2)
+if (!src || !out) { console.error('Guna: node alat/demo/bina-demo.mjs <backup-*.json> <folder-keluar>'); process.exit(1) }
+
+const b = JSON.parse(readFileSync(src, 'utf8'))
+if (!b.meta || !b.data) throw new Error('Bukan fail backup Portal LPP')
+
+const DEMO_USER = { id: 'u-demo', email: 'demo@portal-lpp.demo' }
+const STAF = 'u-demo-staf'
+const join_ = { staff_profiles: { full_name: 'Staf Demo', island: null } }
+const clean = (rows = [], { who = true, note = true } = {}) => rows.map((r) => {
+  const x = { ...r }
+  if (who) { if ('created_by' in x) x.created_by = STAF; if ('updated_by' in x && x.updated_by) x.updated_by = STAF; Object.assign(x, join_) }
+  if (note && 'catatan' in x) x.catatan = null
+  return x
+})
+const tables = {
+  staff_profiles: [
+    { id: DEMO_USER.id, full_name: 'Pegawai Demo', role: 'admin', island: 'PTB', active: true, tukar_kata_laluan: false },
+    { id: STAF, full_name: 'Staf Demo', role: 'staff', island: 'PTB', active: true, tukar_kata_laluan: false },
+  ],
+  daily_entries: clean(b.data.daily_entries),
+  nest_records: clean(b.data.nest_records),
+  monthly_summaries: clean(b.data.monthly_summaries, { who: false }),
+  monthly_hatch: clean(b.data.monthly_hatch),
+  monthly_targets: b.data.monthly_targets || [],
+  targets: b.data.targets || [],
+  app_settings: (b.data.app_settings || []).filter((r) => r.key === 'presentation').map((r) => ({ ...r, updated_by: null })),
+  import_log: clean(b.data.import_log, { note: false }).map((r) => ({ ...r, file_name: r.file_name ? 'fail-import.xlsx' : r.file_name })),
+}
+const seed = { session: false, user: DEMO_USER, aal: 'aal2', tables, accounts: [{ ...DEMO_USER, mfa: true }] }
+const ver = `${b.meta.created_at || ''}-${Date.now()}`
+
+// 1) Salin laman (tanpa Minyak, ujian, alat, fail repo).
+rmSync(out, { recursive: true, force: true })
+mkdirSync(out, { recursive: true })
+for (const f of ['index.html', 'login.html', 'portal.html', 'manifest.json']) cpSync(join(ROOT, f), join(out, f))
+for (const d of ['shared', 'penyu']) cpSync(join(ROOT, d), join(out, d), { recursive: true })
+mkdirSync(join(out, 'assets'))
+// Templat Excel tidak dibawa: muat turun disekat dalam paparan artifact.
+for (const f of ['logo.png', 'background.mp4', 'icon-192.png', 'icon-512.png'])
+  if (existsSync(join(ROOT, 'assets', f))) cpSync(join(ROOT, 'assets', f), join(out, 'assets', f))
+
+// 2) Portal demo: Minyak dibuang dari senarai app; versi ditanda demo.
+const authPath = join(out, 'shared', 'auth.js')
+let auth = readFileSync(authPath, 'utf8')
+auth = auth.replace(/\n\s*\{ id: 'minyak'[\s\S]*?roles: \[[^\]]*\] \}/, '')
+auth = auth.replace(/export const APP_VERSION = '([^']+)'/, "export const APP_VERSION = '$1-demo'")
+if (/id: 'minyak'/.test(auth)) throw new Error('Gagal buang Minyak dari APPS')
+writeFileSync(authPath, auth)
+// Tiada service worker dalam demo (cache lama boleh mengelirukan).
+for (const f of ['index.html', 'login.html', 'portal.html', 'penyu/index.html']) {
+  const p = join(out, f)
+  writeFileSync(p, readFileSync(p, 'utf8').replace(/navigator\.serviceWorker\.register\([^)]*\)/g, 'Promise.resolve()'))
+}
+
+// Library: hanya Chart.js diperlukan untuk demo. Ia dimuat dari jsDelivr
+// (fail npm rasmi, sama bait dengan vendor/ — disemak dengan SRI) kerana
+// artifact hanya membenarkan CDN yang disenaraikan. Excel/PowerPoint/PDF
+// tidak berfungsi dalam bingkai artifact (muat turun disekat), jadi
+// library itu diganti dengan mesej mesra.
+const CHART = '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" integrity="sha384-G436+Z2nlA8+PNoeRvWdxKbvOf8E/y+lYxqht2iBwNHTQDV5CJr3+AGVj8fGZi5t" crossorigin="anonymous"></script>'
+const TIADA = "<script>window.__demoTiada=function(){throw new Error('tidak tersedia dalam demo')};window.PptxGenJS=window.__demoTiada</script>"
+{
+  const p = join(out, 'penyu', 'index.html')
+  let h = readFileSync(p, 'utf8')
+  for (const [a, b] of [
+    ['<script src="../vendor/chartjs-4.4.4/chart.umd.js"></script>', CHART],
+    ['<script src="../vendor/sheetjs-0.20.3/xlsx.full.min.js"></script>', ''],
+    ['<script src="../vendor/pptxgenjs-3.12.0/pptxgen.bundle.js"></script>', TIADA],
+  ]) { if (!h.includes(a)) throw new Error('Tidak jumpa: ' + a); h = h.replace(a, b) }
+  writeFileSync(p, h)
+}
+// 3) Ganti supabase-js dengan database tiruan + data.
+const fake = readFileSync(join(ROOT, 'tests', 'fixtures', 'fake-supabase.mjs'), 'utf8')
+  .replace('export function createClient(', 'function fakeCreateClient(')
+const extra = readFileSync(join(ROOT, 'alat', 'demo', 'demo-tambahan.mjs'), 'utf8')
+const head = `// DEMO Portal LPP: database tiruan dalam pelayar (alat/demo/bina-demo.mjs).
+const DEMO_VER = ${JSON.stringify(ver)}
+try {
+  if (localStorage.__demoVer !== DEMO_VER) {
+    localStorage.clear()
+    localStorage.__fake = JSON.stringify(${JSON.stringify(seed)})
+    localStorage.__demoVer = DEMO_VER
+  }
+} catch {}
+`
+const vendorDir = readFileSync(join(ROOT, 'shared', 'auth.js'), 'utf8').match(/vendor\/(supabase-js-[^/]+)\//)[1]
+mkdirSync(join(out, 'vendor', vendorDir), { recursive: true })
+writeFileSync(join(out, 'vendor', vendorDir, 'supabase-js.min.mjs'), head + fake + '\n' + extra)
+
+const n = (t) => tables[t].length
+console.log(`Demo dibina di ${out}: ${n('daily_entries')} entri harian, ${n('monthly_summaries')} ringkasan bulanan, ${n('monthly_hatch')} menetas bulanan, ${n('targets')} sasaran.`)
