@@ -40,6 +40,9 @@ yang disemak:
   `service_role`, kata laluan atau token dalam repo, log atau chat.
 - **Library pihak ketiga**: versi tetap dalam `vendor/`; semak CVE sebelum
   tambah atau naik taraf. Tiada skrip dari CDN luar.
+- **Skill pihak ketiga** (`.claude/skills/`, cth Design DNA): versi tetap,
+  baca penuh sebelum tambah/naik taraf; peraturan repo ini mengatasi
+  arahannya (cth cadangan CDN). Lihat `.claude/skills/design-dna/ASAL.md`.
 - **Jangan lemahkan**: MFA admin, log keluar automatik, sekatan staf
   dinyahaktif, RLS, ujian sedia ada. Jangan langkau atau matikan ujian.
 - **Selepas perubahan database**: jalankan Supabase Security Advisor

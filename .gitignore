@@ -5,3 +5,4 @@ tests/playwright-report/
 Backup_PortalLPP_*
 backup-*.json
 pulih.sql
+.claude/skills/design-dna/scripts/node_modules/
