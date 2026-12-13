@@ -29,6 +29,7 @@
   .staff-row { border-radius: 12px; background: rgba(0,0,0,.18); border: 1px solid transparent; }
   .staff-row.open { border-color: var(--accent); }
   .staff-row.off { opacity: .6; }
+  .staff-off-toggle { display: flex; justify-content: center; padding-top: 4px; }
   .staff-sum { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 12px; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; font: inherit; }
   .staff-name { font-weight: 600; font-size: 14.5px; }
   .staff-sub { grid-column: 1; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -171,7 +172,8 @@ else {
 const ISLANDS = [['PTB', 'Talang-Talang Besar'], ['PTK', 'Talang-Talang Kechil'], ['PSB', 'Satang Besar']]
 const ROLES = Object.entries(ROLE_LABEL)
 const fmtDay = (d) => d ? new Date(d).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' }) : 'belum pernah'
-let staffOpen = null, staffFlash = null
+// Staf nyahaktif disembunyikan dahulu; butang di bawah senarai untuk tunjuk.
+let staffOpen = null, staffFlash = null, staffShowOff = false
 
 async function setupStaff() {
   const list = document.getElementById('staffList'), msg = document.getElementById('staffMsg')
@@ -187,7 +189,9 @@ async function setupStaff() {
   // Mesej hasil tindakan terakhir diutamakan; jika tiada, ingatkan akaun belum didaftar.
   if (staffFlash) { say(staffFlash, true); staffFlash = null }
   else say(pending ? `${pending} akaun login belum didaftar sebagai staf. Tekan untuk daftar.` : '', true)
-  for (const a of data) {
+  const isOff = (a) => a.registered && !a.active
+  const off = data.filter(isOff)
+  const row = (a) => {
     const li = document.createElement('li')
     li.className = 'staff-row' + (a.registered && !a.active ? ' off' : '') + (staffOpen === a.id ? ' open' : '')
     const role = ROLES.find(r => r[0] === a.role)?.[1]
@@ -200,6 +204,20 @@ async function setupStaff() {
     li.querySelector('.staff-sum').onclick = () => { staffOpen = staffOpen === a.id ? null : a.id; setupStaff() }
     if (staffOpen === a.id) li.appendChild(staffEditor(a, say))
     list.appendChild(li)
+  }
+  data.filter(a => !isOff(a)).forEach(row)
+  if (off.length) {
+    const li = document.createElement('li')
+    li.className = 'staff-off-toggle'
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'btn btn-ghost'
+    b.id = 'staffOffToggle'
+    b.textContent = staffShowOff ? `▲ Sembunyi staf nyahaktif (${off.length})` : `▼ Tunjuk staf nyahaktif (${off.length})`
+    b.onclick = () => { staffShowOff = !staffShowOff; setupStaff() }
+    li.appendChild(b)
+    list.appendChild(li)
+    if (staffShowOff) off.forEach(row)
   }
 }
 
