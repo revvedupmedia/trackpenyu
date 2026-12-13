@@ -90,6 +90,7 @@ function showLogin(prefill = '') {
       btn.textContent = 'Log Masuk'
       return
     }
+    baruMasuk = true
     await afterLogin()
   }
 }
@@ -98,13 +99,20 @@ function showLogin(prefill = '') {
 // atau dipaksa bila akaun masih guna kata laluan sementara dari admin).
 const WANT_CHANGE = new URLSearchParams(location.search).get('tukar') === '1'
 let loginProfile = null
+// Log masuk melalui borang (bukan sesi lama): mainkan animasi pembukaan sekali
+// di halaman seterusnya (shared/intro.js).
+let baruMasuk = false
+function masuk() {
+  if (baruMasuk) { try { sessionStorage.setItem('lpp-intro', '1') } catch {} }
+  location.replace(nextUrl())
+}
 
 // Langkah terakhir selepas log masuk (dan MFA admin): kata laluan sementara
 // mesti ditukar dahulu; jika tidak, terus ke app.
 function done() {
   if (loginProfile?.tukar_kata_laluan) return showChangePw(true)
   if (WANT_CHANGE) return showChangePw(false)
-  location.replace(nextUrl())
+  masuk()
 }
 
 // Selepas kata laluan: admin mesti lepasi MFA (kod 6 digit) sebelum masuk.
@@ -241,7 +249,7 @@ async function showChangePw(forced) {
       // Tanda dipadam oleh database bila kata laluan bertukar.
       const { data: p } = await supabase.from('staff_profiles').select('*').eq('id', user.id).maybeSingle()
       if (p?.tukar_kata_laluan) return showErr('Kata laluan sudah ditukar, tetapi status akaun belum dikemas kini. Sila hubungi admin.')
-      location.replace(nextUrl())
+      masuk()
       return
     }
     view.innerHTML = `${head('Kata Laluan Ditukar', 'Gunakan kata laluan baharu pada log masuk seterusnya.')}
