@@ -61,7 +61,22 @@ let auth = readFileSync(authPath, 'utf8')
 auth = auth.replace(/\n\s*\{ id: 'minyak'[\s\S]*?roles: \[[^\]]*\] \}/, '')
 auth = auth.replace(/export const APP_VERSION = '([^']+)'/, "export const APP_VERSION = '$1-demo'")
 if (/id: 'minyak'/.test(auth)) throw new Error('Gagal buang Minyak dari APPS')
+// Demo tidak menghubungi Supabase: alamat projek sebenar tidak perlu ada.
+auth = auth.replace(/export const SUPABASE_URL = '[^']+'/, "export const SUPABASE_URL = 'https://demo.invalid'")
+auth = auth.replace(/const SUPABASE_ANON_KEY = '[^']+'/, "const SUPABASE_ANON_KEY = 'demo'")
+if (!auth.includes('demo.invalid')) throw new Error('Gagal ganti SUPABASE_URL')
 writeFileSync(authPath, auth)
+// Penerangan ringkas untuk carian artifact.
+{
+  const p = join(out, 'index.html')
+  const meta = '<meta name="claude:search" content="Demo portal pemuliharaan penyu dengan log masuk staf, dashboard telur dan pendaratan penyu bagi tiga pulau, mod pembentangan skrin penuh dan borang entri harian. Berjalan atas salinan data dalam pelayar, tanpa sambungan ke database sebenar." />'
+  writeFileSync(p, readFileSync(p, 'utf8').replace(/(<title>[^<]*<\/title>)/, `$1\n${meta}`))
+}
+// Contoh nama dalam borang staf: guna nama yang jelas rekaan.
+{
+  const p = join(out, 'portal.html')
+  writeFileSync(p, readFileSync(p, 'utf8').replace(/placeholder="cth [^"]*binti[^"]*"/, 'placeholder="cth Nama Penuh Staf"'))
+}
 // Tiada service worker dalam demo (cache lama boleh mengelirukan).
 for (const f of ['index.html', 'login.html', 'portal.html', 'penyu/index.html']) {
   const p = join(out, f)
