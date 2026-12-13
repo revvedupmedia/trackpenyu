@@ -89,12 +89,14 @@ for (const f of ['index.html', 'login.html', 'portal.html', 'penyu/index.html'])
 // tidak berfungsi dalam bingkai artifact (muat turun disekat), jadi
 // library itu diganti dengan mesej mesra.
 const CHART = '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" integrity="sha384-G436+Z2nlA8+PNoeRvWdxKbvOf8E/y+lYxqht2iBwNHTQDV5CJr3+AGVj8fGZi5t" crossorigin="anonymous"></script>'
+// Jika CDN disekat (cth rangkaian tempat pembentangan), app tetap berjalan tanpa carta.
+const CHART_GANTI = "<script>if(!window.Chart){const C=function(){return{destroy(){},update(){},resize(){},getActiveElements(){return[]},data:{labels:[],datasets:[]},options:{}}};C.register=function(){};C.instances={};window.Chart=C}</script>"
 const TIADA = "<script>window.__demoTiada=function(){throw new Error('tidak tersedia dalam demo')};window.PptxGenJS=window.__demoTiada</script>"
 {
   const p = join(out, 'penyu', 'index.html')
   let h = readFileSync(p, 'utf8')
   for (const [a, b] of [
-    ['<script src="../vendor/chartjs-4.4.4/chart.umd.js"></script>', CHART],
+    ['<script src="../vendor/chartjs-4.4.4/chart.umd.js"></script>', CHART + CHART_GANTI],
     ['<script src="../vendor/sheetjs-0.20.3/xlsx.full.min.js"></script>', ''],
     ['<script src="../vendor/pptxgenjs-3.12.0/pptxgen.bundle.js"></script>', TIADA],
   ]) { if (!h.includes(a)) throw new Error('Tidak jumpa: ' + a); h = h.replace(a, b) }
