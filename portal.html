@@ -142,9 +142,9 @@ else {
   startIdleWatch()
   const main = document.getElementById('main')
   const notice = document.getElementById('notice')
-  main.hidden = false
 
   if (!profile) {
+    main.hidden = false
     document.getElementById('who').textContent = user.email
     notice.textContent = 'Akaun anda belum didaftarkan sebagai staf. Sila hubungi admin.'
     notice.hidden = false
@@ -159,8 +159,12 @@ else {
     }
 
     const apps = appsFor(profile)
-    // Hanya satu app? Terus masuk (kecuali baru ditolak dari app lain).
-    if (apps.length === 1 && !denied) location.replace(ROOT + apps[0].href)
+    // Hanya satu app? Terus masuk (kecuali baru ditolak dari app lain), tanpa
+    // memaparkan portal sekejap; animasi pembukaan dimainkan di app itu.
+    if (apps.length === 1 && !denied) {
+      if (window.lppIntro) try { sessionStorage.setItem('lpp-intro', '1') } catch {}
+      location.replace(ROOT + apps[0].href)
+    } else main.hidden = false
 
     document.getElementById('apps').innerHTML = apps.length
       ? apps.map(a => `

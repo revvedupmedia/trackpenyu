@@ -551,7 +551,7 @@ document.addEventListener('keydown', (e) => {
   if (goBack()) e.preventDefault()
 })
 
-let lastRoute = null
+let lastRoute = null, renderTok = 0
 async function render(route) {
   // Skrin lama (login di sini dulu) => halaman login bersama.
   if (['login', 'forgot', 'resetpw'].includes(route)) { location.replace('../login.html'); return }
@@ -578,8 +578,18 @@ async function render(route) {
   }
   const screens = { splash: screenSplash, island: screenIsland, entry: screenEntry,
     entries: screenEntries, editentry: screenEditEntry, monthdetail: screenMonthDetail, dashboard: screenDashboard, admin: screenAdmin }
+  const tok = ++renderTok
+  // Reka bentuk Kemas: skrin lama keluar sekejap (0.14 s) sebelum diganti.
+  const html = document.documentElement
+  if (app.firstElementChild && html.classList.contains('kemas') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    app.classList.add('k-keluar')
+    await new Promise(r => setTimeout(r, 140))
+    app.classList.remove('k-keluar')
+    if (tok !== renderTok) return
+  }
   app.innerHTML = ''
   const el = await (screens[route] || screenEntry)()
+  if (tok !== renderTok) return // skrin lain diminta semasa menunggu: jangan tindih
   app.appendChild(el)
 }
 
@@ -4253,7 +4263,7 @@ function injectPresStyles() {
   .pres-prose { font-size:clamp(1.02rem,1.55vw,1.3rem); line-height:1.7; max-width:62ch; text-align:left; white-space:normal; }
   @property --p { syntax:'<number>'; inherits:false; initial-value:0; }
   .pres-sum { display:grid; gap:1.25rem; grid-template-columns:minmax(280px,1fr) 2fr; }
-  @media (max-width: 760px) { .pres-stage { inset:58px 0 50px 0 } .pres-dotc { height:50px } .pres-top { padding:10px 12px } .pres-nav { display:none } .pres-crumb { display:none } .pres-hint { display:none } .pres-sum { grid-template-columns:1fr } .pres-screen { justify-content:flex-start; padding-top:8px; padding-bottom:20px } .pres-ywrap { --k:.64 } .pres-isl { min-height:150px } }
+  @media (max-width: 760px) { .pres-stage { inset:58px 0 50px 0 } .pres-dotc { height:50px } .pres-top { padding:10px 12px } .pres-nav { top:auto; bottom:8px; transform:none; width:48px; height:48px; background:rgba(8,26,34,.85) } #introStats { gap:8px !important } #introStats .pres-card { padding:12px 8px } .pres-crumb { display:none } .pres-hint { display:none } .pres-sum { grid-template-columns:1fr } .pres-screen { justify-content:flex-start; padding-top:8px; padding-bottom:20px } .pres-ywrap { --k:.64 } .pres-isl { min-height:150px } }
   `
   document.head.appendChild(st)
 }
@@ -4681,7 +4691,7 @@ async function openPresentation(opts = {}) {
         let tot = { dikutip: 0, menetas: 0, penyu: 0 }, first = null
         data.years.forEach(y => { const s = yearSummary(data.byIsl.ALL[y], y); if (s.dikutip > 0 && first === null) first = y; tot.dikutip += s.dikutip; tot.menetas += s.menetas; tot.penyu += s.penyu })
         const box = scr.querySelector('#introStats'); if (!box) return
-        const cell = (n, l) => `<div class="pres-card p-4"><div class="pres-num" style="font-size:clamp(1.4rem,3vw,2.4rem)" data-count="${n}" data-wait="200" data-dur="2200">0</div><div class="text-xs opacity-70 mt-1">${presEsc(l)}</div></div>`
+        const cell = (n, l) => `<div class="pres-card p-4"><div class="pres-num" style="font-size:clamp(1rem,4.2vw,2.4rem); white-space:nowrap" data-count="${n}" data-wait="200" data-dur="2200">0</div><div class="text-xs opacity-70 mt-1">${presEsc(l)}</div></div>`
         box.innerHTML = cell(tot.dikutip, I.stat1.replace(/\{tahun\}/g, first ?? 1990)) + cell(tot.menetas, I.stat2.replace(/\{tahun\}/g, first ?? 1990)) + cell(tot.penyu, I.stat3.replace(/\{tahun\}/g, first ?? 1990))
         countUp(box)
       }
@@ -5122,10 +5132,8 @@ async function openPresentation(opts = {}) {
   $('#pYear').onclick = () => { dir = -1; renderYears() }
   $('#pNext').onclick = next
   $('#pPrev').onclick = prev
-  // swipe (telefon/tablet)
-  let tx = null
-  root.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX }, { passive: true })
-  root.addEventListener('touchend', (e) => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 60) dx < 0 ? next() : prev(); tx = null }, { passive: true })
+  // Telefon/tablet: tukar slaid dengan butang ‹ › sahaja (bukan swipe), supaya
+  // menatal atau menyentuh graf tidak tertukar slaid.
   // klik kosong pada skrin pembukaan = mula
   root.addEventListener('click', (e) => { if (S.level === 'intro' && e.target.closest('.pres-stage') && !e.target.closest('button')) next() })
 

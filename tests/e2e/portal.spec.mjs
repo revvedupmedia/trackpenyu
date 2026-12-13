@@ -135,6 +135,18 @@ test('backup "Termasuk fail": resit & video latar masuk ZIP pada laluan asal', a
   expect(page.errors).toEqual([])
 })
 
+test('animasi pembukaan: akaun satu app terus ke app itu, animasi tetap dimainkan', async ({ page }) => {
+  const STAF = { id: 'u-staf', email: 'staf@contoh.my' }
+  await boot(page, { session: false, user: STAF, tables: { staff_profiles: profiles } })
+  await page.goto('login.html')
+  await page.fill('#email', STAF.email); await page.fill('#pw', 'betul'); await page.click('#btn')
+  await page.waitForURL(/penyu\//)
+  // Portal tidak dipaparkan sekejap; animasi dimainkan di Penyu.
+  await expect(page.locator('#lpp-intro')).toBeAttached()
+  await expect(page.locator('#lpp-intro')).toHaveCount(0, { timeout: 5000 })
+  expect(page.errors).toEqual([])
+})
+
 test('animasi pembukaan: sekali selepas log masuk, tidak pada muat semula', async ({ page }) => {
   await boot(page, { session: false, user: KERANI, tables: { staff_profiles: profiles } })
   await page.goto('login.html')

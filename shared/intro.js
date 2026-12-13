@@ -14,6 +14,9 @@
     sessionStorage.removeItem(KEY)
   } catch (e) { return }
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  // Portal yang terus menghantar ke satu-satunya app menyerahkan animasi
+  // kepada halaman app itu (lihat portal.html).
+  window.lppIntro = true
 
   var me = document.currentScript
   var logoSrc = new URL('../assets/logo.png', me ? me.src : location.href).href

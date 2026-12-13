@@ -41,8 +41,10 @@
     vt.finished.finally(function () { html.classList.remove('k-tema') })
   }
 
-  // Pil tab bersegmen.
-  function pasangPil(seg) {
+  // Pil yang meluncur ke pilihan aktif: tab bersegmen (.seg > button.active)
+  // dan menu bawah Penyu (#navbar ... > .on).
+  function pasangPil(seg, aktif) {
+    aktif = aktif || ':scope > button.active'
     if (seg.querySelector(':scope > .k-pil')) return
     var pil = document.createElement('span')
     pil.className = 'k-pil'
@@ -50,7 +52,7 @@
     seg.classList.add('k-ada-pil')
     var first = true
     function letak() {
-      var a = seg.querySelector(':scope > button.active')
+      var a = seg.querySelector(aktif)
       if (!a || !a.offsetWidth) { pil.style.opacity = '0'; return }
       pil.style.opacity = '1'
       if (first) { pil.style.transition = 'none' }
@@ -89,10 +91,31 @@
     requestAnimationFrame(step)
   }
 
+  // Kad muncul bila ditatal ke dalam pandangan (Penyu sahaja).
+  var io = !reduce && window.IntersectionObserver && new IntersectionObserver(function (list) {
+    list.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('k-nampak'); io.unobserve(en.target) } })
+  }, { rootMargin: '0px 0px -6% 0px' })
+  function tatal(el) {
+    if (!io || el.dataset.kTatal) return
+    el.dataset.kTatal = '1'
+    if (el.getBoundingClientRect().top < innerHeight) return // sudah kelihatan: biar animasi masuk biasa
+    el.classList.add('k-sorok')
+    io.observe(el)
+  }
+
   function imbas(root) {
     if (!root.querySelectorAll) return
     if (root.matches && root.matches('.seg')) pasangPil(root)
-    root.querySelectorAll('.seg').forEach(pasangPil)
+    root.querySelectorAll('.seg').forEach(function (s) { pasangPil(s) })
+    var nav = document.querySelector('#navbar > div')
+    if (nav && root.contains(nav)) pasangPil(nav, ':scope > .on')
+    var app = document.getElementById('app')
+    if (app && (app === root || app.contains(root))) {
+      requestAnimationFrame(function () {
+        ;(root === app ? app : root).querySelectorAll('.frosted, .frosted-flat').forEach(function (el) { if (el.closest('#app') && !el.closest('nav')) tatal(el) })
+        if (root.matches && root.matches('.frosted, .frosted-flat')) tatal(root)
+      })
+    }
     var nums = root.querySelectorAll('.tabular-num, .month-hp-value, .isl-eggs b')
     if (nums.length <= 80) nums.forEach(kira)
   }

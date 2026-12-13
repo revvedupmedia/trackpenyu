@@ -104,6 +104,8 @@ try { if (typeof window !== 'undefined') window.confirm = () => true } catch {}
       location.href = new URL('../../index.html', import.meta.url).href
     }
     b.append(t, r); document.body.appendChild(b)
+    // Mod Pembentangan ada butang sendiri di penjuru kanan atas: sembunyikan lencana.
+    new MutationObserver(() => { b.style.display = document.getElementById('pres') ? 'none' : 'flex' }).observe(document.body, { childList: true })
     if (/login\.html$/.test(location.pathname)) {
       const note = () => {
         const f = document.getElementById('f')

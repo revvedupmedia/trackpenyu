@@ -197,7 +197,9 @@ html.kemas .isl-card.current, html.kemas .isl-card.picked { box-shadow: 0 0 0 3p
 
 /* Bar navigasi bawah */
 html.kemas nav .frosted { border-radius: 20px; padding: 6px; box-shadow: var(--k-shadow-lg); }
-html.kemas nav button, html.kemas nav a { position: relative; overflow: hidden; gap: 3px; color: var(--k-muted); border-radius: 12px; min-width: 54px; }
+html.kemas nav button, html.kemas nav a { position: relative; overflow: hidden; gap: 3px; color: var(--k-muted); border-radius: 12px; min-width: 0; flex: 1 1 auto; padding-left: .25rem !important; padding-right: .25rem !important; }
+html.kemas nav button span, html.kemas nav a span { white-space: nowrap; font-size: 10px; }
+html.kemas nav .frosted { gap: 2px; }
 html.kemas nav button span, html.kemas nav a span { color: inherit; font-weight: 600; }
 html.kemas nav .k-ikon { width: 22px; height: 22px; }
 html.kemas nav .on { color: var(--k-brand); background: var(--k-brand-soft); }
@@ -251,3 +253,31 @@ html.kemas .pres-title { font-family: 'Inter', system-ui, sans-serif; letter-spa
 html.kemas .pres-num { font-family: 'Inter', system-ui, sans-serif; font-feature-settings: 'tnum' 1; letter-spacing: -.03em; }
 html.kemas #pres select, html.kemas #pres input { background: rgba(255, 255, 255, .08); color: #F1F5F4; border-color: rgba(255, 255, 255, .18); }
 html.kemas #pres select option { background: #0E2A38; color: #F1F5F4; }
+
+/* ---------- Gerak tambahan ---------- */
+/* Menu bawah: pil hijau meluncur ke menu aktif */
+html.kemas #navbar .k-pil { background: var(--k-brand-soft); box-shadow: none; border-radius: 12px; }
+html.kemas #navbar .k-ada-pil > .on { background: transparent; }
+html.kemas #navbar .k-ada-pil > button, html.kemas #navbar .k-ada-pil > a { z-index: 1; }
+/* Skrin lama keluar ke arah bertentangan sebelum skrin baharu masuk */
+html.kemas #app.k-keluar > * { animation: k-skrin-keluar .14s ease-in forwards !important; }
+@keyframes k-skrin-keluar { to { opacity: 0; transform: translateX(calc(var(--k-dx) * -0.6)); } }
+/* Kad di bawah lipatan: muncul bila ditatal */
+html.kemas .k-sorok { opacity: 0; transform: translateY(18px) scale(.985); animation: none !important; }
+html.kemas .k-sorok.k-nampak { opacity: 1; transform: none; transition: opacity .5s var(--k-ease), transform .6s var(--k-ease); }
+/* Kad yang boleh ditekan: tenggelam sedikit */
+html.kemas .frosted-flat.cursor-pointer:active, html.kemas .list-row.cursor-pointer:active { transform: scale(.985); }
+
+/* Video LPP sebagai latar: halaman utama & log masuk sahaja (skrin kerja kekal bersih) */
+html.kemas body:has(.stage) .bg-video, html.kemas body:has(#view) .bg-video { display: block; }
+html.kemas body:has(.stage) .bg-tint, html.kemas body:has(#view) .bg-tint { display: block; background: linear-gradient(180deg, rgba(6, 22, 16, .45) 0%, rgba(6, 22, 16, .72) 55%, rgba(6, 22, 16, .9) 100%); }
+html.kemas body:has(.stage) { --text: #F2F6F4; --muted: rgba(242, 246, 244, .78); color: #F2F6F4; }
+html.kemas body:has(.stage) .title { color: #fff; }
+html.kemas body:has(.stage) .hero .eyebrow { color: #A6E3C6; }
+html.kemas body:has(.stage) .crest img { border-color: rgba(255, 255, 255, .25); }
+html.kemas body:has(.stage) .cta, html.kemas body:has(.stage) .cta * { color: #10392C !important; }
+html.kemas body:has(.stage) .cta { background: #fff; box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .6); }
+html.kemas body:has(.stage) .cta:hover { background: #E9F3EE; }
+html.kemas body:has(#view) .topbar .brand-name { color: #fff; }
+html.kemas body:has(#view) #ver { color: rgba(242, 246, 244, .75); }
+html.kemas body:has(#view) .card { box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .55); }
