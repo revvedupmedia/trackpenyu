@@ -35,10 +35,16 @@ test('Urus Staf: tukar peranan dengan pengesahan, nyahaktif & aktifkan semula', 
   await expect(row().locator('.tag-admin')).toHaveText('Admin')
   await row().locator('.staff-sum').click()
   await page.click('#sfActive')
+  // Staf nyahaktif disembunyikan; butang khas untuk tunjuk/sembunyi.
+  await expect(row()).toHaveCount(0)
+  await expect(page.locator('#staffOffToggle')).toHaveText('▼ Tunjuk staf nyahaktif (1)')
+  await page.click('#staffOffToggle')
   await expect(row().locator('.tag-off')).toHaveText('Nyahaktif')
+  await expect(page.locator('#staffOffToggle')).toHaveText('▲ Sembunyi staf nyahaktif (1)')
   await row().locator('.staff-sum').click()
   await page.click('#sfActive')
   await expect(row().locator('.tag-off')).toHaveCount(0)
+  await expect(page.locator('#staffOffToggle')).toHaveCount(0)
 })
 
 test('Urus Staf: admin tidak boleh ubah peranan/status sendiri; reset MFA', async ({ page }) => {
