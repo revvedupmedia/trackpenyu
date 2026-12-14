@@ -421,13 +421,16 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   }
   // Laluan elips: [pusat x, y, z, jejari x, jejari z, kelajuan (rad/s), fasa, saiz]
   const rawak = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647 })()
+  const sempit = telefon ? 0.55 : 1
   const laluan = [
-    [0, 2.2, -4, 12, 6, 0.06, 0, 1.0],        // penyu utama, lalu dekat kamera
-    [5, -3.5, -16, 16, 8, -0.045, 2, 1.1],
-    [-7, 6, -26, 20, 9, 0.035, 4, 1.3],
+    [0, 2.2, -4, 12 * sempit, 6, 0.06, 0, 1.0],        // penyu utama, lalu dekat kamera
+    [5 * sempit, -3.5, -14, 15 * sempit, 7, -0.045, 2, 1.1],
+    [-7 * sempit, 6, -19, 15 * sempit, 7, 0.035, 4, 1.3],
   ]
-  for (let i = laluan.length; i < (telefon ? 7 : 13); i++) {
-    laluan.push([(rawak() - 0.5) * 24, -6.5 + rawak() * 15, -8 - rawak() * 34, 8 + rawak() * 14, 4 + rawak() * 8,
+  // Penyu lain: cukup dekat supaya tidak hilang dalam kabus, dan (skrin tegak) laluan lebih sempit
+  // supaya tidak berenang keluar dari tepi skrin.
+  for (let i = laluan.length; i < (telefon ? 11 : 18); i++) {
+    laluan.push([(rawak() - 0.5) * 22 * sempit, -6 + rawak() * 13, -3 - rawak() * 17, (6 + rawak() * 12) * sempit, 3 + rawak() * 6,
       (rawak() < 0.5 ? -1 : 1) * (0.03 + rawak() * 0.04), rawak() * 6.28, 0.6 + rawak() * 0.7])
   }
   const penyu = laluan.map(([x, y, z, rx, rz, w, f, s]) => {
