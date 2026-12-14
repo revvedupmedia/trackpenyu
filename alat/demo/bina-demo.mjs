@@ -8,7 +8,7 @@
 // Privasi: hanya jadual Penyu dibawa masuk. Nama, emel, catatan staf, log
 // masuk, audit dan Minyak TIDAK dimasukkan; pencipta rekod = "Staf Demo".
 // Folder keluar mengandungi data sebenar (jumlah penyu/telur): JANGAN commit.
-import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync, readdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -56,7 +56,19 @@ for (const f of ['logo.png', 'background.mp4', 'icon-192.png', 'icon-512.png'])
   if (existsSync(join(ROOT, 'assets', f))) cpSync(join(ROOT, 'assets', f), join(out, 'assets', f))
 // Peta 3D pulau (satelit + ketinggian) untuk Mod Pembentangan.
 cpSync(join(ROOT, 'assets', 'peta'), join(out, 'assets', 'peta'), { recursive: true })
-cpSync(join(ROOT, 'assets', 'pantai'), join(out, 'assets', 'pantai'), { recursive: true })
+// Model pantai: artifact tidak menghidang .glb, jadi gabung ke satu JSON (base64) dan tukar pemuat.
+{
+  const dir = join(ROOT, 'assets', 'pantai'), keluar = join(out, 'assets', 'pantai')
+  mkdirSync(keluar, { recursive: true })
+  const bundel = {}
+  for (const f of readdirSync(dir)) if (f.endsWith('.glb')) bundel[f.slice(0, -4)] = readFileSync(join(dir, f)).toString('base64')
+  writeFileSync(join(keluar, 'model.json'), JSON.stringify(bundel))
+  cpSync(join(dir, 'SUMBER.md'), join(keluar, 'SUMBER.md'))
+  const pj = join(out, 'penyu', 'pantai3d.js'), asal = 'const BUNDEL = null'
+  const kod = readFileSync(pj, 'utf8')
+  if (!kod.includes(asal)) throw new Error('Tidak jumpa BUNDEL dalam pantai3d.js')
+  writeFileSync(pj, kod.replace(asal, "const BUNDEL = 'model.json'"))
+}
 
 // 2) Portal demo: Minyak dibuang dari senarai app; versi ditanda demo.
 const authPath = join(out, 'shared', 'auth.js')

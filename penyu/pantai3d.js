@@ -17,6 +17,7 @@ const GLSL_TINGGI = `
   }`
 // Paras air: ombak naik-turun perlahan di pantai (swash).
 const paras = (t) => 0.03 + 0.06 * Math.sin(t * 0.55) + 0.025 * Math.sin(t * 1.37 + 1)
+const BUNDEL = null // diganti oleh bina-demo.mjs
 const GLSL_PARAS = `float paras(float t) { return 0.03 + 0.06 * sin(t * 0.55) + 0.025 * sin(t * 1.37 + 1.0); }`
 
 // Warna langit senja (nilai sRGB terus, seperti shader lain).
@@ -24,10 +25,8 @@ const UFUK = [0.96, 0.66, 0.5], TENGAH = [0.45, 0.45, 0.66], ATAS = [0.1, 0.15, 
 
 // Pemuat GLB ringkas: hanya mesh statik (kedudukan, normal, indeks, warna bahan).
 // Cukup untuk model CC0 dalam assets/pantai; tiada tekstur, tiada skrip, tiada sambungan.
-async function muatGLB(THREE, url, simpan) {
-  const r = await fetch(url)
-  if (!r.ok) throw new Error(`Gagal muat ${url}: ${r.status}`)
-  const buf = await r.arrayBuffer(), dv = new DataView(buf)
+function bacaGLB(THREE, buf, simpan) {
+  const dv = new DataView(buf)
   if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('Bukan fail GLB')
   const panjangJ = dv.getUint32(12, true)
   const j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, panjangJ)))
@@ -71,7 +70,18 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
   const simpan = (x) => { buang.push(x); return x }
   const fail = (n) => new URL('../assets/pantai/' + n, asas).href
   const NAMA = ['palm_tree_1', 'palm_tree_2', 'palm_tree_3', 'stone_1', 'stone_3', 'bush_1', 'bush_3', 'grass_3']
-  const model = Object.fromEntries(await Promise.all(NAMA.map(async n => [n, await muatGLB(THREE, fail(n + '.glb'), simpan)])))
+  const ambil = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(`Gagal muat ${url}: ${r.status}`); return r }
+  let fail64 = null
+  // BUNDEL: demo (artifact) tidak boleh menghidang .glb, jadi alat/demo/bina-demo.mjs menggabungkan
+  // semua model ke satu fail JSON (base64). App sebenar memuat fail .glb terus.
+  if (BUNDEL) fail64 = await (await ambil(fail(BUNDEL))).json()
+  const binari = async (n) => {
+    if (!fail64) return (await ambil(fail(n + '.glb'))).arrayBuffer()
+    const b = atob(fail64[n]), u = new Uint8Array(b.length)
+    for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i)
+    return u.buffer
+  }
+  const model = Object.fromEntries(await Promise.all(NAMA.map(async n => [n, bacaGLB(THREE, await binari(n), simpan)])))
 
   const scene = new THREE.Scene()
   scene.fog = new THREE.Fog(new THREE.Color().setRGB(...UFUK, THREE.SRGBColorSpace), 40, 170)
