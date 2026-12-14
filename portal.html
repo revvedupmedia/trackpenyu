@@ -140,6 +140,8 @@ else if (mfaPending) location.replace(loginUrl('', 'mfa=1'))
 else if (mustChangePw) location.replace(loginUrl('', 'tukar=1'))
 else {
   startIdleWatch()
+  // Animasi pembukaan (jika ada) boleh keluar selepas portal dilukis.
+  setTimeout(() => window.lppIntroSiap?.(), 0)
   const main = document.getElementById('main')
   const notice = document.getElementById('notice')
 
@@ -175,6 +177,14 @@ else {
           <span class="app-go">Buka →</span>
         </a>`).join('')
       : '<div class="card muted">Tiada aplikasi untuk peranan akaun anda.</div>'
+    // Tekan kad app: animasi LPP terbalik dahulu, kemudian app dibuka dan
+    // animasi diteruskan di sana (shared/intro.js). Ctrl/Cmd-klik kekal biasa.
+    document.getElementById('apps').addEventListener('click', (e) => {
+      const a = e.target.closest('a.app-card')
+      if (!a || !window.lppMasuk || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      e.preventDefault()
+      window.lppMasuk(a.href)
+    })
     if (profile.role === 'admin') setupAdmin()
   }
 }

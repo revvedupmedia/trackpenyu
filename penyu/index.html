@@ -92,11 +92,6 @@
   #app { animation:appIn .35s cubic-bezier(.16,1,.3,1); }
   @keyframes appIn { from{opacity:0;} to{opacity:1;} }
 
-  @keyframes splashPop { 0%{opacity:0; transform:scale(.55) rotate(-10deg);} 60%{opacity:1; transform:scale(1.08) rotate(2deg);} 100%{opacity:1; transform:scale(1) rotate(0);} }
-  @keyframes splashFade { from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
-  @keyframes splashRing { 0%{transform:scale(.9); opacity:.5;} 100%{transform:scale(1.6); opacity:0;} }
-  .splash-ring { position:absolute; inset:0; border-radius:2rem; border:2px solid #6EE7B7; animation:splashRing 1.8s ease-out infinite; }
-  .splash-logo-wrap { position:relative; width:112px; height:112px; display:flex; align-items:center; justify-content:center; }
 
   #bgvideo { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2; filter:brightness(1.2); }
   #bgtint { position:fixed; inset:0; z-index:-1; background:rgba(6,19,25,.2); }
@@ -239,7 +234,7 @@
 <script src="../shared/gerak.js"></script>
 </head>
 <body class="dark">
-<script src="../shared/intro.js"></script>
+<script src="../shared/intro.js" data-awal></script>
 <video id="bgvideo" autoplay muted loop playsinline></video>
 <div id="bgtint"></div>
 <div class="ambient-orb" id="orb1"></div>
@@ -555,6 +550,9 @@ let lastRoute = null, renderTok = 0
 async function render(route) {
   // Skrin lama (login di sini dulu) => halaman login bersama.
   if (['login', 'forgot', 'resetpw'].includes(route)) { location.replace('../login.html'); return }
+  // Skrin pembuka lama ('splash') diganti animasi LPP bersama (shared/intro.js).
+  const dariSplash = route === 'splash'
+  if (dariSplash) route = state.island ? 'entry' : 'island'
   if (route === 'island' && state.profile && !VIEW_ALL_ROLES.includes(state.profile.role)) route = 'entry'
   // Lihat Sahaja: tiada borang entri; terus ke Dashboard.
   if (state.profile?.role === 'lihat' && ['entry', 'editentry'].includes(route)) {
@@ -562,6 +560,7 @@ async function render(route) {
     history.replaceState(null, '', '#dashboard')
   }
   if (IN_APP_ROUTES.includes(route) && !state.island) route = 'island'
+  if (dariSplash) history.replaceState(null, '', '#' + route)
   // Peralihan ikut arah: skrin di kanan menu masuk dari kanan, dan sebaliknya.
   const NAV_ORDER = ['island','entry','editentry','entries','dashboard','monthdetail','admin']
   const prevIdx = NAV_ORDER.indexOf(lastRoute), nextIdx = NAV_ORDER.indexOf(route)
@@ -576,7 +575,7 @@ async function render(route) {
     document.getElementById('navAdmin').classList.toggle('flex', showAdminTab)
     document.getElementById('navEntry').classList.toggle('hidden', state.profile.role === 'lihat')
   }
-  const screens = { splash: screenSplash, island: screenIsland, entry: screenEntry,
+  const screens = { island: screenIsland, entry: screenEntry,
     entries: screenEntries, editentry: screenEditEntry, monthdetail: screenMonthDetail, dashboard: screenDashboard, admin: screenAdmin }
   const tok = ++renderTok
   // Reka bentuk Kemas: skrin lama keluar sekejap (0.14 s) sebelum diganti.
@@ -591,6 +590,7 @@ async function render(route) {
   const el = await (screens[route] || screenEntry)()
   if (tok !== renderTok) return // skrin lain diminta semasa menunggu: jangan tindih
   app.appendChild(el)
+  window.lppIntroSiap?.() // animasi pembukaan boleh keluar: skrin pertama sudah ada
 }
 
 // Staf terus guna pulau yang ditugaskan dalam profil. Admin, kerani & lihat pilih
@@ -634,29 +634,6 @@ function flatCard(innerHTML, extraClass = '') {
   d.className = `frosted-flat p-4 screen ${extraClass}`
   d.innerHTML = innerHTML
   return d
-}
-
-// ---------- Splash (plays on cold load + after logout) ----------
-function screenSplash() {
-  const wrap = document.createElement('div')
-  wrap.className = 'min-h-[70vh] flex flex-col items-center justify-center gap-5 screen cursor-pointer'
-  wrap.innerHTML = `
-    <div class="splash-logo-wrap">
-      <div class="splash-ring"></div>
-      <div class="splash-ring" style="animation-delay:.4s"></div>
-      <img src="../assets/logo.png" id="splashLogo" class="w-24 h-24 object-contain rounded-2xl relative z-10" style="animation: splashPop .7s cubic-bezier(.34,1.56,.64,1) both; box-shadow:0 8px 30px rgba(0,0,0,.4);" />
-    </div>
-    <div class="text-center" style="animation: splashFade .8s ease .25s both;">
-      <h1 class="font-display text-3xl font-semibold">Penyu Tracker</h1>
-      <p class="opacity-60 text-sm mt-1">Memuatkan...</p>
-    </div>
-  `
-  const img = wrap.querySelector('#splashLogo')
-  img.onerror = () => { img.style.display = 'none' }
-  const next = () => go(state.island ? 'entry' : 'island')
-  const timer = setTimeout(next, 1800)
-  wrap.onclick = () => { clearTimeout(timer); next() }
-  return wrap
 }
 
 // ---------- Island select ----------
@@ -5159,7 +5136,7 @@ window.openPresentation = openPresentation
   // Tukar kata laluan: dalam Portal untuk yang ada butang Portal; jika tiada, di sini.
   document.getElementById('navPw').classList.toggle('hidden', showPortal)
   document.getElementById('navPw').classList.toggle('flex', !showPortal)
-  render(location.hash.slice(1) || 'splash')
+  render(location.hash.slice(1) || 'splash') // 'splash' => pulau / entri
 })()
 
 if ('serviceWorker' in navigator) {
