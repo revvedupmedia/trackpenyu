@@ -4174,7 +4174,8 @@ function injectPresStyles() {
   .pisl-menu { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; transition:opacity .5s, transform .5s; }
   .pres-isl.pmenu { min-height:0; height:auto; animation:none; border-radius:999px; padding:10px 20px; background:rgba(6,30,40,.72); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border:1px solid rgba(167,243,208,.35); color:#fff; text-align:left; font:inherit; }
   .pres-isl.pmenu::after { display:none; }
-  .pisl-kredit { font-size:.68rem; opacity:.55; text-align:center; margin-top:-8px; text-shadow:0 1px 6px rgba(0,0,0,.8); }
+  .pisl-bawah { display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; }
+  .pisl-kredit { font-size:.68rem; opacity:.55; text-align:center; text-shadow:0 1px 6px rgba(0,0,0,.8); transition:opacity .5s; }
   .pres.pzum .pisl-kredit { opacity:0; }
   .pres-isl.pmenu:hover { transform:translateY(-3px); box-shadow:0 0 0 2px rgba(110,231,183,.7); }
   .pres-isl.pmenu .nm { font-weight:700; font-size:clamp(.95rem,1.4vw,1.1rem); }
@@ -4816,13 +4817,13 @@ async function openPresentation(opts = {}) {
           <div class="pres-eyebrow pa" ${delay(0)}>${presEsc(T.islands.eyebrow)}</div>
           <h2 class="pres-title pa" ${delay(1)} style="font-size:clamp(1.5rem,3.2vw,2.6rem)">${presMulti(T.islands.title)}</h2>
         </div>
-        <div class="pisl-menu">
+        <div class="pisl-bawah"><div class="pisl-menu">
           ${ISL.map((isl, i) => `<div class="pa" ${delay(i, .35)}><button class="pres-isl pmenu" data-c="${isl.code}">
             <div class="nm">${presEsc(isl.name)}</div>
             <div class="sub"><span class="pres-num" data-count="${totals(isl.code)}" data-wait="${700 + i * 120}">0</span> telur sejak 1990</div>
           </button></div>`).join('')}
         </div>
-        <div class="pisl-kredit">Imej satelit: Copernicus Sentinel-2 (21 Julai 2025) · Ketinggian: Copernicus DEM GLO-30 · tinggi digandakan 3×</div>
+        <div class="pisl-kredit">Imej satelit: Copernicus Sentinel-2 (21 Julai 2025) · Ketinggian: Copernicus DEM GLO-30 · tinggi digandakan 3×</div></div>
       </div>`, (scr) => {
       const pins = $('#presPins')
       pins.innerHTML = ISL.filter(i => i.code !== 'ALL').map(isl =>
