@@ -5219,7 +5219,7 @@ async function openPresentation(opts = {}) {
         <div class="grid gap-3" style="width:min(1000px,100%)">
           ${ins.map((t, i) => `<div class="pres-card pres-insight pa" ${delay(i, .35)}><div class="ic">${i + 1}</div><div style="font-size:clamp(1rem,1.6vw,1.25rem); line-height:1.5">${t[1]}</div></div>`).join('')}
         </div>
-        ${MODE === 'hidup' ? `<canvas class="pres-beach pa" id="beachC" ${delay(ins.length, .35)} aria-hidden="true"></canvas>` : ''}
+        ${MODE === 'hidup' && !laut?.aktif ? `<canvas class="pres-beach pa" id="beachC" ${delay(ins.length, .35)} aria-hidden="true"></canvas>` : ''}
         <div class="flex gap-3 mt-5 flex-wrap justify-center pa" ${delay(ins.length + 1, .35)}>
           <button class="pres-btn" id="rIsl" style="font-size:1rem; padding:.7rem 1.3rem">Pulau lain</button>
           <button class="pres-btn" id="rYear" style="font-size:1rem; padding:.7rem 1.3rem">Tahun lain</button>
