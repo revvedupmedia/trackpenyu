@@ -495,6 +495,7 @@ function render(){
   animSeq=0;
   document.querySelectorAll('.hero-card, .stat-card, .import-open').forEach(animIn);
   renderGauge(); renderStats(); renderYear(); renderHistory();
+  window.lppIntroSiap?.(); // animasi pembukaan LPP boleh keluar
 }
 
 // Kad sentiasa beranimasi ikut scroll: masuk bila kelihatan, keluar bila

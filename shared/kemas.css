@@ -1,0 +1,283 @@
+/* Reka bentuk "Kemas 2026" untuk semua laman (landing, login, portal, Penyu).
+   Aktif bila <html> ada kelas "kemas" (diletak oleh shared/gerak.js).
+   Cerah dan bersih: permukaan rata, garis halus, hijau LPP, tiada emoji
+   hiasan, tiada video di belakang kandungan. Mod gelap = idea sama waktu malam. */
+
+@view-transition { navigation: auto; }
+
+html.kemas {
+  --k-bg: #F3F5F4;
+  --k-surface: #FFFFFF;
+  --k-surface-2: #F7F9F8;
+  --k-line: #E2E7E4;
+  --k-ink: #101A16;
+  --k-muted: #5D6B65;
+  --k-brand: #17604A;
+  --k-brand-hover: #114A39;
+  --k-brand-ink: #FFFFFF;
+  --k-brand-soft: #E5F0EB;
+  --k-gold: #B7791F;
+  --k-gold-soft: #FBF1DE;
+  --k-red: #B42318;
+  --k-red-soft: #FDECEA;
+  --k-shadow: 0 1px 2px rgba(16, 26, 22, .04), 0 6px 20px rgba(16, 26, 22, .05);
+  --k-shadow-lg: 0 2px 4px rgba(16, 26, 22, .04), 0 18px 40px rgba(16, 26, 22, .10);
+  --k-ease: cubic-bezier(.2, .8, .2, 1);
+  --k-dx: 0px;
+  color-scheme: light;
+}
+html.kemas.dark {
+  --k-bg: #0C1311;
+  --k-surface: #131C19;
+  --k-surface-2: #182320;
+  --k-line: #24312C;
+  --k-ink: #E9EFEC;
+  --k-muted: #93A39C;
+  --k-brand: #5CC39A;
+  --k-brand-hover: #74D3AC;
+  --k-brand-ink: #062018;
+  --k-brand-soft: rgba(92, 195, 154, .13);
+  --k-gold: #E3B04B;
+  --k-gold-soft: rgba(227, 176, 75, .13);
+  --k-red: #F28B82;
+  --k-red-soft: rgba(242, 139, 130, .12);
+  --k-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+  --k-shadow-lg: 0 2px 6px rgba(0, 0, 0, .35), 0 20px 48px rgba(0, 0, 0, .4);
+  color-scheme: dark;
+}
+
+/* ---------- Peralihan antara halaman & tukar tema ---------- */
+::view-transition-old(root) { animation: k-keluar .22s var(--k-ease, ease) both; }
+::view-transition-new(root) { animation: k-masuk .32s var(--k-ease, ease) both; }
+@keyframes k-keluar { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes k-masuk { from { opacity: 0; transform: translateY(10px); } }
+html.k-tema::view-transition-old(root) { animation: none; }
+html.k-tema::view-transition-new(root) { animation: k-dedah .55s var(--k-ease) both; }
+@keyframes k-dedah { from { clip-path: circle(0 at var(--k-x, 50%) var(--k-y, 50%)); } to { clip-path: circle(150vmax at var(--k-x, 50%) var(--k-y, 50%)); } }
+
+/* Riak bila ditekan (gerak.js) */
+.k-riak { position: absolute; border-radius: 50%; pointer-events: none; background: currentColor; opacity: .16; transform: scale(0); animation: k-riak .55s var(--k-ease) forwards; }
+@keyframes k-riak { to { transform: scale(1); opacity: 0; } }
+/* Penanda tab yang meluncur (gerak.js) */
+.k-pil { position: absolute; z-index: 0; border-radius: 10px; background: var(--k-surface); box-shadow: 0 1px 2px rgba(16, 26, 22, .08), 0 2px 8px rgba(16, 26, 22, .06); transition: transform .35s var(--k-ease), width .35s var(--k-ease); pointer-events: none; }
+html.kemas.dark .k-pil { background: #23302B; box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
+  .k-riak { display: none; }
+  .k-pil { transition: none; }
+}
+
+/* =====================================================================
+   Landing, login & portal (shared/portal.css)
+   ===================================================================== */
+html.kemas {
+  --bg: var(--k-bg);
+  --bg-2: var(--k-surface-2);
+  --card: var(--k-surface);
+  --card-border: var(--k-line);
+  --text: var(--k-ink);
+  --muted: var(--k-muted);
+  --accent: var(--k-brand);
+  --accent-strong: var(--k-brand);
+  --accent-ink: var(--k-brand-ink);
+  --danger: var(--k-red);
+  --danger-bg: var(--k-red-soft);
+  --ok-bg: var(--k-brand-soft);
+  --tint: transparent;
+  --shadow: var(--k-shadow);
+}
+html.kemas body { background: var(--k-bg); color: var(--k-ink); -webkit-font-smoothing: antialiased; }
+html.kemas h1, html.kemas h2, html.kemas h3, html.kemas .brand-name { font-family: 'Inter', system-ui, sans-serif; font-weight: 700; letter-spacing: -.025em; }
+html.kemas .bg-video, html.kemas .bg-tint { display: none; }
+html.kemas .card { backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: var(--k-shadow); border-radius: 20px; }
+html.kemas .btn { position: relative; overflow: hidden; border-radius: 12px; transition: background-color .2s, border-color .2s, transform .15s var(--k-ease), box-shadow .2s; }
+html.kemas .btn:active { transform: scale(.97); }
+html.kemas .btn-primary { background: var(--k-brand); color: var(--k-brand-ink); box-shadow: none; }
+html.kemas .btn-primary:hover { background: var(--k-brand-hover); }
+html.kemas .btn-ghost:hover { background: var(--k-surface-2); }
+html.kemas input[type=email], html.kemas input[type=password], html.kemas input[type=text] { background: var(--k-surface-2); border-color: var(--k-line); }
+html.kemas input:focus { outline: none; border-color: var(--k-brand); box-shadow: 0 0 0 3px var(--k-brand-soft); }
+html.kemas .app-icon { display: none; }
+html.kemas a.app-card { border-radius: 18px; }
+html.kemas a.app-card:hover { transform: translateY(-2px); border-color: var(--k-brand); box-shadow: var(--k-shadow-lg); }
+html.kemas .pill, html.kemas .tag-admin { background: var(--k-brand-soft); color: var(--k-brand); }
+html.kemas .icon-toggle { background: var(--k-surface); }
+html.kemas .staff-row, html.kemas .err-list li { background: var(--k-surface-2); }
+html.kemas .staff-edit select { background: var(--k-surface-2); }
+
+/* Landing */
+html.kemas .crest::before, html.kemas .crest::after { display: none; }
+html.kemas .crest img { border-radius: 32px; box-shadow: var(--k-shadow-lg); border: 1px solid var(--k-line); }
+html.kemas .hero .eyebrow, html.kemas .head .eyebrow { letter-spacing: .02em; text-transform: none; font-size: 14px; font-weight: 600; color: var(--k-brand); }
+html.kemas .title { text-shadow: none; font-family: 'Inter', system-ui, sans-serif; font-weight: 700; letter-spacing: -.045em; }
+html.kemas .cta { box-shadow: 0 10px 24px -10px rgba(23, 96, 74, .55); border-radius: 14px; }
+
+/* Login */
+html.kemas .head img { box-shadow: var(--k-shadow); border: 1px solid var(--k-line); border-radius: 22px; width: 80px; height: 80px; }
+html.kemas #view .btn-primary { box-shadow: none; border-radius: 12px; }
+
+/* =====================================================================
+   Penyu Tracker
+   ===================================================================== */
+html.kemas { --text-color: var(--k-ink); --text-outline: transparent; }
+html.kemas body, html.kemas h1, html.kemas h2, html.kemas h3, html.kemas p, html.kemas span, html.kemas label, html.kemas button,
+html.kemas input, html.kemas select, html.kemas textarea, html.kemas li, html.kemas td, html.kemas th, html.kemas dt, html.kemas dd { text-shadow: none; }
+html.kemas h1, html.kemas h2 { text-shadow: none !important; }
+html.kemas #bgvideo, html.kemas #bgtint, html.kemas .ambient-orb { display: none; }
+html.kemas select option { background: var(--k-surface); color: var(--k-ink); }
+
+html.kemas .font-display { font-family: 'Inter', system-ui, sans-serif; font-weight: 700; letter-spacing: -.03em; }
+html.kemas .tabular-num, html.kemas .month-hp-value { font-family: 'Inter', system-ui, sans-serif; font-feature-settings: 'tnum' 1, 'cv11' 1; font-variant-numeric: tabular-nums; }
+html.kemas .eyebrow { text-transform: none; letter-spacing: 0; font-size: .82rem; font-weight: 600; opacity: 1; color: var(--k-muted); }
+
+html.kemas .frosted, html.kemas .frosted-flat {
+  background: var(--k-surface); border: 1px solid var(--k-line); box-shadow: var(--k-shadow);
+  backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 18px;
+}
+html.kemas .frosted::before { display: none; }
+html.kemas .frosted:hover { transform: none; box-shadow: var(--k-shadow); }
+
+html.kemas input, html.kemas select, html.kemas textarea { background: var(--k-surface-2); border: 1px solid var(--k-line); border-radius: 12px; color: var(--k-ink); }
+html.kemas input:focus, html.kemas select:focus, html.kemas textarea:focus { border-color: var(--k-brand); box-shadow: 0 0 0 3px var(--k-brand-soft); }
+html.kemas input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px var(--k-surface-2) inset !important; }
+
+html.kemas .btn { border-radius: 12px; overflow: hidden; }
+html.kemas .btn:active { transform: scale(.97); }
+html.kemas .btn:hover { filter: none; }
+html.kemas .btn-primary { background: var(--k-brand); border: 1px solid var(--k-brand); box-shadow: none; }
+html.kemas .btn-primary, html.kemas .btn-primary * { color: var(--k-brand-ink) !important; }
+html.kemas .btn-primary:hover { background: var(--k-brand-hover); box-shadow: none; }
+html.kemas .btn-ghost { border: 1px solid var(--k-line); background: var(--k-surface); }
+html.kemas .btn-ghost:hover { background: var(--k-surface-2); border-color: var(--k-line); }
+html.kemas .btn-back { opacity: 1; color: var(--k-muted); }
+
+/* Tab bersegmen: landasan kelabu, pil putih yang meluncur */
+html.kemas .seg { position: relative; background: #E9EDEB; padding: 4px; gap: 4px; border-radius: 13px; }
+html.kemas.dark .seg { background: #0F1714; }
+html.kemas .seg button { position: relative; z-index: 1; color: var(--k-muted); background: transparent; box-shadow: none; overflow: hidden; }
+html.kemas .seg button.active, html.kemas .seg button.active * { color: var(--k-ink) !important; }
+html.kemas .seg button.active { background: transparent; box-shadow: none; }
+html.kemas .seg:not(.k-ada-pil) button.active { background: var(--k-surface); box-shadow: 0 1px 2px rgba(16, 26, 22, .08); }
+
+/* Bar kemajuan: rata, satu warna */
+html.kemas .xp-bar { height: 10px; background: #E6EBE8; }
+html.kemas.dark .xp-bar { background: #22302B; }
+html.kemas .xp-fill { background: var(--k-brand) !important; box-shadow: none !important; }
+html.kemas .milestone { top: 0; height: 10px; width: 2px; background: var(--k-surface); opacity: .9; }
+
+/* Jubin bulan: kad putih, bar nipis di bawah */
+html.kemas .month-hp { background: var(--k-surface-2); border: 1px solid var(--k-line); border-radius: 12px; }
+html.kemas .month-hp-fill { top: auto; height: 4px; background: var(--k-brand); }
+html.kemas .month-hp-fill.over { background: var(--k-gold); }
+html.kemas .month-hp-label { letter-spacing: .02em; opacity: 1; color: var(--k-muted); font-weight: 600; }
+html.kemas .month-hp-pct { opacity: 1; color: var(--k-muted); }
+html.kemas .month-hp.achieved { border: 1px solid var(--k-gold); background: var(--k-gold-soft); animation: none; }
+html.kemas .month-hp.cursor-pointer:hover { transform: translateY(-2px); box-shadow: var(--k-shadow); }
+
+/* Senarai */
+html.kemas .list-row:hover { background: var(--k-surface-2); }
+html.kemas .avatar-badge { display: none; }
+html.kemas .type-pill { letter-spacing: .02em; }
+html.kemas .type-harian { background: var(--k-brand-soft); color: var(--k-brand); }
+html.kemas .type-individu { background: #E3EEF7; color: #1D5D8A; }
+html.kemas.dark .type-individu { background: rgba(125, 190, 240, .14); color: #8CC7F0; }
+
+/* Lencana pulau */
+html.kemas .island-switch { background: var(--k-brand-soft); border-color: transparent; color: var(--k-brand); }
+
+/* Skrin pilih pulau: gambar kekal, bingkai lebih tenang */
+html.kemas .isl-eyebrow { letter-spacing: .02em; text-transform: none; font-size: .9rem; color: var(--k-brand); }
+html.kemas .isl-pick-head h1 { font-family: 'Inter', system-ui, sans-serif; letter-spacing: -.035em; }
+html.kemas .isl-card { animation: islIn .6s var(--k-ease) both; animation-delay: calc(var(--i) * 70ms); border: 0; border-radius: 20px; box-shadow: var(--k-shadow-lg); }
+html.kemas .isl-card:hover { transform: translateY(-4px); box-shadow: 0 24px 50px -18px rgba(16, 26, 22, .45); }
+html.kemas .isl-pick .isl-code { color: #CDEBDD; letter-spacing: .08em; }
+html.kemas .isl-name { font-family: 'Inter', system-ui, sans-serif; letter-spacing: -.02em; }
+html.kemas .isl-card.current, html.kemas .isl-card.picked { box-shadow: 0 0 0 3px var(--k-brand), var(--k-shadow-lg); }
+
+/* Bar navigasi bawah */
+html.kemas nav .frosted { border-radius: 20px; padding: 6px; box-shadow: var(--k-shadow-lg); }
+html.kemas nav button, html.kemas nav a { position: relative; overflow: hidden; gap: 3px; color: var(--k-muted); border-radius: 12px; min-width: 0; flex: 1 1 auto; padding-left: .25rem !important; padding-right: .25rem !important; }
+html.kemas nav button span, html.kemas nav a span { white-space: nowrap; font-size: 10px; }
+html.kemas nav .frosted { gap: 2px; }
+html.kemas nav button span, html.kemas nav a span { color: inherit; font-weight: 600; }
+html.kemas nav .k-ikon { width: 22px; height: 22px; }
+html.kemas nav .on { color: var(--k-brand); background: var(--k-brand-soft); }
+html.kemas nav button:active, html.kemas nav a:active { transform: scale(.94); }
+.k-ikon { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Toast */
+html.kemas .toast { background: var(--k-surface) !important; border: 1px solid var(--k-line) !important; box-shadow: var(--k-shadow-lg); backdrop-filter: none; }
+html.kemas .toast-success { border-left: 4px solid var(--k-brand) !important; }
+html.kemas .toast-error { border-left: 4px solid var(--k-red) !important; }
+html.kemas .toast-info { border-left: 4px solid #1D5D8A !important; }
+
+/* Carta & rangka */
+html.kemas .chart-expand-btn { background: var(--k-surface-2); border-color: var(--k-line); opacity: .8; }
+html.kemas .chart-expand-overlay { background: rgba(16, 26, 22, .45); }
+html.kemas .skel { background: #E9EDEB; }
+html.kemas.dark .skel { background: #1B2622; }
+
+/* Peralihan skrin ikut arah (render() dalam Penyu menetapkan --k-dx) */
+html.kemas .screen, html.kemas #app { animation: k-skrin .42s var(--k-ease) both; }
+html.kemas .stagger > .screen, html.kemas .stagger > .frosted, html.kemas .stagger > .frosted-flat { animation: k-naik .45s var(--k-ease) both; }
+@keyframes k-skrin { from { opacity: 0; transform: translateX(var(--k-dx)); } }
+@keyframes k-naik { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { html.kemas .screen, html.kemas #app, html.kemas .stagger > * { animation: none !important; } }
+
+/* Warna utiliti Tailwind yang ditala untuk latar gelap: betulkan untuk mod cerah */
+html.kemas.light .text-emerald-300, html.kemas.light .text-teal-300, html.kemas.light .text-teal-200 { color: var(--k-brand); }
+html.kemas.light .text-amber-300, html.kemas.light .text-amber-200 { color: #9A5B0B; }
+html.kemas.light .text-red-300, html.kemas.light .text-red-400 { color: var(--k-red); }
+html.kemas.light .text-orange-300 { color: #B4480F; }
+html.kemas.light .text-sky-300, html.kemas.light .text-sky-200 { color: #1D5D8A; }
+html.kemas.light .border-white\/10, html.kemas.light .border-white\/15, html.kemas.light .border-white\/20 { border-color: var(--k-line); }
+html.kemas.light .bg-white\/5, html.kemas.light .bg-white\/10, html.kemas.light .bg-black\/30 { background-color: var(--k-surface-2); }
+html.kemas.light .bg-teal-900\/40, html.kemas.light .bg-emerald-400\/20 { background-color: var(--k-brand-soft); }
+html.kemas.light .bg-amber-400\/25 { background-color: var(--k-gold-soft); }
+html.kemas .toast-ic { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff !important; background: #1D5D8A; }
+html.kemas .toast-success .toast-ic { background: var(--k-brand); color: var(--k-brand-ink) !important; }
+html.kemas .toast-error .toast-ic { background: var(--k-red); }
+html.kemas .icon-toggle { display: grid; place-items: center; }
+/* Jubin bulan: satu warna (emas = sasaran dicapai) */
+html.kemas .month-hp-fill { background: var(--k-brand) !important; }
+html.kemas .month-hp.achieved .month-hp-fill, html.kemas .month-hp-fill.over { background: var(--k-gold) !important; }
+/* Log: satu senarai berkumpulan, bukan kad berasingan */
+html.kemas #entriesList > .frosted-flat.mb-2 { margin: 0; border-radius: 0; box-shadow: none; border-top-width: 0; padding: .35rem .5rem; }
+html.kemas #entriesList > .frosted-flat.mb-2:first-of-type, html.kemas #entriesList > :not(.mb-2) + .frosted-flat.mb-2 { border-top-width: 1px; border-radius: 16px 16px 0 0; }
+html.kemas #entriesList > .frosted-flat.mb-2:last-child { border-radius: 0 0 16px 16px; }
+html.kemas #entriesList > .frosted-flat.mb-2:only-of-type { border-radius: 16px; }
+html.kemas #entriesList .list-row { padding: .6rem .5rem; border-radius: 10px; }
+/* Mod Pembentangan: kekal gelap (projektor), huruf diseragamkan */
+html.kemas .pres-title { font-family: 'Inter', system-ui, sans-serif; letter-spacing: -.035em; }
+html.kemas .pres-num { font-family: 'Inter', system-ui, sans-serif; font-feature-settings: 'tnum' 1; letter-spacing: -.03em; }
+html.kemas #pres select, html.kemas #pres input { background: rgba(255, 255, 255, .08); color: #F1F5F4; border-color: rgba(255, 255, 255, .18); }
+html.kemas #pres select option { background: #0E2A38; color: #F1F5F4; }
+
+/* ---------- Gerak tambahan ---------- */
+/* Menu bawah: pil hijau meluncur ke menu aktif */
+html.kemas #navbar .k-pil { background: var(--k-brand-soft); box-shadow: none; border-radius: 12px; }
+html.kemas #navbar .k-ada-pil > .on { background: transparent; }
+html.kemas #navbar .k-ada-pil > button, html.kemas #navbar .k-ada-pil > a { z-index: 1; }
+/* Skrin lama keluar ke arah bertentangan sebelum skrin baharu masuk */
+html.kemas #app.k-keluar > * { animation: k-skrin-keluar .14s ease-in forwards !important; }
+@keyframes k-skrin-keluar { to { opacity: 0; transform: translateX(calc(var(--k-dx) * -0.6)); } }
+/* Kad di bawah lipatan: muncul bila ditatal */
+html.kemas .k-sorok { opacity: 0; transform: translateY(18px) scale(.985); animation: none !important; }
+html.kemas .k-sorok.k-nampak { opacity: 1; transform: none; transition: opacity .5s var(--k-ease), transform .6s var(--k-ease); }
+/* Kad yang boleh ditekan: tenggelam sedikit */
+html.kemas .frosted-flat.cursor-pointer:active, html.kemas .list-row.cursor-pointer:active { transform: scale(.985); }
+
+/* Video LPP sebagai latar: halaman utama & log masuk sahaja (skrin kerja kekal bersih) */
+html.kemas body:has(.stage) .bg-video, html.kemas body:has(#view) .bg-video { display: block; }
+html.kemas body:has(.stage) .bg-tint, html.kemas body:has(#view) .bg-tint { display: block; background: linear-gradient(180deg, rgba(6, 22, 16, .45) 0%, rgba(6, 22, 16, .72) 55%, rgba(6, 22, 16, .9) 100%); }
+html.kemas body:has(.stage) { --text: #F2F6F4; --muted: rgba(242, 246, 244, .78); color: #F2F6F4; }
+html.kemas body:has(.stage) .title { color: #fff; }
+html.kemas body:has(.stage) .hero .eyebrow { color: #A6E3C6; }
+html.kemas body:has(.stage) .crest img { border-color: rgba(255, 255, 255, .25); }
+html.kemas body:has(.stage) .cta, html.kemas body:has(.stage) .cta * { color: #10392C !important; }
+html.kemas body:has(.stage) .cta { background: #fff; box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .6); }
+html.kemas body:has(.stage) .cta:hover { background: #E9F3EE; }
+html.kemas body:has(#view) .topbar .brand-name { color: #fff; }
+html.kemas body:has(#view) #ver { color: rgba(242, 246, 244, .75); }
+html.kemas body:has(#view) .card { box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .55); }

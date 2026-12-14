@@ -14,9 +14,10 @@
 <script>
   // Pautan reset kata laluan lama (sebelum portal) datang ke alamat ini; hantar ke login.
   if (/[#&](type=recovery|error(_code)?=)/.test(location.hash)) location.replace('login.html' + location.hash)
-  try { document.documentElement.classList.add(localStorage.getItem('penyu-theme') || 'dark') } catch { document.documentElement.classList.add('dark') }
+  try { document.documentElement.classList.add(localStorage.getItem('penyu-theme') || 'light') } catch { document.documentElement.classList.add('light') }
 </script>
 <link rel="stylesheet" href="shared/portal.css" />
+<script src="shared/gerak.js"></script>
 <style>
   body { overflow-x: hidden; }
   .stage {
@@ -64,6 +65,7 @@
   .hero > :nth-child(5) { animation-delay: .36s; }
   @media (prefers-reduced-motion: reduce) { .crest::before, .crest::after { animation: none; opacity: 0; } }
 </style>
+<link rel="stylesheet" href="shared/kemas.css" />
 </head>
 <body>
 <video class="bg-video" src="assets/background.mp4" autoplay muted loop playsinline aria-hidden="true"></video>

@@ -135,6 +135,18 @@ test('backup "Termasuk fail": resit & video latar masuk ZIP pada laluan asal', a
   expect(page.errors).toEqual([])
 })
 
+test('animasi pembukaan: akaun satu app terus ke app itu, animasi tetap dimainkan', async ({ page }) => {
+  const STAF = { id: 'u-staf', email: 'staf@contoh.my' }
+  await boot(page, { session: false, user: STAF, tables: { staff_profiles: profiles } })
+  await page.goto('login.html')
+  await page.fill('#email', STAF.email); await page.fill('#pw', 'betul'); await page.click('#btn')
+  await page.waitForURL(/penyu\//)
+  // Portal tidak dipaparkan sekejap; animasi dimainkan di Penyu.
+  await expect(page.locator('#lpp-intro')).toBeAttached()
+  await expect(page.locator('#lpp-intro')).toHaveCount(0, { timeout: 5000 })
+  expect(page.errors).toEqual([])
+})
+
 test('animasi pembukaan: sekali selepas log masuk, tidak pada muat semula', async ({ page }) => {
   await boot(page, { session: false, user: KERANI, tables: { staff_profiles: profiles } })
   await page.goto('login.html')
@@ -147,6 +159,35 @@ test('animasi pembukaan: sekali selepas log masuk, tidak pada muat semula', asyn
   await expect(page.locator('#hello')).toContainText('Kerani Ujian')
   await page.reload()
   await expect(page.locator('#hello')).toContainText('Kerani Ujian')
+  await expect(page.locator('#lpp-intro')).toHaveCount(0)
+  expect(page.errors).toEqual([])
+})
+
+test('animasi pembukaan: tekan kad app di portal, animasi terbalik dan diteruskan di app', async ({ page }) => {
+  await boot(page, adminSession())
+  await page.goto('portal.html')
+  await expect(page.locator('.app-card').first()).toBeVisible()
+  await expect(page.locator('#lpp-intro')).toHaveCount(0)
+  await page.locator('.app-card[href*="penyu"]').click()
+  // Animasi terbalik di portal dahulu, kemudian app dibuka.
+  await expect(page.locator('#lpp-intro')).toBeAttached()
+  await page.waitForURL(/penyu\//)
+  await expect(page.locator('#lpp-intro')).toBeAttached()
+  await expect(page.locator('#lpp-intro')).toHaveCount(0, { timeout: 6000 })
+  // Skrin pembuka lama Penyu ("Memuatkan...") tidak lagi dipaparkan.
+  await expect(page.locator('#app')).not.toContainText('Memuatkan...')
+  await expect(page).toHaveURL(/#(island|entry)$/)
+  expect(page.errors).toEqual([])
+})
+
+test('animasi pembukaan: Penyu dibuka tanpa skrin tertentu guna animasi LPP; muat semula tidak', async ({ page }) => {
+  await boot(page, adminSession())
+  await page.goto('penyu/')
+  await expect(page.locator('#lpp-intro')).toBeAttached()
+  await expect(page.locator('#lpp-intro')).toHaveCount(0, { timeout: 6000 })
+  await expect(page).toHaveURL(/#island$/)
+  await page.reload()
+  await expect(page.locator('#app')).not.toBeEmpty()
   await expect(page.locator('#lpp-intro')).toHaveCount(0)
   expect(page.errors).toEqual([])
 })

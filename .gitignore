@@ -5,6 +5,9 @@ tests/playwright-report/
 Backup_PortalLPP_*
 backup-*.json
 pulih.sql
+
+# Demo pembentangan (alat/demo): mengandungi data sebenar, jangan commit.
+.demo-out/
 .claude/skills/design-dna/scripts/node_modules/
 # Skill animate: hasil kerja video tidak di-commit
 pieces/

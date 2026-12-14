@@ -92,11 +92,6 @@
   #app { animation:appIn .35s cubic-bezier(.16,1,.3,1); }
   @keyframes appIn { from{opacity:0;} to{opacity:1;} }
 
-  @keyframes splashPop { 0%{opacity:0; transform:scale(.55) rotate(-10deg);} 60%{opacity:1; transform:scale(1.08) rotate(2deg);} 100%{opacity:1; transform:scale(1) rotate(0);} }
-  @keyframes splashFade { from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
-  @keyframes splashRing { 0%{transform:scale(.9); opacity:.5;} 100%{transform:scale(1.6); opacity:0;} }
-  .splash-ring { position:absolute; inset:0; border-radius:2rem; border:2px solid #6EE7B7; animation:splashRing 1.8s ease-out infinite; }
-  .splash-logo-wrap { position:relative; width:112px; height:112px; display:flex; align-items:center; justify-content:center; }
 
   #bgvideo { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2; filter:brightness(1.2); }
   #bgtint { position:fixed; inset:0; z-index:-1; background:rgba(6,19,25,.2); }
@@ -235,9 +230,11 @@
 </style>
 <!-- Selepas <style> di atas, sama kedudukan dengan Tailwind CDN dahulu (utiliti menang). -->
 <link rel="stylesheet" href="tailwind.css" />
+<link rel="stylesheet" href="../shared/kemas.css" />
+<script src="../shared/gerak.js"></script>
 </head>
 <body class="dark">
-<script src="../shared/intro.js"></script>
+<script src="../shared/intro.js" data-awal></script>
 <video id="bgvideo" autoplay muted loop playsinline></video>
 <div id="bgtint"></div>
 <div class="ambient-orb" id="orb1"></div>
@@ -248,14 +245,14 @@
 
 <nav id="navbar" class="fixed bottom-0 inset-x-0 px-4 pb-4 hidden">
   <div class="frosted flex items-center justify-around px-2 py-2 max-w-md mx-auto overflow-x-auto">
-    <button id="navEntry" onclick="go('entry')" class="flex flex-col items-center px-2.5 py-1.5">🐢<span class="text-[10px]">Entri</span></button>
-    <button onclick="go('entries')" class="flex flex-col items-center px-2.5 py-1.5">📋<span class="text-[10px]">Log</span></button>
-    <button onclick="go('dashboard')" class="flex flex-col items-center px-2.5 py-1.5">📊<span class="text-[10px]">Dashboard</span></button>
-    <button id="navAdmin" onclick="go('admin')" class="flex-col items-center px-2.5 py-1.5 hidden">⚙️<span class="text-[10px]">Admin</span></button>
-    <button onclick="toggleTheme()" class="flex flex-col items-center px-2.5 py-1.5"><span id="themeIcon">🌙</span><span class="text-[10px]">Mod</span></button>
-    <a id="navPortal" href="../portal.html" class="flex-col items-center px-2.5 py-1.5 hidden">🏠<span class="text-[10px]">Portal</span></a>
-    <a id="navPw" href="../login.html?tukar=1&amp;next=penyu%2F" class="flex-col items-center px-2.5 py-1.5 hidden">🔑<span class="text-[10px]">Kata laluan</span></a>
-    <button onclick="logout()" class="flex flex-col items-center px-2.5 py-1.5">🚪<span class="text-[10px]">Keluar</span></button>
+    <button id="navEntry" data-r="entry" onclick="go('entry')" class="flex flex-col items-center px-2.5 py-1.5"><svg class="k-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span class="text-[10px]">Entri</span></button>
+    <button data-r="entries" onclick="go('entries')" class="flex flex-col items-center px-2.5 py-1.5"><svg class="k-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span class="text-[10px]">Log</span></button>
+    <button data-r="dashboard" onclick="go('dashboard')" class="flex flex-col items-center px-2.5 py-1.5"><svg class="k-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg><span class="text-[10px]">Dashboard</span></button>
+    <button id="navAdmin" data-r="admin" onclick="go('admin')" class="flex-col items-center px-2.5 py-1.5 hidden"><svg class="k-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span class="text-[10px]">Admin</span></button>
+    <button onclick="toggleTheme()" class="flex flex-col items-center px-2.5 py-1.5"><span id="themeIcon"></span><span class="text-[10px]">Mod</span></button>
+    <a id="navPortal" href="../portal.html" class="flex-col items-center px-2.5 py-1.5 hidden"><svg class="k-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/></svg><span class="text-[10px]">Portal</span></a>
+    <a id="navPw" href="../login.html?tukar=1&amp;next=penyu%2F" class="flex-col items-center px-2.5 py-1.5 hidden"><svg class="k-ikon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></svg><span class="text-[10px]">Kata laluan</span></a>
+    <button onclick="logout()" class="flex flex-col items-center px-2.5 py-1.5"><svg class="k-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg><span class="text-[10px]">Keluar</span></button>
   </div>
 </nav>
 
@@ -276,13 +273,21 @@ const MONTH_SHEET_NAMES = ['JAN','FEB','MAC','APRIL','MEI','JUN','JULAI','OGOS',
 let state = { island: sessionStorage.getItem('penyu-island') || null, profile: null, editTarget: null, entriesTab: 'saya' }
 
 // ---------- Theme ----------
+// Ikon tema: bulan (mod cerah sekarang, tekan untuk gelap) / matahari.
+const THEME_ICON = {
+  light: '<svg class="k-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+  dark: '<svg class="k-ikon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+}
 function toggleTheme() {
   const html = document.documentElement
   const isDark = html.classList.contains('dark')
-  html.classList.toggle('dark', !isDark)
-  html.classList.toggle('light', isDark)
-  document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙'
-  localStorage.setItem('penyu-theme', isDark ? 'light' : 'dark')
+  const apply = () => {
+    html.classList.toggle('dark', !isDark)
+    html.classList.toggle('light', isDark)
+    document.getElementById('themeIcon').innerHTML = THEME_ICON[isDark ? 'light' : 'dark']
+    localStorage.setItem('penyu-theme', isDark ? 'light' : 'dark')
+  }
+  if (window.lppTema) window.lppTema(apply); else apply()
 }
 window.toggleTheme = toggleTheme
 
@@ -292,14 +297,15 @@ async function logout() {
   await portalLogout()
 }
 window.logout = logout
-const savedTheme = localStorage.getItem('penyu-theme') || 'dark'
+const savedTheme = localStorage.getItem('penyu-theme') || 'light'
 document.documentElement.classList.remove('dark','light')
 document.documentElement.classList.add(savedTheme)
-document.getElementById('themeIcon').textContent = savedTheme === 'dark' ? '🌙' : '☀️'
+document.getElementById('themeIcon').innerHTML = THEME_ICON[savedTheme === 'dark' ? 'dark' : 'light']
 
 // ---------- Background video (repo file) ----------
 const bgVideoEl = document.getElementById('bgvideo')
-bgVideoEl.src = '../assets/background.mp4'
+// Reka bentuk Kemas: tiada video di belakang kandungan (jimat data juga).
+if (!document.documentElement.classList.contains('kemas')) bgVideoEl.src = '../assets/background.mp4'
 bgVideoEl.onerror = () => { bgVideoEl.style.display = 'none' }
 
 // ---------- Offline queue ----------
@@ -340,10 +346,10 @@ function clearDraft(key) { localStorage.removeItem('draft-' + key) }
 // ---------- Toast notifications ----------
 function toast(message, type = 'info') {
   const host = document.getElementById('toastHost')
-  const icons = { success:'✅', error:'⚠️', info:'💬' }
+  const icons = { success:'✓', error:'!', info:'i' }
   const el = document.createElement('div')
   el.className = `toast toast-${type}`
-  el.innerHTML = `<span>${icons[type] || icons.info}</span><span>${message}</span>`
+  el.innerHTML = `<span class="toast-ic">${icons[type] || icons.info}</span><span>${message}</span>`
   host.appendChild(el)
   const dismiss = () => {
     el.classList.add('leaving')
@@ -540,9 +546,13 @@ document.addEventListener('keydown', (e) => {
   if (goBack()) e.preventDefault()
 })
 
+let lastRoute = null, renderTok = 0
 async function render(route) {
   // Skrin lama (login di sini dulu) => halaman login bersama.
   if (['login', 'forgot', 'resetpw'].includes(route)) { location.replace('../login.html'); return }
+  // Skrin pembuka lama ('splash') diganti animasi LPP bersama (shared/intro.js).
+  const dariSplash = route === 'splash'
+  if (dariSplash) route = state.island ? 'entry' : 'island'
   if (route === 'island' && state.profile && !VIEW_ALL_ROLES.includes(state.profile.role)) route = 'entry'
   // Lihat Sahaja: tiada borang entri; terus ke Dashboard.
   if (state.profile?.role === 'lihat' && ['entry', 'editentry'].includes(route)) {
@@ -550,6 +560,13 @@ async function render(route) {
     history.replaceState(null, '', '#dashboard')
   }
   if (IN_APP_ROUTES.includes(route) && !state.island) route = 'island'
+  if (dariSplash) history.replaceState(null, '', '#' + route)
+  // Peralihan ikut arah: skrin di kanan menu masuk dari kanan, dan sebaliknya.
+  const NAV_ORDER = ['island','entry','editentry','entries','dashboard','monthdetail','admin']
+  const prevIdx = NAV_ORDER.indexOf(lastRoute), nextIdx = NAV_ORDER.indexOf(route)
+  document.documentElement.style.setProperty('--k-dx', prevIdx < 0 || nextIdx < 0 || prevIdx === nextIdx ? '0px' : (nextIdx > prevIdx ? '28px' : '-28px'))
+  lastRoute = route
+  document.querySelectorAll('#navbar [data-r]').forEach(b => b.classList.toggle('on', b.dataset.r === route))
   trackRoute(route)
   document.getElementById('navbar').classList.toggle('hidden', !['entry','entries','dashboard','admin'].includes(route))
   if (state.profile) {
@@ -558,11 +575,22 @@ async function render(route) {
     document.getElementById('navAdmin').classList.toggle('flex', showAdminTab)
     document.getElementById('navEntry').classList.toggle('hidden', state.profile.role === 'lihat')
   }
-  const screens = { splash: screenSplash, island: screenIsland, entry: screenEntry,
+  const screens = { island: screenIsland, entry: screenEntry,
     entries: screenEntries, editentry: screenEditEntry, monthdetail: screenMonthDetail, dashboard: screenDashboard, admin: screenAdmin }
+  const tok = ++renderTok
+  // Reka bentuk Kemas: skrin lama keluar sekejap (0.14 s) sebelum diganti.
+  const html = document.documentElement
+  if (app.firstElementChild && html.classList.contains('kemas') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    app.classList.add('k-keluar')
+    await new Promise(r => setTimeout(r, 140))
+    app.classList.remove('k-keluar')
+    if (tok !== renderTok) return
+  }
   app.innerHTML = ''
   const el = await (screens[route] || screenEntry)()
+  if (tok !== renderTok) return // skrin lain diminta semasa menunggu: jangan tindih
   app.appendChild(el)
+  window.lppIntroSiap?.() // animasi pembukaan boleh keluar: skrin pertama sudah ada
 }
 
 // Staf terus guna pulau yang ditugaskan dalam profil. Admin, kerani & lihat pilih
@@ -606,29 +634,6 @@ function flatCard(innerHTML, extraClass = '') {
   d.className = `frosted-flat p-4 screen ${extraClass}`
   d.innerHTML = innerHTML
   return d
-}
-
-// ---------- Splash (plays on cold load + after logout) ----------
-function screenSplash() {
-  const wrap = document.createElement('div')
-  wrap.className = 'min-h-[70vh] flex flex-col items-center justify-center gap-5 screen cursor-pointer'
-  wrap.innerHTML = `
-    <div class="splash-logo-wrap">
-      <div class="splash-ring"></div>
-      <div class="splash-ring" style="animation-delay:.4s"></div>
-      <img src="../assets/logo.png" id="splashLogo" class="w-24 h-24 object-contain rounded-2xl relative z-10" style="animation: splashPop .7s cubic-bezier(.34,1.56,.64,1) both; box-shadow:0 8px 30px rgba(0,0,0,.4);" />
-    </div>
-    <div class="text-center" style="animation: splashFade .8s ease .25s both;">
-      <h1 class="font-display text-3xl font-semibold">Penyu Tracker</h1>
-      <p class="opacity-60 text-sm mt-1">Memuatkan...</p>
-    </div>
-  `
-  const img = wrap.querySelector('#splashLogo')
-  img.onerror = () => { img.style.display = 'none' }
-  const next = () => go(state.island ? 'entry' : 'island')
-  const timer = setTimeout(next, 1800)
-  wrap.onclick = () => { clearTimeout(timer); next() }
-  return wrap
 }
 
 // ---------- Island select ----------
@@ -1252,7 +1257,7 @@ function buildMenetasForm() {
       c.querySelector('#m_diramBox').innerHTML = `
         <div class="flex justify-between"><span class="opacity-70">Telur diram ${MONTH_LABELS[month-1]} ${year} · ${ramLabel(ram)}</span><span class="font-display text-lg tabular-num">${(d.b+d.t).toLocaleString()}</span></div>
         ${ram === 'ALL' ? '' : `<div class="flex justify-between text-xs opacity-70 tabular-num"><span>Bertag ${d.b.toLocaleString()}</span><span>Tak Bertag ${d.t.toLocaleString()}</span></div>`}
-        ${existing ? '<div class="text-xs text-amber-300 mt-1">✏️ Rekod ini sudah wujud — hantar semula akan mengemaskini.</div>' : ''}
+        ${existing ? '<div class="text-xs text-amber-300 mt-1">Rekod ini sudah wujud — hantar semula akan mengemaskini.</div>' : ''}
         ${note}`
       const dr = loadDraft('menetas') || {}
       const sameKey = dr.year == year && dr.month == month && dr.ram === ram
@@ -1475,7 +1480,7 @@ async function screenEntries() {
             <div class="text-xs opacity-75 tabular-num">${e.summary}</div>
             <div class="text-[11px] opacity-50">${e.ownerName}</div>
           </div>
-          ${canEdit ? '<span class="opacity-50">✏️</span>' : ''}
+          ${canEdit ? '<span class="opacity-50" aria-hidden="true">›</span>' : ''}
         </div>
       `, 'mb-2 p-2')
       if (bulkMode) {
@@ -1735,6 +1740,12 @@ function destroyCharts() { chartInstances.forEach(c => c.destroy()); chartInstan
 // Lets hover/touch trigger the tooltip anywhere along a column, not just
 // exactly on top of a point/bar — much easier to hit with a finger.
 const CHART_INTERACTION = { mode: 'index', intersect: false }
+// Warna carta: reka bentuk Kemas (mod cerah) guna hijau LPP yang lebih gelap
+// supaya jelas atas latar putih; selain itu warna asal (ditala untuk gelap).
+const kp = (kemasCerah, asal) => {
+  const h = document.documentElement.classList
+  return h.contains('kemas') && !h.contains('dark') ? kemasCerah : asal
+}
 // Kad masuk dengan animasi skala (.screen); carta yang dicipta semasa animasi
 // diukur sedikit kecil. Ukur semula semua carta bila animasi kad tamat.
 document.addEventListener('animationend', (e) => {
@@ -1880,7 +1891,7 @@ async function screenMonthDetail() {
     const rate = L.telur_menetas != null && L.jumlah_telur ? (Math.round(L.telur_menetas / L.jumlah_telur * 1000) / 10) + '%' : '—'
     const cell = (k, v) => `<div><div class="text-[11px] opacity-70">${k}</div><div class="font-display text-xl tabular-num">${v}</div></div>`
     const lc = card(`
-      <div class="eyebrow mb-3">📜 Rekod Lama (Bulanan)</div>
+      <div class="eyebrow mb-3">Rekod Lama (Bulanan)</div>
       <div class="grid grid-cols-3 gap-3 mb-2">
         ${cell('Penyu / Sarang', (L.bilangan_penyu ?? 0).toLocaleString())}
         ${cell('Telur Dikutip', L.telur_dikutip == null ? '—' : L.telur_dikutip.toLocaleString())}
@@ -2133,14 +2144,14 @@ async function screenDashboard() {
   stats.appendChild(card(target ? `
     <div class="flex items-center justify-between mb-2">
       <div class="eyebrow">Misi Tahun ${year}</div>
-      <div class="text-xs font-bold px-2 py-1 rounded-full tabular-num ${pctReal >= 100 ? 'bg-amber-400/25 text-amber-200' : 'bg-emerald-400/20 text-emerald-300'}" title="Peratus sasaran tahunan dicapai">${pctReal >= 100 ? '🎯 ' : ''}${pctReal}% SASARAN</div>
+      <div class="text-xs font-bold px-2 py-1 rounded-full tabular-num ${pctReal >= 100 ? 'bg-amber-400/25 text-amber-200' : 'bg-emerald-400/20 text-emerald-300'}" title="Peratus sasaran tahunan dicapai">${pctReal}% sasaran</div>
     </div>
     <div class="font-display text-5xl tabular-num mb-1"><span id="heroCount">0</span> <span class="text-lg opacity-60">/ ${target.toLocaleString()}</span></div>
     <div class="xp-bar mt-3">
       <div class="xp-fill" id="heroBar" style="width:0%; background:${progressColor(pct)}; box-shadow:${progressGlow(pct)};"></div>
       ${[25,50,75].map(m => `<div class="milestone" style="left:${m}%"></div>`).join('')}
     </div>
-    <div class="text-sm mt-3 flex items-center gap-2"><span>🐢</span><span><b class="tabular-num" id="cntPenyu">0</b> <span class="opacity-70">penyu mendarat</span></span></div>
+    <div class="text-sm mt-3 flex items-center gap-2"><span><b class="tabular-num" id="cntPenyu">0</b> <span class="opacity-70">penyu mendarat</span></span></div>
     <div class="text-xs opacity-70 mt-2">${pct}% menuju sasaran · Baki ${(target-jumlahTelur).toLocaleString()} telur</div>
     <div class="text-xs mt-1">${deltaHTML(jumlahTelur, cmpTelur, { big: true })}</div>
   ` : `
@@ -2154,7 +2165,7 @@ async function screenDashboard() {
       <div class="flex items-center gap-2 text-xs"><span class="w-10 font-semibold tabular-num">${year}</span><div class="flex-1 h-3 rounded-full bg-white/5 overflow-hidden"><div class="cmp-bar h-full rounded-full" data-w="${Math.round(jumlahTelur/cmpMax*100)}" style="width:0%; background:linear-gradient(90deg,#1F6F78,#6EE7B7); transition:width 1.1s cubic-bezier(.16,1,.3,1)"></div></div><span class="w-16 text-right tabular-num">${jumlahTelur.toLocaleString()}</span></div>
       <div class="flex items-center gap-2 text-xs opacity-80"><span class="w-10 font-semibold tabular-num">${cmpYear}</span><div class="flex-1 h-3 rounded-full bg-white/5 overflow-hidden"><div class="cmp-bar h-full rounded-full" data-w="${Math.round(cmpTelur/cmpMax*100)}" style="width:0%; background:rgba(148,163,184,.6); transition:width 1.1s cubic-bezier(.16,1,.3,1)"></div></div><span class="w-16 text-right tabular-num">${cmpTelur.toLocaleString()}</span></div>
     </div>
-    <div class="text-sm mt-3 flex items-center gap-2"><span>🐢</span><span><b class="tabular-num" id="cntPenyu">0</b> <span class="opacity-70">penyu / sarang</span></span></div>
+    <div class="text-sm mt-3 flex items-center gap-2"><span><b class="tabular-num" id="cntPenyu">0</b> <span class="opacity-70">penyu / sarang</span></span></div>
     ${year >= thisYear ? `<div class="text-[11px] opacity-60 mt-2">Sasaran ${year} belum ditetapkan untuk ${viewIsland} (Admin → Sasaran)</div>` : ''}
   `, 'mb-4'))
 
@@ -2163,11 +2174,11 @@ async function screenDashboard() {
   const canDownload = state.profile?.role !== 'lihat'
   stats.appendChild(flatCard(`
     <button id="presModeBtn" class="btn btn-primary w-full flex items-center justify-center gap-2" style="padding-top:.9rem; padding-bottom:.9rem; font-size:1rem">
-      <span>🎬</span><span>Mod Pembentangan</span>
+      <span>Mod Pembentangan</span>
     </button>
     <p class="text-xs opacity-60 mt-2 mb-3 text-center">Skrin penuh, interaktif — pilih pulau &amp; tahun, banding on-demand. Terbaik di PC / projektor.</p>
     ${canDownload ? `<button id="presentBtn" class="btn btn-ghost w-full flex items-center justify-center gap-2 text-sm">
-      <span>📄</span><span>Muat turun PowerPoint</span>
+      <span>Muat turun PowerPoint</span>
     </button>
     <div id="presentPick" class="hidden mt-3">
       <p class="text-xs opacity-70 mb-2 text-center">Slaid sama macam Mod Pembentangan (tanpa animasi). Fail .pptx boleh dibuka di PowerPoint atau Google Slides.</p>
@@ -2178,7 +2189,11 @@ async function screenDashboard() {
       <button id="pp_go" class="btn btn-primary w-full text-sm">Jana &amp; Muat Turun</button>
     </div>` : ''}
   `, 'mb-4'))
-  stats.querySelector('#presModeBtn').onclick = () => openPresentation()
+  const presBtn = stats.querySelector('#presModeBtn')
+  presBtn.onclick = () => openPresentation()
+  // Muat 3D awal bila tetikus/jari menghampiri butang: masa menunggu laut 3D lebih singkat.
+  const pramuat3d = () => { try { if (localStorage.getItem('pres-3d') === 'mati') return } catch {} import('./laut3d.js').catch(() => {}) }
+  for (const ev of ['pointerenter', 'focus', 'touchstart']) presBtn.addEventListener(ev, pramuat3d, { once: true, passive: true })
   if (canDownload) {
   stats.querySelector('#presentBtn').onclick = () => {
     const box = stats.querySelector('#presentPick')
@@ -2222,7 +2237,7 @@ async function screenDashboard() {
         <div class="month-hp-fill" data-fill="${fill}" style="width:0%; background:linear-gradient(90deg,#164e54,#2FA4B8);"></div>
         <div class="month-hp-ghost" style="position:absolute; left:${Math.round(prev / peak * 100)}%; top:8px; bottom:8px; width:2px; background:rgba(255,255,255,.55); ${prev ? '' : 'display:none;'}"></div>
         <div class="month-hp-content">
-          <span class="month-hp-label">${label}${isPeak ? ' 🔝' : ''}</span>
+          <span class="month-hp-label">${label}${isPeak ? ' ▲' : ''}</span>
           <span class="month-hp-value tabular-num"><span class="mhp-count" data-count="${actual}">0</span></span>
           <span class="month-hp-pct tabular-num">${actual === 0 && prev === 0 ? '<span class="opacity-50">tiada</span>' : d === null ? `<span class="opacity-60">${cmpYear}: 0</span>` : `<span class="${d >= 0 ? 'text-emerald-300' : 'text-orange-300'}">${d >= 0 ? '▲' : '▼'}${Math.abs(d)}%</span> <span class="opacity-60">vs ${cmpYear}</span>`}</span>
         </div>
@@ -2235,7 +2250,7 @@ async function screenDashboard() {
       <div class="month-hp ${achieved ? 'achieved' : ''} cursor-pointer" data-month="${m}">
         <div class="month-hp-fill" data-fill="${mTarget ? fillPct : 0}" style="width:0%; background:${progressColor(mPct)};"></div>
         <div class="month-hp-content">
-          <span class="month-hp-label">${label}${achieved ? ' 🏆' : ''}</span>
+          <span class="month-hp-label">${label}${achieved ? ' ✓' : ''}</span>
           <span class="month-hp-value tabular-num"><span class="mhp-count" data-count="${actual}">0</span> / ${mTarget ? mTarget.toLocaleString() : '—'}</span>
           <span class="month-hp-pct tabular-num">${mTarget ? mPct + '%' : ''}</span>
         </div>
@@ -2245,7 +2260,7 @@ async function screenDashboard() {
 
   const monthGridCard = flatCard(`
     <div class="eyebrow mb-1">${hasTargets ? 'Progress Bulanan' : 'Telur Ditanam Ikut Bulan'} ${year}</div>
-    <p class="text-xs opacity-50 mb-3">${hasTargets ? 'Tekan mana-mana bulan untuk lihat jadual harian penuh' : `Bar = telur bulan itu berbanding bulan tertinggi · garis putih = ${cmpYear} · 🔝 bulan puncak · tekan untuk butiran`}</p>
+    <p class="text-xs opacity-50 mb-3">${hasTargets ? 'Tekan mana-mana bulan untuk lihat jadual harian penuh' : `Bar = telur bulan itu berbanding bulan tertinggi · garis putih = ${cmpYear} · ▲ bulan puncak · tekan untuk butiran`}</p>
     <div class="grid grid-cols-3 gap-2">${hpCells}</div>
   `, 'mb-4')
   stats.appendChild(monthGridCard)
@@ -2349,8 +2364,8 @@ async function screenDashboard() {
   const barCtx = stats.querySelector('#chartBar').getContext('2d')
   const barChart = new Chart(barCtx, {
     type: 'bar',
-    data: { labels: MONTH_LABELS, datasets: [{ label:'Telur', data: monthly.map(m=>m.telur), backgroundColor:'#2E9099', borderRadius:6 }] },
-    options: { interaction: CHART_INTERACTION, plugins:{legend:{display:false}}, scales:{ y:{ grid:{color:'rgba(255,255,255,.06)'}, ticks:{color:'#9ca3af', precision:0} }, x:{ grid:{display:false}, ticks:{color:'#9ca3af'} } } }
+    data: { labels: MONTH_LABELS, datasets: [{ label:'Telur', data: monthly.map(m=>m.telur), backgroundColor:kp('#2F8F74','#2E9099'), borderRadius:6 }] },
+    options: { interaction: CHART_INTERACTION, plugins:{legend:{display:false}}, scales:{ y:{ grid:{color:kp('rgba(16,26,22,.07)','rgba(255,255,255,.06)')}, ticks:{color:'#9ca3af', precision:0} }, x:{ grid:{display:false}, ticks:{color:'#9ca3af'} } } }
   })
   chartInstances.push(barChart)
   attachChartExpand(barCard, () => `Trend Bulanan ${year} — ${currentMetric === 'telur' ? 'Jumlah Telur' : 'Bilangan Penyu'}`, () => barChart)
@@ -2363,8 +2378,8 @@ async function screenDashboard() {
   const lineCtx = stats.querySelector('#chartLine').getContext('2d')
   const lineChart = new Chart(lineCtx, {
     type: 'line',
-    data: { labels: MONTH_LABELS, datasets: [{ label:'Kumulatif', data: cumulativeChart('telur'), borderColor:'#6EE7B7', backgroundColor:'rgba(110,231,183,.15)', fill:true, tension:.35 }] },
-    options: { interaction: CHART_INTERACTION, plugins:{legend:{display:false}}, scales:{ y:{ grid:{color:'rgba(255,255,255,.06)'}, ticks:{color:'#9ca3af', precision:0} }, x:{ grid:{display:false}, ticks:{color:'#9ca3af'} } } }
+    data: { labels: MONTH_LABELS, datasets: [{ label:'Kumulatif', data: cumulativeChart('telur'), borderColor:kp('#17604A','#6EE7B7'), backgroundColor:kp('rgba(23,96,74,.08)','rgba(110,231,183,.15)'), fill:true, tension:.35 }] },
+    options: { interaction: CHART_INTERACTION, plugins:{legend:{display:false}}, scales:{ y:{ grid:{color:kp('rgba(16,26,22,.07)','rgba(255,255,255,.06)')}, ticks:{color:'#9ca3af', precision:0} }, x:{ grid:{display:false}, ticks:{color:'#9ca3af'} } } }
   })
   chartInstances.push(lineChart)
   attachChartExpand(lineCard, () => stats.querySelector('#cumulativeLabel').textContent, () => lineChart)
@@ -2385,7 +2400,7 @@ async function screenDashboard() {
     if (compareChart) { compareChart.destroy(); chartInstances = chartInstances.filter(c => c !== compareChart); compareChart = null }
     const years = Array.from({length:nYears}, (_,i) => year - i).reverse()
     const { data: multi } = await supabase.rpc('get_multi_year_monthly', { p_years: years, p_island: viewIsland })
-    const colors = ['#2E9099','#6EE7B7','#E0A458','#E1604C','#9AB18F']
+    const colors = kp(['#A3B1AB','#17604A','#B7791F','#B42318','#1D5D8A'], ['#2E9099','#6EE7B7','#E0A458','#E1604C','#9AB18F'])
     const datasets = years.map((y,i) => ({
       label: String(y),
       data: (multi?.[y] || monthly.map(m=>({month:m.month,telur:0}))).map(m=>m.telur),
@@ -2395,7 +2410,7 @@ async function screenDashboard() {
     compareChart = new Chart(compareCtx, {
       type: 'line',
       data: { labels: MONTH_LABELS, datasets },
-      options: { interaction: CHART_INTERACTION, plugins:{legend:{labels:{color:'#9ca3af'}}}, scales:{ y:{ grid:{color:'rgba(255,255,255,.06)'}, ticks:{color:'#9ca3af'} }, x:{ grid:{display:false}, ticks:{color:'#9ca3af'} } } }
+      options: { interaction: CHART_INTERACTION, plugins:{legend:{labels:{color:'#9ca3af'}}}, scales:{ y:{ grid:{color:kp('rgba(16,26,22,.07)','rgba(255,255,255,.06)')}, ticks:{color:'#9ca3af'} }, x:{ grid:{display:false}, ticks:{color:'#9ca3af'} } } }
     })
     chartInstances.push(compareChart)
   }
@@ -2409,7 +2424,7 @@ async function screenDashboard() {
   let hatchPrev = emptyHatch()
   const rateOf = (m, b) => (m + b) ? Math.round(m / (m + b) * 1000) / 10 : null
   const sumOf = (arr, k) => arr.reduce((s, r) => s + (Number(r[k]) || 0), 0)
-  const axisOpts = (extra = {}) => ({ y:{ grid:{color:'rgba(255,255,255,.06)'}, ticks:{color:'#9ca3af', precision:0}, ...(extra.y||{}) }, x:{ grid:{display:false}, ticks:{color:'#9ca3af'}, ...(extra.x||{}) } })
+  const axisOpts = (extra = {}) => ({ y:{ grid:{color:kp('rgba(16,26,22,.07)','rgba(255,255,255,.06)')}, ticks:{color:'#9ca3af', precision:0}, ...(extra.y||{}) }, x:{ grid:{display:false}, ticks:{color:'#9ca3af'}, ...(extra.x||{}) } })
   let hatchChart = null
   let yearlySeries = null
   let hatchView = localStorage.getItem('penyu-hatchview') || 'donut'
@@ -2458,7 +2473,7 @@ async function screenDashboard() {
           { label: 'Buruk', data: hatchNow.map(r => r.buruk||0), backgroundColor: HATCH_COLORS.buruk, borderRadius: 4, stack: 's' },
           { label: 'Belum direkod', data: belum, backgroundColor: HATCH_COLORS.belum, borderRadius: 4, stack: 's' }
         ] },
-        options: { interaction: CHART_INTERACTION, plugins: { legend, tooltip: { callbacks: { footer: (items) => { const r = hatchNow[items[0].dataIndex]; const k = rateOf(r.menetas||0, r.buruk||0); return `Diram ${(r.telur||0).toLocaleString()}${k === null ? '' : ` · Kadar ${k}%`}` } } } }, scales: { ...axisOpts(), x: { stacked: true, grid:{display:false}, ticks:{color:'#9ca3af'} }, y: { stacked: true, grid:{color:'rgba(255,255,255,.06)'}, ticks:{color:'#9ca3af', precision:0} } } }
+        options: { interaction: CHART_INTERACTION, plugins: { legend, tooltip: { callbacks: { footer: (items) => { const r = hatchNow[items[0].dataIndex]; const k = rateOf(r.menetas||0, r.buruk||0); return `Diram ${(r.telur||0).toLocaleString()}${k === null ? '' : ` · Kadar ${k}%`}` } } } }, scales: { ...axisOpts(), x: { stacked: true, grid:{display:false}, ticks:{color:'#9ca3af'} }, y: { stacked: true, grid:{color:kp('rgba(16,26,22,.07)','rgba(255,255,255,.06)')}, ticks:{color:'#9ca3af', precision:0} } } }
       }
     } else if (hatchView === 'kadar') {
       cfg = {
@@ -2510,7 +2525,7 @@ async function screenDashboard() {
     const withData = yearlySeries.filter(r => r.telur > 0).sort((a, b) => b.telur - a.telur)
     const rank = withData.findIndex(r => r.year === year) + 1
     const rk = stats.querySelector('#heroRank')
-    if (rk && rank) rk.innerHTML = rank === 1 ? '🏆 Tertinggi sejak ' + withData.map(r => r.year).sort()[0] : `#${rank} daripada ${withData.length} tahun`
+    if (rk && rank) rk.innerHTML = rank === 1 ? 'Tertinggi sejak ' + withData.map(r => r.year).sort()[0] : `#${rank} daripada ${withData.length} tahun`
     if (hatchView === 'tahunan') renderHatchChart()
   })
   if (hatchView === 'kadar' || hatchView === 'bilangan') renderHatchChart()
@@ -2536,8 +2551,8 @@ async function screenAdmin() {
       ${islandPill()}
     </div>
     ${isKerani ? '' : `<div class="seg mb-5" id="adminTabs">
-      <button type="button" data-t="data">⚙️ Data &amp; Tetapan</button>
-      <button type="button" data-t="pres">🎬 Pembentangan</button>
+      <button type="button" data-t="data">Data &amp; Tetapan</button>
+      <button type="button" data-t="pres">Pembentangan</button>
     </div>`}
     <div id="adminBody" class="space-y-5 stagger"></div>
     <div id="adminPres" class="space-y-5 hidden"></div>`
@@ -3460,12 +3475,12 @@ git push</pre>
         <h2 class="font-display text-lg">Teks Pembentangan</h2>
         <span id="pt_status" class="text-xs opacity-60"></span>
       </div>
-      <p class="text-sm opacity-70 mb-4">Ubah teks yang dipapar dalam <b>🎬 Mod Pembentangan</b>. Kosongkan medan untuk guna teks asal. Tekan <b>Pratonton</b> untuk lihat dahulu sebelum simpan.</p>
+      <p class="text-sm opacity-70 mb-4">Ubah teks yang dipapar dalam <b>Mod Pembentangan</b>. Kosongkan medan untuk guna teks asal. Tekan <b>Pratonton</b> untuk lihat dahulu sebelum simpan.</p>
       <div id="pt_warn" class="hidden text-xs text-amber-300 mb-3 border border-amber-500/40 rounded-lg p-2"></div>
       <div id="pt_form" class="opacity-50 pointer-events-none">
         <div class="text-sm font-semibold mb-2">Animasi</div>
         <div class="seg mb-1" id="pt_anim">
-          <button type="button" data-v="hidup">🐢 Hidup</button>
+          <button type="button" data-v="hidup">Hidup</button>
           <button type="button" data-v="ringkas">Ringkas</button>
           <button type="button" data-v="mati">Mati</button>
         </div>
@@ -3483,9 +3498,9 @@ git push</pre>
         <div class="text-[11px] opacity-60 mb-2">Dipapar selepas Rumusan, hanya jika diisi.</div>
         <div class="grid grid-cols-2 gap-2 mb-4" id="pt_closing"></div>
         <div class="grid grid-cols-3 gap-2">
-          <button id="pt_preview" class="btn btn-ghost">👁 Pratonton</button>
+          <button id="pt_preview" class="btn btn-ghost">Pratonton</button>
           <button id="pt_reset" class="btn btn-ghost">↺ Set semula</button>
-          <button id="pt_save" class="btn btn-primary">💾 Simpan</button>
+          <button id="pt_save" class="btn btn-primary">Simpan</button>
         </div>
         <div id="pt_resetConfirm" class="hidden text-xs mt-3 border border-amber-500/40 rounded-lg p-2">
           Kembalikan semua medan kepada teks asal? (Belum disimpan sehingga anda tekan Simpan.)
@@ -3548,7 +3563,7 @@ git push</pre>
       const btn = q('#pt_save'); btn.disabled = true; btn.textContent = 'Menyimpan…'
       const value = collect()
       const { error } = await supabase.from('app_settings').upsert({ key: 'presentation', value, updated_at: new Date().toISOString() }, { onConflict: 'key' })
-      btn.disabled = false; btn.textContent = '💾 Simpan'
+      btn.disabled = false; btn.textContent = 'Simpan'
       if (error) { toast('Gagal simpan: ' + error.message, 'error'); return }
       q('#pt_status').textContent = 'Disimpan ' + new Date().toLocaleString('ms-MY')
       toast('Teks pembentangan disimpan', 'success')
@@ -4156,9 +4171,37 @@ function injectPresStyles() {
   .pres { --text-color:#F1F5F4; --text-outline:#061319; position:fixed; inset:0; z-index:200; color:#F1F5F4; background:radial-gradient(1200px 700px at 15% 0%, #12404a 0%, transparent 60%), radial-gradient(900px 600px at 100% 100%, #0c3340 0%, transparent 55%), #061820; overflow:hidden; font-family:'Inter',sans-serif; }
   .pres-bg { position:absolute; inset:-40px; z-index:0; background-size:cover; background-position:center; filter:blur(18px) brightness(.32) saturate(1.2); opacity:0; transition:opacity 1.2s ease; transform:scale(1.08); }
   .pres-bg.on { opacity:1; }
-  .pres-amb, .pres-fx { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; display:block; }
+  .pres-3d { position:absolute; inset:0; width:100%; height:100%; z-index:0; display:block; opacity:0; transition:opacity 1.4s ease; }
+  /* Peta 3D pulau: tajuk di atas, menu kecil di bawah, penanda pada pulau */
+  .pisl-peta { width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between; align-items:center; gap:16px; }
+  .pisl-peta .pisl-atas { text-align:center; text-shadow:0 2px 18px rgba(0,20,30,.85); transition:opacity .5s; }
+  .pisl-menu { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; transition:opacity .5s, transform .5s; }
+  .pres-isl.pmenu { min-height:0; height:auto; animation:none; border-radius:999px; padding:10px 20px; background:rgba(6,30,40,.72); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border:1px solid rgba(167,243,208,.35); color:#fff; text-align:left; font:inherit; }
+  .pres-isl.pmenu::after { display:none; }
+  .pisl-bawah { display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; }
+  .pisl-kredit { font-size:.68rem; opacity:.55; text-align:center; text-shadow:0 1px 6px rgba(0,0,0,.8); transition:opacity .5s; }
+  .pres.pzum .pisl-kredit { opacity:0; }
+  .pres-isl.pmenu:hover { transform:translateY(-3px); box-shadow:0 0 0 2px rgba(110,231,183,.7); }
+  .pres-isl.pmenu .nm { font-weight:700; font-size:clamp(.95rem,1.4vw,1.1rem); }
+  .pres-isl.pmenu .sub { font-size:.78rem; opacity:.75; }
+  .pres-pins { position:absolute; inset:0; z-index:3; pointer-events:none; }
+  .pres-pin { position:absolute; left:0; top:0; transform:translate(-50%,-100%); pointer-events:auto; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px; background:none; border:0; color:#fff; font:inherit; opacity:0; transition:opacity .4s; }
+  .pres-pin .tag { background:rgba(4,24,32,.82); border:1px solid rgba(167,243,208,.6); border-radius:999px; padding:5px 12px; font-weight:700; font-size:.85rem; white-space:nowrap; box-shadow:0 8px 24px rgba(0,0,0,.4); }
+  .pres-pin .tag small { font-weight:500; opacity:.8; margin-left:6px; }
+  .pres-pin .kaki { width:2px; height:26px; background:linear-gradient(#A7F3D0,rgba(167,243,208,0)); }
+  .pres-pin:hover .tag { background:#0f766e; }
+  /* PTK sangat dekat dengan PTB: label di bawah pulau supaya tidak bertindih */
+  .pres-pin.bawah { flex-direction:column-reverse; }
+  .pres.pzum .pisl-atas, .pres.pzum .pisl-menu { opacity:0; pointer-events:none; }
+  .pres.pzum .pisl-menu { transform:translateY(20px); }
+  .pres.pzum .pres-pin:not(.pilih) { opacity:0 !important; pointer-events:none; }
+  .pres.p3d.pfoto .pres-bg.on { opacity:1; mix-blend-mode:normal; filter:brightness(.55) saturate(1.1); transition:opacity .8s ease, filter .8s; }
+  @media (max-width: 760px) { .pres-pin .tag small { display:none } .pisl-menu { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100% } .pisl-menu > div { min-width:0 } .pres-isl.pmenu { width:100%; padding:8px 12px; border-radius:16px } .pres-isl.pmenu .nm { font-size:.82rem; line-height:1.2 } .pres-isl.pmenu .sub { font-size:.7rem } }
+  .pres.p3d .pres-3d { opacity:1; }
+  .pres.p3d .pres-bg.on { opacity:.28; mix-blend-mode:screen; }
+  .pres-3dmsg { position:absolute; left:50%; bottom:64px; transform:translateX(-50%); z-index:7; padding:.45rem .9rem; border-radius:99px; background:rgba(4,16,22,.85); border:1px solid rgba(110,231,183,.35); font-size:.85rem; pointer-events:none; transition:opacity .4s; }
+  .pres-amb { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; display:block; }
   .pres-amb { z-index:1; }
-  .pres-fx { z-index:4; }
   .pres-dotc { position:absolute; left:0; right:0; bottom:0; width:100%; height:54px; z-index:6; pointer-events:none; display:block; }
   .pres-top { position:absolute; top:0; left:0; right:0; z-index:5; display:flex; align-items:center; gap:.75rem; padding:14px 22px; background:linear-gradient(180deg, rgba(4,16,22,.85), rgba(4,16,22,0)); }
   .pres-top img { width:34px; height:34px; border-radius:9px; object-fit:contain; }
@@ -4167,15 +4210,33 @@ function injectPresStyles() {
   .pres-btn { border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.06); color:inherit; border-radius:999px; padding:.45rem .9rem; font-size:.8rem; font-weight:600; transition:all .2s; white-space:nowrap; }
   .pres-btn:hover { background:rgba(110,231,183,.16); border-color:rgba(110,231,183,.5); }
   .pres-stage { position:absolute; inset:64px 0 54px 0; z-index:2; }
+  /* Peringkat 4: morph antara bahagian laporan. Kad lama "bertukar bentuk" menjadi kad baharu. */
+  .pres-hantu-lapis { position:absolute; inset:0; z-index:2; pointer-events:none; overflow:hidden; }
+  /* Babak 3D dimainkan dahulu (4 s) sebelum data slaid: penunjuk kecil, klik = terus ke data */
+  .pres-tahan { position:absolute; left:50%; bottom:64px; transform:translate(-50%, 12px); z-index:6; opacity:0; pointer-events:none;
+    display:flex; align-items:center; gap:10px; padding:8px 14px; border-radius:999px; border:1px solid rgba(255,255,255,.18);
+    background:rgba(6,24,32,.45); backdrop-filter:blur(6px); color:#F1F5F4; font-size:.8rem; cursor:pointer; transition:opacity .35s, transform .35s; }
+  .pres-tahan.on { opacity:1; transform:translate(-50%, 0); pointer-events:auto; }
+  .pres-tahan .bar { width:90px; height:4px; border-radius:4px; background:rgba(255,255,255,.18); overflow:hidden; }
+  .pres-tahan .bar i { display:block; height:100%; width:0; background:#6EE7B7; }
+  .pres-tahan.on .bar i { animation: tahanBar var(--t, 4s) linear forwards; }
+  @keyframes tahanBar { to { width:100%; } }
+  .pres-hantu { position:absolute; margin:0; padding:0; box-sizing:border-box; }
+  .pres-screen.leave.morf { animation: morfKeluar .28s ease both; }
+  @keyframes morfKeluar { to { opacity:0 } }
+  .pres-screen.morf .pres-card.tunggu { animation:none !important; opacity:0 !important; }
+  .pres-screen.morf .pres-card.muncul { animation: kadMuncul .4s ease both !important; }
+  @keyframes kadMuncul { from { opacity:0 } to { opacity:1 } }
+  .pres-screen.morf .tetap { animation:none !important; opacity:1; }
   .pres-screen { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:safe center; padding:10px clamp(16px,4vw,64px); overflow-y:auto; overflow-x:hidden; }
-  .pres-screen.enter { animation: presIn .7s cubic-bezier(.16,1,.3,1) both; }
+  .pres-screen.enter { animation: presIn .75s cubic-bezier(.22,1,.36,1) .12s both; }
   .pres-screen.enter.back { animation-name: presInBack; }
-  .pres-screen.leave { animation: presOut .45s cubic-bezier(.7,0,.84,0) both; pointer-events:none; }
+  .pres-screen.leave { animation: presOut .5s ease both; pointer-events:none; }
   .pres-screen.leave.back { animation-name: presOutBack; }
-  @keyframes presIn { from { opacity:0; transform:translateX(60px) scale(.98); filter:blur(6px) } to { opacity:1; transform:none; filter:none } }
-  @keyframes presInBack { from { opacity:0; transform:translateX(-60px) scale(.98); filter:blur(6px) } to { opacity:1; transform:none; filter:none } }
-  @keyframes presOut { to { opacity:0; transform:translateX(-50px) scale(.98); filter:blur(4px) } }
-  @keyframes presOutBack { to { opacity:0; transform:translateX(50px) scale(.98); filter:blur(4px) } }
+  @keyframes presIn { from { opacity:0; transform:translateX(26px) } to { opacity:1; transform:none } }
+  @keyframes presInBack { from { opacity:0; transform:translateX(-26px) } to { opacity:1; transform:none } }
+  @keyframes presOut { to { opacity:0; transform:translateX(-18px) } }
+  @keyframes presOutBack { to { opacity:0; transform:translateX(18px) } }
   .pa { opacity:0; animation: paUp .8s cubic-bezier(.16,1,.3,1) both; }
   @keyframes paUp { from { opacity:0; transform:translateY(22px) } to { opacity:1; transform:none } }
   .pres-title { font-family:'Fraunces',serif; font-weight:700; letter-spacing:-.02em; line-height:1.05; text-wrap:balance; }
@@ -4210,6 +4271,15 @@ function injectPresStyles() {
   .pres-ychip .cur { font-size:9px; color:#6EE7B7; letter-spacing:.08em; text-transform:uppercase; margin-top:1px; }
   .pres-ychip.best { border-color:rgba(232,176,98,.95); box-shadow:inset 0 0 20px rgba(232,176,98,.25), 0 0 28px rgba(232,176,98,.35); }
   .pres-ychip.empty { opacity:.28; pointer-events:none; }
+  /* Peringkat 3: gelembung tahun naik dari dasar laut; tahun dipilih = gelembung pecah. */
+  .pnaik { opacity:0; animation: pNaik 1.5s cubic-bezier(.2,.8,.25,1) both; }
+  @keyframes pNaik { 0% { opacity:0; transform:translate(0,52vh) scale(.45) } 35% { opacity:1 } 55% { transform:translate(7px,-4vh) scale(.92) } 80% { transform:translate(-4px,6px) scale(1.04) } 100% { opacity:1; transform:none } }
+  @media (prefers-reduced-motion: reduce) { .pnaik { animation-name:paUp; animation-duration:.8s } }
+  .pres-ywrap.dipilih .pres-ychip:not(.pecah) { opacity:.18; transform:scale(.86); filter:blur(1px); transition:opacity .4s, transform .4s, filter .4s; }
+  .pres-ychip.pecah { animation:pPecah .5s cubic-bezier(.2,.7,.3,1) forwards; border-color:#bffff0; pointer-events:none; }
+  @keyframes pPecah { 0% { transform:scale(1.12) } 45% { transform:scale(1.45); opacity:1 } 100% { transform:scale(1.9); opacity:0; filter:blur(3px) } }
+  .pres-titis { position:fixed; z-index:260; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; border:1.5px solid rgba(190,255,240,.9); background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.7), rgba(110,231,183,.08) 60%); pointer-events:none; animation:pTitis .75s cubic-bezier(.2,.7,.3,1) forwards; }
+  @keyframes pTitis { to { transform:translate(var(--tx),var(--ty)) scale(.3); opacity:0 } }
   @keyframes presFloat { 0%,100% { translate:0 0 } 33% { translate:3px -7px } 66% { translate:-3px -3px } }
   .pres.still .pres-isl, .pres.still .pres-ychip { animation:none; }
   .pres-dots { position:absolute; left:0; right:0; bottom:0; height:54px; z-index:5; display:flex; align-items:center; justify-content:center; gap:10px; padding:0 18px; background:linear-gradient(0deg, rgba(4,16,22,.85), rgba(4,16,22,0)); }
@@ -4223,13 +4293,13 @@ function injectPresStyles() {
   .pres-up { color:#6EE7B7 } .pres-down { color:#F2A07B }
   .pres select { background:#0b2a35; color:#fff; border:1px solid rgba(110,231,183,.5); border-radius:999px; padding:.45rem 2rem .45rem .9rem; font-weight:700; font-size:1rem; }
   .pres-insight { display:flex; gap:14px; align-items:flex-start; padding:16px 18px; }
-  .pres-insight .ic { font-size:1.6rem; line-height:1; }
+  .pres-insight .ic { flex:none; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; font-size:.9rem; font-weight:700; line-height:1; background:rgba(110,231,183,.16); color:#6EE7B7; }
   .pres-eggc { position:absolute; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; }
   .pres-beach { display:block; width:min(1000px,100%); height:88px; margin-top:18px; }
   .pres-prose { font-size:clamp(1.02rem,1.55vw,1.3rem); line-height:1.7; max-width:62ch; text-align:left; white-space:normal; }
   @property --p { syntax:'<number>'; inherits:false; initial-value:0; }
   .pres-sum { display:grid; gap:1.25rem; grid-template-columns:minmax(280px,1fr) 2fr; }
-  @media (max-width: 760px) { .pres-stage { inset:58px 0 50px 0 } .pres-dotc { height:50px } .pres-top { padding:10px 12px } .pres-nav { display:none } .pres-crumb { display:none } .pres-hint { display:none } .pres-sum { grid-template-columns:1fr } .pres-screen { justify-content:flex-start; padding-top:8px; padding-bottom:20px } .pres-ywrap { --k:.64 } .pres-isl { min-height:150px } }
+  @media (max-width: 760px) { .pres-stage { inset:58px 0 50px 0 } .pres-dotc { height:50px } .pres-top { padding:10px 12px } .pres-nav { top:auto; bottom:8px; transform:none; width:48px; height:48px; background:rgba(8,26,34,.85) } #introStats { gap:8px !important } #introStats .pres-card { padding:12px 8px } .pres-crumb { display:none } .pres-hint { display:none } .pres-sum { grid-template-columns:1fr } .pres-screen { justify-content:flex-start; padding-top:8px; padding-bottom:20px } .pres-ywrap { --k:.64 } .pres-isl { min-height:150px } }
   `
   document.head.appendChild(st)
 }
@@ -4304,19 +4374,22 @@ async function openPresentation(opts = {}) {
   root.id = 'pres'
   root.className = 'pres'
   root.innerHTML = `
+    <canvas class="pres-3d" id="pres3d" aria-hidden="true"></canvas>
     <div class="pres-bg" id="presBg"></div>
     <canvas class="pres-amb" id="presAmb"></canvas>
     <div class="pres-top">
       <img src="../assets/logo.png" alt="" onerror="this.style.display='none'" />
       <div class="pres-crumb" id="presCrumb"><b>Lembaga Pengurusan Penyu</b></div>
       <div style="flex:1"></div>
-      <button class="pres-btn" id="pIsl" style="display:none">🏝 Pulau</button>
-      <button class="pres-btn" id="pYear" style="display:none">📅 Tahun</button>
+      <button class="pres-btn" id="pIsl" style="display:none">Pulau</button>
+      <button class="pres-btn" id="pYear" style="display:none">Tahun</button>
       <button class="pres-btn" id="pFull" title="Skrin penuh (F)">⛶</button>
       <button class="pres-btn" id="pClose" title="Keluar (Esc di skrin utama)">✕</button>
     </div>
+    <div class="pres-hantu-lapis" id="presHantu"></div>
+    <button class="pres-tahan" id="presTahan" title="Terus ke data (→)"><span class="bar"><i></i></span><span>Data seterusnya…</span></button>
     <div class="pres-stage" id="presStage"></div>
-    <canvas class="pres-fx" id="presFx"></canvas>
+    <div class="pres-pins" id="presPins"></div>
     <button class="pres-nav" id="pPrev" style="left:16px; display:none">‹</button>
     <button class="pres-nav" id="pNext" style="right:16px; display:none">›</button>
     <div class="pres-dots" id="presDots"></div>
@@ -4329,6 +4402,44 @@ async function openPresentation(opts = {}) {
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const MODE = T.anim === 'mati' || reduceMotion ? 'mati' : T.anim === 'ringkas' ? 'ringkas' : 'hidup'
   root.classList.toggle('still', MODE !== 'hidup')
+
+  // ---------- Latar laut 3D (penyu/laut3d.js) ----------
+  // Hanya mod animasi 'hidup'. Kekunci 3 = matikan / hidupkan (diingat dalam
+  // pelayar ini). Jika 3D gagal atau peranti terlalu perlahan, latar 2D asal
+  // kekal digunakan; pembentangan tidak terjejas.
+  let laut = null, laut3dTok = 0
+  // Semasa 3D dimuat, latar 2D tidak dilukis (elak laut lama muncul kemudian bertukar mendadak).
+  // Jika 3D gagal / terlalu lama (10 s), latar 2D dipudarkan masuk.
+  let tunggu3d = false, tungguMula = 0
+  const telefon3d = matchMedia('(pointer: coarse)').matches || innerWidth < 760
+  const pesan3d = (t) => {
+    const m = document.createElement('div'); m.className = 'pres-3dmsg'; m.textContent = t
+    root.appendChild(m); setTimeout(() => { m.style.opacity = '0'; setTimeout(() => m.remove(), 450) }, 1600)
+  }
+  function hidup3d() {
+    const tok = ++laut3dTok
+    tunggu3d = true; tungguMula = performance.now()
+    import('./laut3d.js')
+      .then(m => m.mulaLaut3D(root.querySelector('#pres3d'), { telefon: telefon3d, gagal: (sebab) => { console.warn('Latar 3D dimatikan:', sebab); mati3d() } }))
+      .then(ctrl => {
+        if (tok !== laut3dTok || !root.isConnected) { ctrl.henti(); return }
+        laut = ctrl; tunggu3d = false; laut.setAras(S.level); root.classList.add('p3d')
+        // peta 3D pulau dimuat awal supaya sedia bila sampai ke halaman pilih pulau
+        laut.sediakanPeta().then(ok => { if (ok && S.level === 'islands' && !$('#presPins').childElementCount && root.isConnected) renderIslands() })
+      })
+      .catch(err => { if (tok === laut3dTok) tunggu3d = false; console.warn('Latar 3D tidak dapat dimulakan:', err?.message || err) })
+  }
+  function mati3d() {
+    laut3dTok++; tunggu3d = false
+    root.classList.remove('p3d', 'pzum', 'pfoto')
+    const adaPeta = !!root.querySelector('.pisl-peta')
+    $('#presPins').innerHTML = ''
+    if (adaPeta && S.level === 'islands') setTimeout(() => renderIslands(), 0) // kembali ke kad bergambar
+    const l = laut; laut = null
+    if (l) setTimeout(() => l.henti(), 1400) // selepas kanvas pudar
+  }
+  const pilihan3d = () => { try { return localStorage.getItem('pres-3d') !== 'mati' } catch { return true } }
+  if (MODE === 'hidup' && pilihan3d()) hidup3d()
   const ISL = PRES_ISLANDS.map(i => ({ ...i, name: T.names[i.code] || i.name }))
   const hasPrelude = !!(T.prelude.title || T.prelude.body)
   const hasClosing = !!(T.closing.title || T.closing.name || T.closing.date)
@@ -4361,42 +4472,100 @@ async function openPresentation(opts = {}) {
   let data = null
   let dir = 1
 
-  // ---------- Enjin peralihan: 5 gaya bergilir setiap tekan ----------
-  const FXS = ['swim', 'dive', 'ripple', 'hatch', 'wave']
-  let fxI = -1, anim = null, showTok = 0
-  function finishAnim() {
-    if (!anim) return
-    const { nu, oldEl } = anim
-    nu.style.clipPath = ''; nu.style.opacity = ''; nu.style.transform = ''
-    killScreen(oldEl)
-    anim = null
+  // ---------- Peralihan skrin: pudar silang ringkas (lancar di atas latar 3D) ----------
+  let showTok = 0
+  // Slaid laporan dengan babak pantai 3D: babak dimainkan 4 s dahulu (latar terang, tanpa kad),
+  // kemudian data dipaparkan. → / klik penunjuk semasa menunggu = terus ke data.
+  const TAHAN_MS = 4000
+  let tahan = null
+  // Slaid graf/senarai (Perjalanan 12 Bulan, Bulan Terbaik & Terendah, Dalam Sejarah): data terus, tanpa tunggu.
+  const TANPA_TAHAN = [1, 2, 5]
+  const perluTahan = () => MODE === 'hidup' && S.level === 'report' && !TANPA_TAHAN.includes(S.sec) && !!laut?.aktif && !!laut?.pantaiSedia
+  function lepasTahan() {
+    if (!tahan) return false
+    const t = tahan; tahan = null
+    clearTimeout(t.timer); $('#presTahan').classList.remove('on')
+    laut?.terang?.(false)
+    if (t.tok === showTok) t.papar()
+    return true
   }
   function show(html, after) {
     const stage = $('#presStage')
-    finishAnim()
     S.live = []
+    if (tahan) { clearTimeout(tahan.timer); tahan = null; $('#presTahan').classList.remove('on') }
     const tok = ++showTok
+    if (perluTahan()) {
+      const old = stage.querySelector('.pres-screen:not(.leave)')
+      if (old) { old._charts = S.charts; S.charts = []; old.classList.add('leave'); if (dir < 0) old.classList.add('back'); setTimeout(() => killScreen(old), 520) }
+      laut.terang?.(true)
+      const ind = $('#presTahan'); ind.classList.remove('on'); void ind.offsetWidth; ind.style.setProperty('--t', TAHAN_MS / 1000 + 's'); ind.classList.add('on')
+      tahan = { tok, timer: setTimeout(lepasTahan, TAHAN_MS), papar: () => paparSkrin(html, after, tok) }
+      return
+    }
+    paparSkrin(html, after, tok)
+  }
+  function paparSkrin(html, after, tok) {
+    const stage = $('#presStage')
     const old = stage.querySelector('.pres-screen:not(.leave)')
     const scr = document.createElement('div')
     scr.className = 'pres-screen'
+    scr.dataset.aras = S.level
     scr.innerHTML = html
-    const useFx = MODE === 'hidup' && !!old
-    scr.querySelectorAll('[data-d]').forEach(el => el.style.animationDelay = ((useFx ? .3 : 0) + Number(el.dataset.d)) + 's')
-    if (old) old._charts = S.charts; else destroyPresCharts()
-    S.charts = []
-    const run = () => { if (tok !== showTok || !scr.isConnected) return; countUp(scr); after && after(scr) }
-    if (useFx) {
-      fxI = (fxI + 1) % FXS.length
-      scr.style.clipPath = 'inset(0 0 100% 0)'
-      old.style.pointerEvents = 'none'
-      stage.appendChild(scr)
-      anim = { fx: FXS[fxI], t0: performance.now(), dur: 1150, dir, oldEl: old, nu: scr, seed: Math.random() }
-      setTimeout(run, 380)
+    // Antara bahagian laporan: morph kad (Peringkat 4); selain itu pudar silang biasa.
+    if (MODE === 'hidup' && old && old.dataset.aras === 'report' && S.level === 'report') {
+      scr.querySelectorAll('[data-d]').forEach(el => el.style.animationDelay = (.2 + Number(el.dataset.d) * .5) + 's')
+      old._charts = S.charts; S.charts = []
+      morf(old, scr, tok, after)
       return
     }
-    if (old) { old.classList.add('leave'); if (dir < 0) old.classList.add('back'); setTimeout(() => killScreen(old), 460) }
+    scr.querySelectorAll('[data-d]').forEach(el => el.style.animationDelay = ((old ? .15 : 0) + Number(el.dataset.d)) + 's')
+    if (old) old._charts = S.charts; else destroyPresCharts()
+    S.charts = []
+    if (old) { old.classList.add('leave'); if (dir < 0) old.classList.add('back'); setTimeout(() => killScreen(old), 520) }
     scr.classList.add('enter'); if (dir < 0) scr.classList.add('back')
-    setTimeout(() => { if (tok !== showTok) return; stage.appendChild(scr); run() }, old ? 260 : 0)
+    stage.appendChild(scr)
+    if (tok === showTok) { countUp(scr); after && after(scr) }
+  }
+  // Morph: setiap kad lama "bertukar bentuk" (kedudukan & saiz) menjadi kad baharu yang
+  // sepadan ikut susunan; kad lebihan berpecah dari kad terakhir / bergabung ke kad terakhir.
+  // Tajuk yang sama meluncur ke kedudukan baharu. Animasi terbina pelayar (tiada library).
+  function morf(old, scr, tok, after) {
+    const stage = $('#presStage'), lapis = $('#presHantu')
+    lapis.innerHTML = ''
+    const kadLama = [...old.querySelectorAll('.pres-card')].map(el => el.getBoundingClientRect()).filter(r => r.width > 0)
+    const tajukLama = [...old.querySelectorAll('.pres-eyebrow, .pres-title')].map(el => ({ t: el.textContent, r: el.getBoundingClientRect() }))
+    old.classList.add('leave', 'morf'); setTimeout(() => killScreen(old), 320)
+    scr.classList.add('morf')
+    const kadBaru = [...scr.querySelectorAll('.pres-card')]
+    kadBaru.forEach(el => el.classList.add('tunggu'))
+    // Tajuk sama: kekal kelihatan dan meluncur dari kedudukan lama (FLIP).
+    const tajukBaru = [...scr.querySelectorAll('.pres-eyebrow, .pres-title')]
+    stage.appendChild(scr)
+    const TEMPOH = 650, LENGKUK = 'cubic-bezier(.65,0,.35,1)'
+    tajukBaru.forEach(el => {
+      const lama = tajukLama.find(x => x.t === el.textContent); if (!lama) return
+      el.classList.add('tetap')
+      const r = el.getBoundingClientRect(), dx = lama.r.left - r.left, dy = lama.r.top - r.top
+      if (Math.abs(dx) + Math.abs(dy) > 1) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: TEMPOH, easing: LENGKUK })
+    })
+    const siap = () => { if (tok === showTok && scr.isConnected) { countUp(scr); after && after(scr) } }
+    if (!kadLama.length || !kadBaru.length) { kadBaru.forEach(el => { el.classList.remove('tunggu'); el.classList.add('muncul') }); siap(); return }
+    const rB = kadBaru.map(el => el.getBoundingClientRect())
+    const n = Math.max(kadLama.length, kadBaru.length)
+    for (let i = 0; i < n; i++) {
+      const a = kadLama[Math.min(i, kadLama.length - 1)], j = Math.min(i, kadBaru.length - 1), b = rB[j], el = kadBaru[j]
+      const gabung = i >= kadBaru.length // kad lama lebihan: bergabung ke kad terakhir lalu hilang
+      const h = document.createElement('div'); h.className = 'pres-card pres-hantu'
+      h.style.borderColor = getComputedStyle(el).borderColor
+      lapis.appendChild(h)
+      const kotak = (r) => ({ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' })
+      const an = h.animate([{ ...kotak(a), opacity: 1 }, { ...kotak(b), opacity: gabung ? 0 : 1 }], { duration: TEMPOH, delay: Math.min(i, 6) * 45, easing: LENGKUK, fill: 'both' })
+      an.onfinish = () => {
+        if (!gabung && tok === showTok) { el.classList.remove('tunggu'); el.classList.add('muncul') }
+        h.animate([{ opacity: gabung ? 0 : 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' }).onfinish = () => h.remove()
+      }
+    }
+    setTimeout(siap, TEMPOH * .7)
   }
   function setBg(img) {
     const bg = $('#presBg')
@@ -4405,6 +4574,10 @@ async function openPresentation(opts = {}) {
     bg.classList.add('on')
   }
   function crumb() {
+    laut?.pulau?.(S.island)
+    laut?.setAras(S.level, S.level === 'report' ? S.sec : null)
+    // pzum dibuang selepas skrin lama pudar: jika tidak, menu pulau muncul semula sekejap semasa terjun.
+    if (S.level !== 'islands') { $('#presPins').innerHTML = ''; setTimeout(() => { if (S.level !== 'islands') root.classList.remove('pzum') }, 1200) }
     const parts = ['<b>Lembaga Pengurusan Penyu</b>']
     if (S.island && (S.level === 'years' || S.level === 'report')) parts.push('› ' + presEsc(islandOf(S.island).name))
     if (S.level === 'report') parts.push(`› <b>${S.year}</b> › ${PRES_SECTIONS[S.sec]}`)
@@ -4416,7 +4589,7 @@ async function openPresentation(opts = {}) {
     $('#pPrev').style.display = $('#pNext').style.display = S.level === 'report' ? '' : 'none'
     const dots = $('#presDots')
     if (S.level === 'report') {
-      dots.innerHTML = PRES_SECTIONS.map((t, i) => `<button class="pres-dot ${i === S.sec ? 'on' : ''}" data-i="${i}" title="${t}"></button>`).join('') + `<span class="pres-hint">← → bahagian · Esc kembali · F skrin penuh</span>`
+      dots.innerHTML = PRES_SECTIONS.map((t, i) => `<button class="pres-dot ${i === S.sec ? 'on' : ''}" data-i="${i}" title="${t}"></button>`).join('') + `<span class="pres-hint">← → bahagian · Esc kembali · F skrin penuh · 3 latar 3D</span>`
       dots.querySelectorAll('.pres-dot').forEach(b => b.onclick = () => goSec(Number(b.dataset.i)))
     } else {
       const hint = S.level === 'intro' ? 'Klik atau tekan → untuk mula' : S.level === 'prelude' ? 'Tekan → untuk teruskan · Esc kembali' : 'Esc untuk kembali'
@@ -4434,29 +4607,49 @@ async function openPresentation(opts = {}) {
   }
 
   // ---------- Animasi berterusan: laut, penyu, peralihan, penyu bar kemajuan ----------
-  const ambC = $('#presAmb'), fxC = $('#presFx'), dotC = $('#presDotC')
+  const ambC = $('#presAmb'), dotC = $('#presDotC')
+  let a2d = tunggu3d || laut ? 0 : 1, a2dT = 0
   const ocean = presOcean()
   if (MODE === 'mati') ambC.style.display = 'none'
   const hatchlings = Array.from({ length: 8 }, (_, i) => ({ x: (i + .5) / 8 + (Math.random() - .5) * .06, v: 26 + Math.random() * 22, ph: Math.random() * 1000, s: .26 + Math.random() * .12 }))
-  let dotX = null, dotDir = 0, fxDirty = false
+  let dotX = null, dotDir = 0
+  // Penanda pulau di atas peta 3D (kedudukan dikira oleh laut3d.js setiap bingkai).
+  function kemasPin() {
+    const pins = $('#presPins').children
+    for (const pin of pins) {
+      const q = laut?.projek(pin.dataset.c)
+      if (!q || !q.nampak) { pin.style.opacity = '0'; continue }
+      pin.style.opacity = '1'
+      pin.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translate(-50%, ${pin.classList.contains('bawah') ? '0' : '-100%'})`
+    }
+  }
   function drawAmbient(now) {
+    if (S.level === 'islands') kemasPin()
     const t = now / 1000
     const { ctx, w, h } = presFit(ambC, 1.25)
     ctx.clearRect(0, 0, w, h)
-    ocean(ctx, t, w, h)
-    if (MODE !== 'hidup') return
+    // Kekuatan latar 2D (0..1): pudar keluar bila 3D aktif / sedang dimuat, pudar masuk bila tiada 3D.
+    if (tunggu3d && now - tungguMula > 10000) tunggu3d = false
+    const sasar2d = laut || tunggu3d ? 0 : 1
+    a2d += (sasar2d - a2d) * Math.min(1, (now - (a2dT || now)) / 1000 * 2.2); a2dT = now
+    if (Math.abs(sasar2d - a2d) < .005) a2d = sasar2d
+    const ada2d = a2d > .005
+    ctx.globalAlpha = a2d
+    if (ada2d) ocean(ctx, t, w, h) // latar 3D sudah ada laut sendiri
+    if (MODE !== 'hidup') { ctx.globalAlpha = 1; return }
     const intro = S.level === 'intro' || S.level === 'prelude'
-    for (const [sp, lane, ph, sc, al] of [[22, .8, 0, .9, .28], [15, .24, 500, .55, .2], [30, .52, 900, .72, .24], ...(intro ? [[18, .38, 1500, 1.1, .2]] : [])]) {
-      const p = presSwim(w, h, t, sp, lane, ph); presTurtle(ctx, p.x, p.y, p.ang, t + ph, sc, al)
+    if (ada2d) for (const [sp, lane, ph, sc, al] of [[22, .8, 0, .9, .28], [15, .24, 500, .55, .2], [30, .52, 900, .72, .24], ...(intro ? [[18, .38, 1500, 1.1, .2]] : [])]) {
+      const p = presSwim(w, h, t, sp, lane, ph); presTurtle(ctx, p.x, p.y, p.ang, t + ph, sc, al * a2d)
     }
-    if (!intro) return
-    // anak penyu naik ke permukaan
-    for (const hl of hatchlings) {
+    if (!intro) { ctx.globalAlpha = 1; return }
+    // anak penyu naik ke permukaan (garisan 2D; tidak sepadan dengan latar 3D)
+    if (ada2d) for (const hl of hatchlings) {
       const y = h + 40 - ((t * hl.v + hl.ph) % (h + 120))
       const x = hl.x * w + Math.sin(t * 1.4 + hl.ph) * 14
-      presTurtle(ctx, x, y, -Math.PI / 2 + Math.sin(t * 3 + hl.ph) * .18, t * 4 + hl.ph, hl.s, .45)
+      presTurtle(ctx, x, y, -Math.PI / 2 + Math.sin(t * 3 + hl.ph) * .18, t * 4 + hl.ph, hl.s, .45 * a2d)
     }
     // logo terbentuk daripada riak air
+    ctx.globalAlpha = 1
     const logo = S.level === 'intro' && root.querySelector('.pres-logo')
     if (logo && logo.isConnected) {
       const lr = logo.getBoundingClientRect(), rr = ambC.getBoundingClientRect()
@@ -4480,63 +4673,6 @@ async function openPresentation(opts = {}) {
       ctx.restore()
     }
   }
-  function drawFx(now) {
-    const { ctx, w: W, h: H } = presFit(fxC, 1.5)
-    if (!anim) { if (fxDirty) { ctx.clearRect(0, 0, W, H); fxDirty = false } return }
-    ctx.clearRect(0, 0, W, H); fxDirty = true
-    const stage = $('#presStage')
-    const w = stage.clientWidth, h = stage.clientHeight, oy = stage.offsetTop
-    const p = Math.min(1, (now - anim.t0) / anim.dur), e = presEase(p)
-    const { oldEl, nu, dir: d, fx } = anim
-    const R = Math.hypot(w, h), ts = now / 1000
-    ctx.save(); ctx.translate(0, oy)
-    if (fx === 'swim') {
-      const x = d > 0 ? -140 + e * (w + 280) : w + 140 - e * (w + 280)
-      const reveal = d > 0 ? Math.max(0, x - 40) : Math.max(0, w - x - 40)
-      nu.style.clipPath = d > 0 ? `inset(0 ${Math.max(0, w - reveal)}px 0 0)` : `inset(0 0 0 ${Math.max(0, w - reveal)}px)`
-      oldEl.style.clipPath = d > 0 ? `inset(0 0 0 ${reveal + 60}px)` : `inset(0 ${reveal + 60}px 0 0)`
-      for (let i = 0; i < 14; i++) { ctx.beginPath(); ctx.fillStyle = `rgba(200,255,240,${.35 - i * .022})`; ctx.arc(x - d * (30 + i * 16), h / 2 + Math.sin(i + now / 120) * 18, 2 + (i % 3), 0, Math.PI * 2); ctx.fill() }
-      presTurtle(ctx, x, h / 2 + Math.sin(now / 300) * 10, d > 0 ? 0 : Math.PI, ts * 2.2, Math.min(3.2, h / 90))
-    } else if (fx === 'dive') {
-      const y = -120 + e * (h + 240)
-      nu.style.clipPath = `inset(0 0 ${Math.max(0, h - Math.max(0, y - 30))}px 0)`
-      oldEl.style.clipPath = `inset(${Math.max(0, y + 30)}px 0 0 0)`; oldEl.style.opacity = 1 - e
-      for (let i = 0; i < 40; i++) { const bx = (i * 97 + anim.seed * 500) % w, by = h - ((p * 1.6 + i / 40) % 1) * h; ctx.beginPath(); ctx.fillStyle = 'rgba(200,255,240,.3)'; ctx.arc(bx, by, 2 + (i % 4), 0, Math.PI * 2); ctx.fill() }
-      presTurtle(ctx, w / 2 + Math.sin(e * 6) * 30, y, Math.PI / 2, ts * 2.4, Math.min(3, h / 95))
-    } else if (fx === 'ripple') {
-      const r = e * R
-      nu.style.clipPath = `circle(${r}px at 50% 50%)`
-      oldEl.style.opacity = Math.max(0, 1 - e * 2.2); oldEl.style.transform = `scale(${1 - e * .06})`
-      for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.strokeStyle = `rgba(160,255,225,${.45 * (1 - p)})`; ctx.lineWidth = 3; ctx.arc(w / 2, h / 2, Math.max(0, r - k * 26), 0, Math.PI * 2); ctx.stroke() }
-      const s = Math.min(2.6, h / 110) * (p < .5 ? p * 2 : 1)
-      presTurtle(ctx, w / 2, h / 2, -Math.PI / 2 + p * Math.PI * 2, ts * 2, s, p < .8 ? 1 : (1 - p) * 5)
-    } else if (fx === 'hatch') {
-      const y = h + 40 - e * (h + 120)
-      nu.style.clipPath = `inset(${Math.max(0, y + 20)}px 0 0 0)`
-      oldEl.style.clipPath = `inset(0 0 ${Math.max(0, h - y + 40)}px 0)`
-      const n = w < 600 ? 6 : 9
-      for (let i = 0; i < n; i++) {
-        const hx = w * (i + .5) / n + Math.sin(i * 3 + now / 160) * 8
-        const hy = y + Math.sin(i * 1.7) * 26 + (i % 2) * 18
-        presTurtle(ctx, hx, hy, -Math.PI / 2 + Math.sin(now / 140 + i) * .25, ts * 5 + i, Math.min(.9, h / 340))
-      }
-    } else if (fx === 'wave') {
-      const x = d > 0 ? -w * .3 + e * w * 1.5 : w * 1.3 - e * w * 1.5
-      const front = (yy) => x + Math.sin(yy / 46 + now / 180) * 26 * d
-      ctx.save(); ctx.beginPath()
-      if (d > 0) { ctx.moveTo(-10, 0); for (let yy = 0; yy <= h; yy += 10) ctx.lineTo(front(yy), yy); ctx.lineTo(-10, h) }
-      else { ctx.moveTo(w + 10, 0); for (let yy = 0; yy <= h; yy += 10) ctx.lineTo(front(yy), yy); ctx.lineTo(w + 10, h) }
-      ctx.closePath()
-      const g = ctx.createLinearGradient(x - d * 160, 0, x, 0); g.addColorStop(0, 'rgba(20,110,125,0)'); g.addColorStop(.75, 'rgba(40,150,160,.55)'); g.addColorStop(1, 'rgba(220,255,245,.85)')
-      ctx.fillStyle = g; ctx.fill(); ctx.restore()
-      const rv = d > 0 ? Math.max(0, x - 60) : Math.max(0, w - x - 60)
-      nu.style.clipPath = d > 0 ? `inset(0 ${Math.max(0, w - rv)}px 0 0)` : `inset(0 0 0 ${Math.max(0, w - rv)}px)`
-      oldEl.style.clipPath = d > 0 ? `inset(0 0 0 ${rv + 80}px)` : `inset(0 ${rv + 80}px 0 0)`
-      presTurtle(ctx, x - d * 30, h * .42 + Math.sin(now / 200) * 14, d > 0 ? -.15 : Math.PI + .15, ts * 2.6, Math.min(2.4, h / 120))
-    }
-    ctx.restore()
-    if (p >= 1) finishAnim()
-  }
   function drawDotTurtle(now) {
     const { ctx, w, h } = presFit(dotC, 2)
     ctx.clearRect(0, 0, w, h)
@@ -4556,7 +4692,7 @@ async function openPresentation(opts = {}) {
     if (!root.isConnected) return
     raf = requestAnimationFrame(frame)
     if (MODE !== 'mati') drawAmbient(now)
-    if (MODE === 'hidup') { drawFx(now); drawDotTurtle(now) }
+    if (MODE === 'hidup') drawDotTurtle(now)
     if (S.live.length) S.live = S.live.filter(l => l.el.isConnected && l.draw(now) !== false)
   }
   raf = requestAnimationFrame(frame)
@@ -4657,7 +4793,7 @@ async function openPresentation(opts = {}) {
         let tot = { dikutip: 0, menetas: 0, penyu: 0 }, first = null
         data.years.forEach(y => { const s = yearSummary(data.byIsl.ALL[y], y); if (s.dikutip > 0 && first === null) first = y; tot.dikutip += s.dikutip; tot.menetas += s.menetas; tot.penyu += s.penyu })
         const box = scr.querySelector('#introStats'); if (!box) return
-        const cell = (n, l) => `<div class="pres-card p-4"><div class="pres-num" style="font-size:clamp(1.4rem,3vw,2.4rem)" data-count="${n}" data-wait="200" data-dur="2200">0</div><div class="text-xs opacity-70 mt-1">${presEsc(l)}</div></div>`
+        const cell = (n, l) => `<div class="pres-card p-4"><div class="pres-num" style="font-size:clamp(1rem,4.2vw,2.4rem); white-space:nowrap" data-count="${n}" data-wait="200" data-dur="2200">0</div><div class="text-xs opacity-70 mt-1">${presEsc(l)}</div></div>`
         box.innerHTML = cell(tot.dikutip, I.stat1.replace(/\{tahun\}/g, first ?? 1990)) + cell(tot.menetas, I.stat2.replace(/\{tahun\}/g, first ?? 1990)) + cell(tot.penyu, I.stat3.replace(/\{tahun\}/g, first ?? 1990))
         countUp(box)
       }
@@ -4682,8 +4818,10 @@ async function openPresentation(opts = {}) {
 
   // ---------- 2. Pilih pulau ----------
   function renderIslands() {
-    S.level = 'islands'; S.island = null; setBg(null); crumb()
+    S.level = 'islands'; S.island = null; S.memilih = false; setBg(null); root.classList.remove('pzum', 'pfoto'); crumb()
     const totals = (code) => data ? data.years.reduce((a, y) => a + yearSummary(data.byIsl[code][y], y).dikutip, 0) : 0
+    if (laut?.petaSedia) return renderIslandsPeta(totals)
+    $('#presPins').innerHTML = ''
     show(`
       <div style="width:min(1280px,100%)">
         <div class="text-center mb-6">
@@ -4716,9 +4854,50 @@ async function openPresentation(opts = {}) {
     })
   }
 
+  // Versi peta 3D: pulau sebenar dari satelit, menu kecil 4 butang, penanda pada
+  // pulau. Tekan pulau: kamera zum ke pulau, gambar dron, terus ke pilih tahun.
+  // "Ketiga-tiga Pulau": penyu berenang dari laut ke ketiga-tiga pulau.
+  function renderIslandsPeta(totals) {
+    show(`
+      <div class="pisl-peta">
+        <div class="pisl-atas">
+          <div class="pres-eyebrow pa" ${delay(0)}>${presEsc(T.islands.eyebrow)}</div>
+          <h2 class="pres-title pa" ${delay(1)} style="font-size:clamp(1.5rem,3.2vw,2.6rem)">${presMulti(T.islands.title)}</h2>
+        </div>
+        <div class="pisl-bawah"><div class="pisl-menu">
+          ${ISL.map((isl, i) => `<div class="pa" ${delay(i, .35)}><button class="pres-isl pmenu" data-c="${isl.code}">
+            <div class="nm">${presEsc(isl.name)}</div>
+            <div class="sub"><span class="pres-num" data-count="${totals(isl.code)}" data-wait="${700 + i * 120}">0</span> telur sejak 1990</div>
+          </button></div>`).join('')}
+        </div>
+        <div class="pisl-kredit">Imej satelit: Copernicus Sentinel-2 (21 Julai 2025) · Ketinggian: Copernicus DEM GLO-30 · tinggi digandakan 3×</div></div>
+      </div>`, (scr) => {
+      const pins = $('#presPins')
+      pins.innerHTML = ISL.filter(i => i.code !== 'ALL').map(isl =>
+        `<button class="pres-pin ${isl.code === 'PTK' ? 'bawah' : ''}" data-c="${isl.code}" tabindex="-1" aria-hidden="true"><span class="tag">${isl.code}<small>${presEsc(isl.name)}</small></span><span class="kaki"></span></button>`).join('')
+      const pilih = async (code, el) => {
+        if (S.level !== 'islands' || S.memilih) return
+        S.memilih = true; S.island = code
+        el?.classList.add('zoom')
+        pins.querySelector(`[data-c="${code}"]`)?.classList.add('pilih')
+        root.classList.add('pzum')
+        await Promise.race([laut?.pilihPulau(code) || Promise.resolve(), new Promise(r => setTimeout(r, 12000))])
+        if (S.level !== 'islands' || S.island !== code) return
+        const isl = islandOf(code)
+        // Foto pulau seketika (tiada babak pantai 3D): babak pantai sendiri menunjukkan pulau dari dekat.
+        if (isl.img && !laut?.pantaiSedia) { setBg(isl.img); root.classList.add('pfoto'); await new Promise(r => setTimeout(r, 1100)) }
+        if (S.level !== 'islands' || S.island !== code) return
+        dir = 1; renderYears()
+        setTimeout(() => root.classList.remove('pfoto'), 900)
+      }
+      scr.querySelectorAll('.pres-isl').forEach(el => { el.onclick = () => pilih(el.dataset.c, el) })
+      pins.querySelectorAll('.pres-pin').forEach(el => { el.onclick = () => pilih(el.dataset.c, scr.querySelector(`.pres-isl[data-c="${el.dataset.c}"]`)) })
+    })
+  }
+
   // ---------- 3. Pilih tahun (gelembung, saiz ikut telur dikutip) ----------
   function renderYears() {
-    S.level = 'years'
+    S.level = 'years'; S.memilih = false
     const isl = islandOf(S.island)
     setBg(isl.img || ISL[0].img); crumb()
     const sums = data.years.map(y => ({ y, ...yearSummary(data.byIsl[S.island][y], y) }))
@@ -4734,7 +4913,8 @@ async function openPresentation(opts = {}) {
         <div class="pres-ywrap">
           ${sums.slice().reverse().map((s, i) => {
             const b = s.dikutip ? Math.round(52 + 78 * Math.sqrt(s.dikutip / max)) : 36
-            return `<div class="pa" ${delay(i * .22, .25)}><button class="pres-ychip ${s.dikutip ? '' : 'empty'} ${s.y === best.y ? 'best' : ''}" data-y="${s.y}" title="${s.y}: ${s.dikutip ? fmt(s.dikutip) + ' telur dikutip' : 'tiada data'}" style="--b:${b}; --fd:${(5.5 + (i % 5) * .7).toFixed(1)}s; --fdl:-${((i * .9) % 6).toFixed(1)}s">
+            // Gelembung naik tidak serentak: susunan masa bercampur, seperti gelembung sebenar.
+            return `<div class="pnaik" data-d="${(.25 + ((i * 7) % 11) * .06 + i * .012).toFixed(2)}"><button class="pres-ychip ${s.dikutip ? '' : 'empty'} ${s.y === best.y ? 'best' : ''}" data-y="${s.y}" title="${s.y}: ${s.dikutip ? fmt(s.dikutip) + ' telur dikutip' : 'tiada data'}" style="--b:${b}; --fd:${(5.5 + (i % 5) * .7).toFixed(1)}s; --fdl:-${((i * .9) % 6).toFixed(1)}s">
               <span class="pres-num yr">${s.y}</span>
               ${s.dikutip && b >= 60 ? `<span class="cnt">${fmtShort(s.dikutip)}</span>` : ''}
               ${s.y === thisYear ? '<span class="cur">semasa</span>' : ''}
@@ -4744,7 +4924,23 @@ async function openPresentation(opts = {}) {
       </div>`, (scr) => {
       scr.querySelectorAll('.pres-ychip').forEach(b => {
         b.onpointerenter = (e) => { if (e.pointerType === 'mouse') ripple(b, e.clientX, e.clientY) }
-        b.onclick = () => { S.year = Number(b.dataset.y); S.sec = 0; S.cmp = null; dir = 1; renderSection() }
+        b.onclick = (e) => {
+          if (S.level !== 'years' || S.memilih) return
+          S.year = Number(b.dataset.y); S.sec = 0; S.cmp = null; dir = 1
+          if (MODE !== 'hidup') { renderSection(); return }
+          // Gelembung pecah: titisan kecil + gelembung 3D, kemudian menyelam lebih dalam ke laporan.
+          S.memilih = true
+          const r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2
+          b.classList.add('pecah'); b.closest('.pres-ywrap')?.classList.add('dipilih')
+          laut?.gelembungDi?.(cx, cy)
+          for (let k = 0; k < 10; k++) {
+            const t = document.createElement('span'), sd = k / 10 * Math.PI * 2 + Math.random() * .4, j = r.width * (.6 + Math.random() * .5)
+            t.className = 'pres-titis'; t.style.left = cx + 'px'; t.style.top = cy + 'px'
+            t.style.setProperty('--tx', (Math.cos(sd) * j).toFixed(0) + 'px'); t.style.setProperty('--ty', (Math.sin(sd) * j - 20).toFixed(0) + 'px')
+            document.body.appendChild(t); setTimeout(() => t.remove(), 800)
+          }
+          setTimeout(() => { S.memilih = false; if (S.level === 'years') renderSection() }, 420)
+        }
       })
     })
   }
@@ -4793,6 +4989,7 @@ async function openPresentation(opts = {}) {
     setBg(C.isl.img || ISL[0].img)
     crumb()
     const sec = S.sec
+    laut?.seksyen?.(sec, PRES_SECTIONS.length)
     const incompleteNote = S.year === thisYear ? 'Tahun semasa — data masih dikemas kini' : s.hatchIncomplete ? 'Sebahagian penetasan belum direkod' : ''
 
     if (sec === 0) {
@@ -4813,8 +5010,7 @@ async function openPresentation(opts = {}) {
               ['🐣', 'Anak penyu menetas', s.menetas]
             ].map((c, i) => `
               <div class="pres-card p-5 pa" ${delay(i, .35)}>
-                <div style="font-size:1.6rem">${c[0]}</div>
-                <div class="pres-num mt-1" style="font-size:clamp(1.8rem,3.4vw,3rem)" data-count="${c[2]}" data-wait="${450 + i * 150}">0</div>
+                                <div class="pres-num mt-1" style="font-size:clamp(1.8rem,3.4vw,3rem)" data-count="${c[2]}" data-wait="${450 + i * 150}">0</div>
                 <div class="text-sm opacity-70">${c[1]}</div>
                 ${C.prevYear && i < 4 ? `<div class="text-xs mt-1">${i === 3 ? hatchCmpTxt(c[2], S.year, s, C.prevYear.menetas, C.prevYear.y, C.prevYear) : `${deltaTxt(c[2], [C.prevYear.penyu, C.prevYear.dikutip, C.prevYear.telur][i])} <span class="opacity-60">vs ${C.prevYear.y}</span>`}</div>` : ''}
               </div>`).join('')}
@@ -4829,7 +5025,7 @@ async function openPresentation(opts = {}) {
       show(`
         ${head(`${isl.name} · ${S.year}`, 'Perjalanan 12 bulan')}
         <div class="pres-card p-5 pa" ${delay(2)} style="width:min(1200px,100%); height:clamp(300px,52vh,520px)"><canvas id="c1"></canvas></div>
-        ${landas.length ? `<div class="text-sm opacity-75 mt-4 pa" ${delay(3)}>🌊 Tiada pendaratan direkod: <b>${landas.join(', ')}</b> — musim landas, kakitangan tidak dapat ke pulau.</div>` : ''}`, (scr) => {
+        ${landas.length ? `<div class="text-sm opacity-75 mt-4 pa" ${delay(3)}>Tiada pendaratan direkod: <b>${landas.join(', ')}</b> — musim landas, kakitangan tidak dapat ke pulau.</div>` : ''}`, (scr) => {
         const ds = [{ label: 'Telur ditanam', data: months.map(r => r.telur), backgroundColor: months.map((r, i) => i === C.s.active.reduce((b, x) => x.telur > (months[b]?.telur || 0) ? x.m : b, 0) ? '#E0A458' : '#2FA4B8'), borderRadius: 8, order: 2 }]
         if (showDikutip) ds.push({ type: 'line', label: 'Telur dikutip', data: months.map(r => r.dikutip), borderColor: 'rgba(255,255,255,.7)', borderDash: [6, 5], pointRadius: 0, borderWidth: 2, order: 1, noLabel: true })
         ds.push({ type: 'line', label: 'Penyu / sarang', data: months.map(r => r.penyu), yAxisID: 'y2', borderColor: '#A7F3D0', backgroundColor: '#A7F3D0', pointRadius: 4, tension: .35, borderWidth: 2, order: 0, hidden: true })
@@ -4862,10 +5058,10 @@ async function openPresentation(opts = {}) {
       show(`
         ${head(`${isl.name} · ${S.year}`, 'Bulan terbaik & terendah')}
         <div class="grid gap-5" style="width:min(1200px,100%); grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
-          ${card2('🏆 Bulan terbaik', '#E0A458', best, `<div class="text-sm mt-3 opacity-90">${best.menetas + best.buruk ? `Kadar menetas bulan ini: <b>${(best.menetas / (best.menetas + best.buruk) * 100).toFixed(1)}%</b>` : ''}</div>`, 0)}
-          ${card2('📉 Bulan terendah (yang ada pendaratan)', '#7DD3FC', low, `<div class="text-sm mt-3 opacity-90">${act.length} bulan ada pendaratan tahun ini</div>`, 1)}
+          ${card2('Bulan terbaik', '#E0A458', best, `<div class="text-sm mt-3 opacity-90">${best.menetas + best.buruk ? `Kadar menetas bulan ini: <b>${(best.menetas / (best.menetas + best.buruk) * 100).toFixed(1)}%</b>` : ''}</div>`, 0)}
+          ${card2('Bulan terendah (yang ada pendaratan)', '#7DD3FC', low, `<div class="text-sm mt-3 opacity-90">${act.length} bulan ada pendaratan tahun ini</div>`, 1)}
         </div>
-        ${bestRate ? `<div class="pres-card p-4 mt-5 pa text-sm" ${delay(3, .3)} style="width:min(1200px,100%)">🐣 Kadar menetas tertinggi: <b>${MONTH_FULL[bestRate.m]}</b> — ${(bestRate.menetas / (bestRate.menetas + bestRate.buruk) * 100).toFixed(1)}% (${fmt(bestRate.menetas)} anak penyu)</div>` : ''}`)
+        ${bestRate ? `<div class="pres-card p-4 mt-5 pa text-sm" ${delay(3, .3)} style="width:min(1200px,100%)">Kadar menetas tertinggi: <b>${MONTH_FULL[bestRate.m]}</b> — ${(bestRate.menetas / (bestRate.menetas + bestRate.buruk) * 100).toFixed(1)}% (${fmt(bestRate.menetas)} anak penyu)</div>` : ''}`)
       return
     }
 
@@ -4905,6 +5101,14 @@ async function openPresentation(opts = {}) {
             scales: { x: { ...chartBase().scales.x, stacked: true, ticks: { color: '#cbd5d1', font: { size: 12 } } }, y: { ...chartBase().scales.y, stacked: true }, y2: { position: 'right', min: 0, max: 100, grid: { display: false }, ticks: { color: '#F1F5F4', callback: (v) => v + '%' } } } })
         }))
       })
+      return
+    }
+
+    // Tiada tahun lain yang ada data: Perbandingan & Dalam Sejarah tidak boleh dikira (dahulu ralat JavaScript)
+    if ((sec === 4 && S.cmp == null) || (sec === 5 && !C.series.length)) {
+      show(`
+        ${head(isl.name, sec === 4 ? `${S.year} berbanding tahun lain` : `${S.year} dalam sejarah`)}
+        <div class="pres-card p-8 pa text-center" ${delay(0, .2)} style="width:min(640px,100%)"><div class="opacity-80">Belum ada data tahun lain untuk ${sec === 4 ? 'dibandingkan' : 'dijadikan sejarah'} di pulau ini.</div></div>`)
       return
     }
 
@@ -4967,10 +5171,10 @@ async function openPresentation(opts = {}) {
       show(`
         ${head(isl.name, `${S.year} dalam sejarah ${ser[0].y}–${ser[ser.length - 1].y}`)}
         <div class="grid gap-3 mb-4" style="width:min(1200px,100%); grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
-          <div class="pres-card p-4 pa" ${delay(0, .2)}><div class="text-xs opacity-70">🏆 Tahun tertinggi</div><div class="pres-num" style="font-size:1.6rem; color:#E0A458">${best.y}</div><div class="text-xs opacity-75">${fmt(best.dikutip)} telur dikutip</div></div>
-          <div class="pres-card p-4 pa" ${delay(1, .2)}><div class="text-xs opacity-70">📉 Tahun terendah</div><div class="pres-num" style="font-size:1.6rem; color:#7DD3FC">${worst.y}</div><div class="text-xs opacity-75">${fmt(worst.dikutip)} telur dikutip</div></div>
-          ${bestRate ? `<div class="pres-card p-4 pa" ${delay(2, .2)}><div class="text-xs opacity-70">🐣 Kadar menetas terbaik</div><div class="pres-num" style="font-size:1.6rem; color:#6EE7B7">${bestRate.y}</div><div class="text-xs opacity-75">${bestRate.rate.toFixed(1)}%</div></div>` : ''}
-          <div class="pres-card p-4 pa" ${delay(3, .2)}><div class="text-xs opacity-70">📍 ${S.year}</div><div class="pres-num" style="font-size:1.6rem">#${C.rank}</div><div class="text-xs opacity-75">${deltaTxt(s.dikutip, avg)} berbanding purata</div></div>
+          <div class="pres-card p-4 pa" ${delay(0, .2)}><div class="text-xs opacity-70">Tahun tertinggi</div><div class="pres-num" style="font-size:1.6rem; color:#E0A458">${best.y}</div><div class="text-xs opacity-75">${fmt(best.dikutip)} telur dikutip</div></div>
+          <div class="pres-card p-4 pa" ${delay(1, .2)}><div class="text-xs opacity-70">Tahun terendah</div><div class="pres-num" style="font-size:1.6rem; color:#7DD3FC">${worst.y}</div><div class="text-xs opacity-75">${fmt(worst.dikutip)} telur dikutip</div></div>
+          ${bestRate ? `<div class="pres-card p-4 pa" ${delay(2, .2)}><div class="text-xs opacity-70">Kadar menetas terbaik</div><div class="pres-num" style="font-size:1.6rem; color:#6EE7B7">${bestRate.y}</div><div class="text-xs opacity-75">${bestRate.rate.toFixed(1)}%</div></div>` : ''}
+          <div class="pres-card p-4 pa" ${delay(3, .2)}><div class="text-xs opacity-70">Kedudukan ${S.year}</div><div class="pres-num" style="font-size:1.6rem">#${C.rank}</div><div class="text-xs opacity-75">${deltaTxt(s.dikutip, avg)} berbanding purata</div></div>
         </div>
         <div class="pres-card p-5 pa" ${delay(4, .2)} style="width:min(1200px,100%); height:clamp(260px,42vh,440px)"><canvas id="c5"></canvas></div>
         <div class="text-xs opacity-60 mt-2 pa" ${delay(5, .2)}>Klik mana-mana tahun pada graf untuk terus ke laporan tahun itu.</div>`, (scr) => {
@@ -5014,13 +5218,13 @@ async function openPresentation(opts = {}) {
       show(`
         ${head(`${isl.name} · ${S.year}`, 'Rumusan')}
         <div class="grid gap-3" style="width:min(1000px,100%)">
-          ${ins.map((t, i) => `<div class="pres-card pres-insight pa" ${delay(i, .35)}><div class="ic">${t[0]}</div><div style="font-size:clamp(1rem,1.6vw,1.25rem); line-height:1.5">${t[1]}</div></div>`).join('')}
+          ${ins.map((t, i) => `<div class="pres-card pres-insight pa" ${delay(i, .35)}><div class="ic">${i + 1}</div><div style="font-size:clamp(1rem,1.6vw,1.25rem); line-height:1.5">${t[1]}</div></div>`).join('')}
         </div>
-        ${MODE === 'hidup' ? `<canvas class="pres-beach pa" id="beachC" ${delay(ins.length, .35)} aria-hidden="true"></canvas>` : ''}
+        ${MODE === 'hidup' && !laut?.aktif ? `<canvas class="pres-beach pa" id="beachC" ${delay(ins.length, .35)} aria-hidden="true"></canvas>` : ''}
         <div class="flex gap-3 mt-5 flex-wrap justify-center pa" ${delay(ins.length + 1, .35)}>
-          <button class="pres-btn" id="rIsl" style="font-size:1rem; padding:.7rem 1.3rem">🏝 Pulau lain</button>
-          <button class="pres-btn" id="rYear" style="font-size:1rem; padding:.7rem 1.3rem">📅 Tahun lain</button>
-          <button class="pres-btn" id="rHome" style="font-size:1rem; padding:.7rem 1.3rem">🏠 Utama</button>
+          <button class="pres-btn" id="rIsl" style="font-size:1rem; padding:.7rem 1.3rem">Pulau lain</button>
+          <button class="pres-btn" id="rYear" style="font-size:1rem; padding:.7rem 1.3rem">Tahun lain</button>
+          <button class="pres-btn" id="rHome" style="font-size:1rem; padding:.7rem 1.3rem">Utama</button>
           ${hasClosing ? '<button class="pres-btn" id="rEnd" style="font-size:1rem; padding:.7rem 1.3rem; border-color:rgba(110,231,183,.6)">Penutup →</button>' : ''}
         </div>`, (scr) => {
         scr.querySelector('#rIsl').onclick = () => { dir = -1; renderIslands() }
@@ -5044,7 +5248,7 @@ async function openPresentation(opts = {}) {
         ${P.date ? `<div class="pres-eyebrow pa" ${delay(2, .6)}>${presEsc(P.date)}</div>` : ''}
         <div class="flex gap-3 mt-4 flex-wrap justify-center pa" ${delay(3, .6)}>
           <button class="pres-btn" id="cBack" style="font-size:1rem; padding:.7rem 1.3rem">‹ Rumusan</button>
-          <button class="pres-btn" id="cHome" style="font-size:1rem; padding:.7rem 1.3rem">🏠 Utama</button>
+          <button class="pres-btn" id="cHome" style="font-size:1rem; padding:.7rem 1.3rem">Utama</button>
         </div>
       </div>`, (scr) => {
       scr.querySelector('#cBack').onclick = () => back()
@@ -5063,6 +5267,7 @@ async function openPresentation(opts = {}) {
     else close()
   }
   const next = () => {
+    if (lepasTahan()) return // babak sedang dimainkan: terus ke data slaid ini
     if (S.level === 'intro') { if (!data) return; dir = 1; hasPrelude ? renderPrelude() : renderIslands() }
     else if (S.level === 'prelude') { if (!data) return; dir = 1; renderIslands() }
     else if (S.level === 'report') { if (S.sec === PRES_SECTIONS.length - 1) { if (hasClosing) { dir = 1; renderClosing() } } else goSec(S.sec + 1) }
@@ -5073,7 +5278,8 @@ async function openPresentation(opts = {}) {
   }
   function close() {
     cancelAnimationFrame(raf)
-    finishAnim()
+    if (tahan) { clearTimeout(tahan.timer); tahan = null }
+    laut3dTok++; laut?.henti(); laut = null
     destroyPresCharts()
     root.querySelectorAll('.pres-screen').forEach(killScreen)
     S.live = []
@@ -5090,6 +5296,13 @@ async function openPresentation(opts = {}) {
     else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); e.stopPropagation(); prev() }
     else if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); if (document.fullscreenElement) return; back() }
     else if (k === 'f' || k === 'F') { e.preventDefault(); toggleFull() }
+    else if (k === '3' && MODE === 'hidup') {
+      e.preventDefault()
+      const hidup = !(laut || root.classList.contains('p3d'))
+      try { localStorage.setItem('pres-3d', hidup ? 'hidup' : 'mati') } catch {}
+      if (hidup) hidup3d(); else mati3d()
+      pesan3d(hidup ? 'Latar 3D: hidup' : 'Latar 3D: mati')
+    }
   }
   const toggleFull = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else root.requestFullscreen?.().catch(() => {}) }
   window.addEventListener('keydown', onKey, true)
@@ -5098,11 +5311,10 @@ async function openPresentation(opts = {}) {
   $('#pIsl').onclick = () => { dir = -1; renderIslands() }
   $('#pYear').onclick = () => { dir = -1; renderYears() }
   $('#pNext').onclick = next
+  $('#presTahan').onclick = lepasTahan
   $('#pPrev').onclick = prev
-  // swipe (telefon/tablet)
-  let tx = null
-  root.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX }, { passive: true })
-  root.addEventListener('touchend', (e) => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 60) dx < 0 ? next() : prev(); tx = null }, { passive: true })
+  // Telefon/tablet: tukar slaid dengan butang ‹ › sahaja (bukan swipe), supaya
+  // menatal atau menyentuh graf tidak tertukar slaid.
   // klik kosong pada skrin pembukaan = mula
   root.addEventListener('click', (e) => { if (S.level === 'intro' && e.target.closest('.pres-stage') && !e.target.closest('button')) next() })
 
@@ -5128,7 +5340,7 @@ window.openPresentation = openPresentation
   // Tukar kata laluan: dalam Portal untuk yang ada butang Portal; jika tiada, di sini.
   document.getElementById('navPw').classList.toggle('hidden', showPortal)
   document.getElementById('navPw').classList.toggle('flex', !showPortal)
-  render(location.hash.slice(1) || 'splash')
+  render(location.hash.slice(1) || 'splash') // 'splash' => pulau / entri
 })()
 
 if ('serviceWorker' in navigator) {
