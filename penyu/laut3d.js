@@ -611,7 +611,13 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     peta?.henti()
     renderer.dispose()
   }
+  // Bahagian laporan (Peringkat 4): kamera beralih sedikit ke tepi ikut bahagian, seperti bergerak dalam laut.
+  function seksyen(i, n) {
+    if (arasKini !== 'report' || adegan !== 'laut') return
+    const a = ARAS.report, g = (i - (n - 1) / 2) * (telefon ? 0.9 : 1.6)
+    sasarPos.set(a[0][0] + g, a[0][1] + Math.sin(i * 1.3) * 0.5, a[0][2]); sasarPandang.set(a[1][0] + g * 1.4, a[1][1], a[1][2])
+  }
   // Gelembung pada titik skrin (piksel) - dipanggil bila tahun dipilih.
   const gelembungDi = (x, y) => { if (adegan !== 'laut' || berhenti) return; const r = canvas.getBoundingClientRect(); semburDi((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1) }
-  return { setAras, henti, sediakanPeta, pilihPulau, projek, gelembungDi, get petaAktif() { return adegan === 'peta' }, get petaSedia() { return !!peta }, get aktif() { return !berhenti }, get resolusi() { return renderer.getPixelRatio() } }
+  return { setAras, seksyen, henti, sediakanPeta, pilihPulau, projek, gelembungDi, get petaAktif() { return adegan === 'peta' }, get petaSedia() { return !!peta }, get aktif() { return !berhenti }, get resolusi() { return renderer.getPixelRatio() } }
 }

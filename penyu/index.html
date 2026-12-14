@@ -4210,6 +4210,15 @@ function injectPresStyles() {
   .pres-btn { border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.06); color:inherit; border-radius:999px; padding:.45rem .9rem; font-size:.8rem; font-weight:600; transition:all .2s; white-space:nowrap; }
   .pres-btn:hover { background:rgba(110,231,183,.16); border-color:rgba(110,231,183,.5); }
   .pres-stage { position:absolute; inset:64px 0 54px 0; z-index:2; }
+  /* Peringkat 4: morph antara bahagian laporan. Kad lama "bertukar bentuk" menjadi kad baharu. */
+  .pres-hantu-lapis { position:absolute; inset:0; z-index:2; pointer-events:none; overflow:hidden; }
+  .pres-hantu { position:absolute; margin:0; padding:0; box-sizing:border-box; }
+  .pres-screen.leave.morf { animation: morfKeluar .28s ease both; }
+  @keyframes morfKeluar { to { opacity:0 } }
+  .pres-screen.morf .pres-card.tunggu { animation:none !important; opacity:0 !important; }
+  .pres-screen.morf .pres-card.muncul { animation: kadMuncul .4s ease both !important; }
+  @keyframes kadMuncul { from { opacity:0 } to { opacity:1 } }
+  .pres-screen.morf .tetap { animation:none !important; opacity:1; }
   .pres-screen { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:safe center; padding:10px clamp(16px,4vw,64px); overflow-y:auto; overflow-x:hidden; }
   .pres-screen.enter { animation: presIn .75s cubic-bezier(.22,1,.36,1) .12s both; }
   .pres-screen.enter.back { animation-name: presInBack; }
@@ -4368,6 +4377,7 @@ async function openPresentation(opts = {}) {
       <button class="pres-btn" id="pFull" title="Skrin penuh (F)">⛶</button>
       <button class="pres-btn" id="pClose" title="Keluar (Esc di skrin utama)">✕</button>
     </div>
+    <div class="pres-hantu-lapis" id="presHantu"></div>
     <div class="pres-stage" id="presStage"></div>
     <div class="pres-pins" id="presPins"></div>
     <button class="pres-nav" id="pPrev" style="left:16px; display:none">‹</button>
@@ -4461,7 +4471,15 @@ async function openPresentation(opts = {}) {
     const old = stage.querySelector('.pres-screen:not(.leave)')
     const scr = document.createElement('div')
     scr.className = 'pres-screen'
+    scr.dataset.aras = S.level
     scr.innerHTML = html
+    // Antara bahagian laporan: morph kad (Peringkat 4); selain itu pudar silang biasa.
+    if (MODE === 'hidup' && old && old.dataset.aras === 'report' && S.level === 'report') {
+      scr.querySelectorAll('[data-d]').forEach(el => el.style.animationDelay = (.2 + Number(el.dataset.d) * .5) + 's')
+      old._charts = S.charts; S.charts = []
+      morf(old, scr, tok, after)
+      return
+    }
     scr.querySelectorAll('[data-d]').forEach(el => el.style.animationDelay = ((old ? .15 : 0) + Number(el.dataset.d)) + 's')
     if (old) old._charts = S.charts; else destroyPresCharts()
     S.charts = []
@@ -4469,6 +4487,47 @@ async function openPresentation(opts = {}) {
     scr.classList.add('enter'); if (dir < 0) scr.classList.add('back')
     stage.appendChild(scr)
     if (tok === showTok) { countUp(scr); after && after(scr) }
+  }
+  // Morph: setiap kad lama "bertukar bentuk" (kedudukan & saiz) menjadi kad baharu yang
+  // sepadan ikut susunan; kad lebihan berpecah dari kad terakhir / bergabung ke kad terakhir.
+  // Tajuk yang sama meluncur ke kedudukan baharu. Animasi terbina pelayar (tiada library).
+  function morf(old, scr, tok, after) {
+    const stage = $('#presStage'), lapis = $('#presHantu')
+    lapis.innerHTML = ''
+    const kadLama = [...old.querySelectorAll('.pres-card')].map(el => el.getBoundingClientRect()).filter(r => r.width > 0)
+    const tajukLama = [...old.querySelectorAll('.pres-eyebrow, .pres-title')].map(el => ({ t: el.textContent, r: el.getBoundingClientRect() }))
+    old.classList.add('leave', 'morf'); setTimeout(() => killScreen(old), 320)
+    scr.classList.add('morf')
+    const kadBaru = [...scr.querySelectorAll('.pres-card')]
+    kadBaru.forEach(el => el.classList.add('tunggu'))
+    // Tajuk sama: kekal kelihatan dan meluncur dari kedudukan lama (FLIP).
+    const tajukBaru = [...scr.querySelectorAll('.pres-eyebrow, .pres-title')]
+    stage.appendChild(scr)
+    const TEMPOH = 650, LENGKUK = 'cubic-bezier(.65,0,.35,1)'
+    tajukBaru.forEach(el => {
+      const lama = tajukLama.find(x => x.t === el.textContent); if (!lama) return
+      el.classList.add('tetap')
+      const r = el.getBoundingClientRect(), dx = lama.r.left - r.left, dy = lama.r.top - r.top
+      if (Math.abs(dx) + Math.abs(dy) > 1) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: TEMPOH, easing: LENGKUK })
+    })
+    const siap = () => { if (tok === showTok && scr.isConnected) { countUp(scr); after && after(scr) } }
+    if (!kadLama.length || !kadBaru.length) { kadBaru.forEach(el => { el.classList.remove('tunggu'); el.classList.add('muncul') }); siap(); return }
+    const rB = kadBaru.map(el => el.getBoundingClientRect())
+    const n = Math.max(kadLama.length, kadBaru.length)
+    for (let i = 0; i < n; i++) {
+      const a = kadLama[Math.min(i, kadLama.length - 1)], j = Math.min(i, kadBaru.length - 1), b = rB[j], el = kadBaru[j]
+      const gabung = i >= kadBaru.length // kad lama lebihan: bergabung ke kad terakhir lalu hilang
+      const h = document.createElement('div'); h.className = 'pres-card pres-hantu'
+      h.style.borderColor = getComputedStyle(el).borderColor
+      lapis.appendChild(h)
+      const kotak = (r) => ({ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' })
+      const an = h.animate([{ ...kotak(a), opacity: 1 }, { ...kotak(b), opacity: gabung ? 0 : 1 }], { duration: TEMPOH, delay: Math.min(i, 6) * 45, easing: LENGKUK, fill: 'both' })
+      an.onfinish = () => {
+        if (!gabung && tok === showTok) { el.classList.remove('tunggu'); el.classList.add('muncul') }
+        h.animate([{ opacity: gabung ? 0 : 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' }).onfinish = () => h.remove()
+      }
+    }
+    setTimeout(siap, TEMPOH * .7)
   }
   function setBg(img) {
     const bg = $('#presBg')
@@ -4890,6 +4949,7 @@ async function openPresentation(opts = {}) {
     setBg(C.isl.img || ISL[0].img)
     crumb()
     const sec = S.sec
+    laut?.seksyen?.(sec, PRES_SECTIONS.length)
     const incompleteNote = S.year === thisYear ? 'Tahun semasa — data masih dikemas kini' : s.hatchIncomplete ? 'Sebahagian penetasan belum direkod' : ''
 
     if (sec === 0) {
@@ -5001,6 +5061,14 @@ async function openPresentation(opts = {}) {
             scales: { x: { ...chartBase().scales.x, stacked: true, ticks: { color: '#cbd5d1', font: { size: 12 } } }, y: { ...chartBase().scales.y, stacked: true }, y2: { position: 'right', min: 0, max: 100, grid: { display: false }, ticks: { color: '#F1F5F4', callback: (v) => v + '%' } } } })
         }))
       })
+      return
+    }
+
+    // Tiada tahun lain yang ada data: Perbandingan & Dalam Sejarah tidak boleh dikira (dahulu ralat JavaScript)
+    if ((sec === 4 && S.cmp == null) || (sec === 5 && !C.series.length)) {
+      show(`
+        ${head(isl.name, sec === 4 ? `${S.year} berbanding tahun lain` : `${S.year} dalam sejarah`)}
+        <div class="pres-card p-8 pa text-center" ${delay(0, .2)} style="width:min(640px,100%)"><div class="opacity-80">Belum ada data tahun lain untuk ${sec === 4 ? 'dibandingkan' : 'dijadikan sejarah'} di pulau ini.</div></div>`)
       return
     }
 

@@ -188,3 +188,37 @@ test('Mod Pembentangan: jika peta 3D gagal dimuat, kad pulau bergambar kekal', a
   await expect(page.locator('.pres-isl img').first()).toBeVisible()
   expect(page.errors).toEqual([])
 })
+
+test('Mod Pembentangan: morph antara bahagian laporan, semua kad muncul tanpa ralat', async ({ page }) => {
+  test.setTimeout(90000)
+  await boot(page, adminSession())
+  await page.route('**/assets/peta/**', (r) => r.abort()) // kad pulau biasa: terus ke laporan; laut 3D tetap hidup
+  await page.addInitScript(() => { sessionStorage.setItem('penyu-island', 'PTB'); window.__laut3dPaksa = true })
+  await page.goto('penyu/#dashboard')
+  await page.click('#presModeBtn')
+  await expect(page.locator('.pres.p3d')).toHaveCount(1, { timeout: 15000 })
+  await page.click('#introGo')
+  const aktif = (sel) => page.locator('.pres-screen:not(.leave) ' + sel)
+  await expect(aktif('.pres-isl[data-c="PTB"]')).toBeVisible({ timeout: 15000 })
+  await page.waitForTimeout(600)
+  await aktif('.pres-isl[data-c="PTB"]').click({ force: true }) // kad terapung (animasi) tidak pernah 'stabil'
+  const chip = aktif('.pres-ychip').first()
+  await expect(chip).toBeVisible({ timeout: 20000 })
+  await expect.poll(() => chip.evaluate((e) => typeof e.onclick === 'function'), { timeout: 10000 }).toBe(true)
+  await chip.evaluate((e) => e.click())
+  await expect(page.locator('#presCrumb')).toContainText('Ringkasan', { timeout: 10000 })
+  for (const nama of ['Perjalanan 12 Bulan', 'Bulan Terbaik & Terendah', 'Penetasan', 'Perbandingan', 'Dalam Sejarah', 'Rumusan']) {
+    await page.waitForTimeout(400)
+    await page.keyboard.press('ArrowRight')
+    await expect(page.locator('#presCrumb')).toContainText(nama)
+    // selepas morph: tiada kad tersembunyi, tiada kad "hantu" tertinggal
+    await expect(aktif('.pres-card.tunggu')).toHaveCount(0, { timeout: 5000 })
+    await expect(page.locator('#presHantu .pres-hantu')).toHaveCount(0, { timeout: 5000 })
+  }
+  // undur pantas (morph bertindih) tidak meninggalkan kad tersembunyi
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft')
+  await expect(page.locator('#presCrumb')).toContainText('Bulan Terbaik & Terendah')
+  await expect(aktif('.pres-card.tunggu')).toHaveCount(0, { timeout: 5000 })
+  await expect(page.locator('#presHantu .pres-hantu')).toHaveCount(0, { timeout: 5000 })
+  expect(page.errors).toEqual([])
+})
