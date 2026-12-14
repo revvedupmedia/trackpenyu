@@ -158,8 +158,17 @@ test('Mod Pembentangan: peta 3D pulau sebenar, tekan pulau => zum => pilih tahun
   // Kembali ke peta (Esc), kemudian Ketiga-tiga Pulau: penyu berenang ke tiga pulau
   await page.keyboard.press('Escape')
   await expect(page.locator('.pisl-peta')).toBeVisible({ timeout: 15000 })
+  // Tunggu skrin tahun lama hilang dan menu peta siap (penanda dibina bersama pengendali klik)
+  await expect(page.locator('.pres-ychip')).toHaveCount(0, { timeout: 10000 })
+  await expect(page.locator('.pres-pin')).toHaveCount(3, { timeout: 10000 })
   await page.locator('.pres-isl[data-c="ALL"]').click()
   await expect(page.locator('.pres-ychip').first()).toBeVisible({ timeout: 30000 })
+  // Pilih tahun: gelembung pecah, kemudian laporan tahun itu dibuka
+  // (data ujian: kebanyakan tahun kosong, jadi klik dihantar terus ke gelembung pertama)
+  const tahun = await page.locator('.pres-ychip').first().getAttribute('data-y')
+  await page.locator(`.pres-ychip[data-y="${tahun}"]`).dispatchEvent('click')
+  await expect(page.locator('.pres-ychip.pecah')).toHaveCount(1)
+  await expect(page.locator('#presCrumb')).toContainText(tahun, { timeout: 10000 })
   expect(page.errors).toEqual([])
 })
 

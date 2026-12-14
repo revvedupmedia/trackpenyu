@@ -4250,6 +4250,15 @@ function injectPresStyles() {
   .pres-ychip .cur { font-size:9px; color:#6EE7B7; letter-spacing:.08em; text-transform:uppercase; margin-top:1px; }
   .pres-ychip.best { border-color:rgba(232,176,98,.95); box-shadow:inset 0 0 20px rgba(232,176,98,.25), 0 0 28px rgba(232,176,98,.35); }
   .pres-ychip.empty { opacity:.28; pointer-events:none; }
+  /* Peringkat 3: gelembung tahun naik dari dasar laut; tahun dipilih = gelembung pecah. */
+  .pnaik { opacity:0; animation: pNaik 1.5s cubic-bezier(.2,.8,.25,1) both; }
+  @keyframes pNaik { 0% { opacity:0; transform:translate(0,52vh) scale(.45) } 35% { opacity:1 } 55% { transform:translate(7px,-4vh) scale(.92) } 80% { transform:translate(-4px,6px) scale(1.04) } 100% { opacity:1; transform:none } }
+  @media (prefers-reduced-motion: reduce) { .pnaik { animation-name:paUp; animation-duration:.8s } }
+  .pres-ywrap.dipilih .pres-ychip:not(.pecah) { opacity:.18; transform:scale(.86); filter:blur(1px); transition:opacity .4s, transform .4s, filter .4s; }
+  .pres-ychip.pecah { animation:pPecah .5s cubic-bezier(.2,.7,.3,1) forwards; border-color:#bffff0; pointer-events:none; }
+  @keyframes pPecah { 0% { transform:scale(1.12) } 45% { transform:scale(1.45); opacity:1 } 100% { transform:scale(1.9); opacity:0; filter:blur(3px) } }
+  .pres-titis { position:fixed; z-index:260; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; border:1.5px solid rgba(190,255,240,.9); background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.7), rgba(110,231,183,.08) 60%); pointer-events:none; animation:pTitis .75s cubic-bezier(.2,.7,.3,1) forwards; }
+  @keyframes pTitis { to { transform:translate(var(--tx),var(--ty)) scale(.3); opacity:0 } }
   @keyframes presFloat { 0%,100% { translate:0 0 } 33% { translate:3px -7px } 66% { translate:-3px -3px } }
   .pres.still .pres-isl, .pres.still .pres-ychip { animation:none; }
   .pres-dots { position:absolute; left:0; right:0; bottom:0; height:54px; z-index:5; display:flex; align-items:center; justify-content:center; gap:10px; padding:0 18px; background:linear-gradient(0deg, rgba(4,16,22,.85), rgba(4,16,22,0)); }
@@ -4850,7 +4859,7 @@ async function openPresentation(opts = {}) {
 
   // ---------- 3. Pilih tahun (gelembung, saiz ikut telur dikutip) ----------
   function renderYears() {
-    S.level = 'years'
+    S.level = 'years'; S.memilih = false
     const isl = islandOf(S.island)
     setBg(isl.img || ISL[0].img); crumb()
     const sums = data.years.map(y => ({ y, ...yearSummary(data.byIsl[S.island][y], y) }))
@@ -4866,7 +4875,8 @@ async function openPresentation(opts = {}) {
         <div class="pres-ywrap">
           ${sums.slice().reverse().map((s, i) => {
             const b = s.dikutip ? Math.round(52 + 78 * Math.sqrt(s.dikutip / max)) : 36
-            return `<div class="pa" ${delay(i * .22, .25)}><button class="pres-ychip ${s.dikutip ? '' : 'empty'} ${s.y === best.y ? 'best' : ''}" data-y="${s.y}" title="${s.y}: ${s.dikutip ? fmt(s.dikutip) + ' telur dikutip' : 'tiada data'}" style="--b:${b}; --fd:${(5.5 + (i % 5) * .7).toFixed(1)}s; --fdl:-${((i * .9) % 6).toFixed(1)}s">
+            // Gelembung naik tidak serentak: susunan masa bercampur, seperti gelembung sebenar.
+            return `<div class="pnaik" data-d="${(.25 + ((i * 7) % 11) * .06 + i * .012).toFixed(2)}"><button class="pres-ychip ${s.dikutip ? '' : 'empty'} ${s.y === best.y ? 'best' : ''}" data-y="${s.y}" title="${s.y}: ${s.dikutip ? fmt(s.dikutip) + ' telur dikutip' : 'tiada data'}" style="--b:${b}; --fd:${(5.5 + (i % 5) * .7).toFixed(1)}s; --fdl:-${((i * .9) % 6).toFixed(1)}s">
               <span class="pres-num yr">${s.y}</span>
               ${s.dikutip && b >= 60 ? `<span class="cnt">${fmtShort(s.dikutip)}</span>` : ''}
               ${s.y === thisYear ? '<span class="cur">semasa</span>' : ''}
@@ -4876,7 +4886,23 @@ async function openPresentation(opts = {}) {
       </div>`, (scr) => {
       scr.querySelectorAll('.pres-ychip').forEach(b => {
         b.onpointerenter = (e) => { if (e.pointerType === 'mouse') ripple(b, e.clientX, e.clientY) }
-        b.onclick = () => { S.year = Number(b.dataset.y); S.sec = 0; S.cmp = null; dir = 1; renderSection() }
+        b.onclick = (e) => {
+          if (S.level !== 'years' || S.memilih) return
+          S.year = Number(b.dataset.y); S.sec = 0; S.cmp = null; dir = 1
+          if (MODE !== 'hidup') { renderSection(); return }
+          // Gelembung pecah: titisan kecil + gelembung 3D, kemudian menyelam lebih dalam ke laporan.
+          S.memilih = true
+          const r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2
+          b.classList.add('pecah'); b.closest('.pres-ywrap')?.classList.add('dipilih')
+          laut?.gelembungDi?.(cx, cy)
+          for (let k = 0; k < 10; k++) {
+            const t = document.createElement('span'), sd = k / 10 * Math.PI * 2 + Math.random() * .4, j = r.width * (.6 + Math.random() * .5)
+            t.className = 'pres-titis'; t.style.left = cx + 'px'; t.style.top = cy + 'px'
+            t.style.setProperty('--tx', (Math.cos(sd) * j).toFixed(0) + 'px'); t.style.setProperty('--ty', (Math.sin(sd) * j - 20).toFixed(0) + 'px')
+            document.body.appendChild(t); setTimeout(() => t.remove(), 800)
+          }
+          setTimeout(() => { S.memilih = false; if (S.level === 'years') renderSection() }, 420)
+        }
       })
     })
   }

@@ -211,6 +211,79 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   zarah.frustumCulled = false
   scene.add(zarah)
 
+  // ---------- Gelembung udara (terjun ke halaman tahun, pilih tahun) ----------
+  // Kolam tetap: gelembung "hidup" naik ke permukaan, bergoyang, kemudian hilang.
+  const GB = telefon ? 110 : 180
+  const gbPos = new Float32Array(GB * 3), gbSaiz = new Float32Array(GB), gbA = new Float32Array(GB)
+  const gb = Array.from({ length: GB }, () => ({ hidup: false, x: 0, y: 0, z: 0, vy: 0, umur: 0, hayat: 1, s: 1, f: 0 }))
+  const gbGeo = simpan(new THREE.BufferGeometry())
+  gbGeo.setAttribute('position', new THREE.BufferAttribute(gbPos, 3))
+  gbGeo.setAttribute('aSaiz', new THREE.BufferAttribute(gbSaiz, 1))
+  gbGeo.setAttribute('aA', new THREE.BufferAttribute(gbA, 1))
+  const gelembung = new THREE.Points(gbGeo, simpan(new THREE.ShaderMaterial({
+    uniforms: { uPr: zarahPr }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float aSaiz; attribute float aA; uniform float uPr; varying float vA;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0); float d = max(-mv.z, 0.3);
+        vA = aA * exp(-0.0012 * d * d);
+        gl_PointSize = aSaiz * uPr * (260.0 / d);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `varying float vA;
+      void main() {
+        vec2 q = gl_PointCoord - 0.5; float r = length(q) * 2.0;
+        if (r > 1.0) discard;
+        float cincin = smoothstep(0.68, 0.9, r) * smoothstep(1.0, 0.9, r);
+        float kilau = smoothstep(0.2, 0.0, length(q - vec2(-0.16, -0.18)));
+        float a = (cincin * 0.85 + (1.0 - r) * 0.10 + kilau * 0.9) * vA;
+        gl_FragColor = vec4(vec3(0.70, 1.0, 1.0) * a, a);
+      }`,
+  })))
+  gelembung.frustumCulled = false
+  scene.add(gelembung)
+  let gbAda = false
+  function sembur(n, pusat, sebar, laju = 1) {
+    let k = 0
+    for (const b of gb) {
+      if (k >= n) break
+      if (b.hidup) continue
+      k++
+      b.hidup = true; b.umur = -Math.random() * 0.5 * sebar.lambat
+      b.x = pusat.x + (Math.random() - 0.5) * sebar.x; b.y = pusat.y + (Math.random() - 0.5) * sebar.y; b.z = pusat.z + (Math.random() - 0.5) * sebar.z
+      b.s = 0.5 + Math.pow(Math.random(), 2.5) * 3.2; b.vy = (0.8 + Math.random() * 0.6 + b.s * 0.35) * laju
+      b.hayat = 3 + Math.random() * 2.5; b.f = Math.random() * 6.28
+    }
+    gbAda = true
+  }
+  function kemasGelembung(dt, t) {
+    if (!gbAda) return
+    let ada = false
+    for (let i = 0; i < GB; i++) {
+      const b = gb[i]
+      if (!b.hidup) { gbA[i] = 0; continue }
+      ada = true
+      b.umur += dt
+      if (b.umur < 0) { gbA[i] = 0; continue }
+      b.y += b.vy * dt; b.x += Math.sin(t * 5 + b.f) * 0.25 * dt * b.s
+      const f = b.umur / b.hayat
+      if (f >= 1 || b.y > 14) { b.hidup = false; gbA[i] = 0; continue }
+      gbPos[i * 3] = b.x; gbPos[i * 3 + 1] = b.y; gbPos[i * 3 + 2] = b.z
+      gbSaiz[i] = b.s * (1 + Math.sin(t * 9 + b.f) * 0.06)
+      gbA[i] = Math.min(1, b.umur * 4) * (1 - Math.pow(f, 3))
+    }
+    gbGeo.attributes.position.needsUpdate = gbGeo.attributes.aSaiz.needsUpdate = gbGeo.attributes.aA.needsUpdate = true
+    gbAda = ada
+  }
+  const gbTitik = new THREE.Vector3()
+  // Terjun: tirai gelembung di hadapan kamera, naik melepasi kamera yang menyelam.
+  const semburTerjun = () => sembur(telefon ? 55 : 130, gbTitik.set(0, -2, 2), { x: telefon ? 9 : 15, y: 14, z: 6, lambat: 1.4 }, 1.4)
+  // Pilih tahun: gelembung dari titik skrin (ndc) yang ditekan.
+  function semburDi(nx, ny) {
+    pancar.setFromCamera(new THREE.Vector2(nx, ny), camera)
+    pancar.ray.at(6, gbTitik)
+    sembur(telefon ? 36 : 55, gbTitik, { x: 0.9, y: 0.6, z: 0.9, lambat: 0.3 }, 1.2)
+  }
+
   // ---------- Penyu hijau (Chelonia mydas) ----------
   // Model dibina sendiri dalam kod (tiada fail model luar): tempurung bersisik
   // ikut corak penyu hijau, perut kuning pucat, kepala bersisik, sirip dayung
@@ -436,6 +509,7 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
         kayuhPenyu(p, t, l.f, l.kayuh)
       }
       // Kilat peralihan (naik ke permukaan / terjun) + kecerahan ikut aras.
+      kemasGelembung(dt, t)
       malap += (malapSasar - malap) * (1 - Math.exp(-dt * 2.5))
       if (kilatAnim) {
         const f = Math.min(1, (t - kilatAnim.mula) / kilatAnim.tempoh)
@@ -493,11 +567,13 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     if (n !== urutan) return
     adegan = 'laut'
     const a = ARAS[aras] || ARAS.islands
+    if (aras === 'years') semburTerjun()
     camera.position.set(a[0][0], 12.5, a[0][2] + 2); pandang.set(a[1][0], 6, a[1][2]) // mula dekat permukaan, terjun ke bawah
     sasarPos.set(...a[0]); sasarPandang.set(...a[1])
     await kilatKe(0, 0.9)
   }
   function setAras(aras) {
+    const lama = arasKini
     arasKini = aras
     malapSasar = MALAP[aras] ?? 1
     const n = ++urutan
@@ -508,6 +584,7 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     }
     if (adegan === 'peta') { keluarPeta(n, aras); return }
     if (kilat > 0 || kilatAnim) kilatKe(0, 0.6)
+    if (aras === 'years' && lama === 'islands') semburTerjun()
     const a = ARAS[aras] || ARAS.islands
     sasarPos.set(...a[0]); sasarPandang.set(...a[1])
   }
@@ -527,5 +604,7 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     peta?.henti()
     renderer.dispose()
   }
-  return { setAras, henti, sediakanPeta, pilihPulau, projek, get petaAktif() { return adegan === 'peta' }, get petaSedia() { return !!peta }, get aktif() { return !berhenti }, get resolusi() { return renderer.getPixelRatio() } }
+  // Gelembung pada titik skrin (piksel) - dipanggil bila tahun dipilih.
+  const gelembungDi = (x, y) => { if (adegan !== 'laut' || berhenti) return; const r = canvas.getBoundingClientRect(); semburDi((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1) }
+  return { setAras, henti, sediakanPeta, pilihPulau, projek, gelembungDi, get petaAktif() { return adegan === 'peta' }, get petaSedia() { return !!peta }, get aktif() { return !berhenti }, get resolusi() { return renderer.getPixelRatio() } }
 }
