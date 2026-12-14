@@ -64,7 +64,8 @@ const SHADER_F = `
     // laut: riak cahaya halus yang bergerak
     vec2 p = vW.xz * 2.2;
     float riak = sin(p.x * 1.7 + uMasa * 1.1) * sin(p.y * 2.1 - uMasa * 0.8) + sin((p.x + p.y) * 1.2 + uMasa * 0.6) * 0.5;
-    c *= 1.0 + laut * riak * 0.035;
+    float dekat = 1.0 - smoothstep(4.0, 14.0, length(cameraPosition - vW));
+    c *= 1.0 + laut * riak * 0.03 * dekat;
     // jerebu jauh
     float d = length(cameraPosition - vW);
     c = mix(c, uKabus, clamp(1.0 - exp(-d * 0.0065), 0.0, 0.95));
@@ -120,7 +121,9 @@ export async function binaPeta(THREE, renderer, { telefon = false, buatPenyu, ka
   const stM = bentuk(TAMPAL.st, st, [160, 160], bahan(tekstur(imST), true)); stM.position.y = 0.002
   // Laut di luar kawasan peta
   const luar = new THREE.Mesh(simpan(new THREE.PlaneGeometry(900, 900)), bahan(null, false, true))
-  luar.rotation.x = -Math.PI / 2; luar.position.y = -0.02
+  luar.rotation.x = -Math.PI / 2; luar.position.y = -0.05
+  // Dilukis dahulu tanpa menulis kedalaman: tidak 'bergaduh' dengan laut peta di jarak jauh (elak berkelip).
+  luar.material.depthWrite = false; luar.renderOrder = -1
   scene.add(luar)
 
   // Kedudukan pulau di dunia (puncak) untuk zum & penanda.
@@ -192,6 +195,9 @@ export async function binaPeta(THREE, renderer, { telefon = false, buatPenyu, ka
     camera.position.copy(kam.pos)
     if (!gerak && !ikutPenyu) camera.position.x += Math.sin(idle * 0.12) * 0.25 + ndc.x * 0.5
     camera.lookAt(kam.sasar.x + ndc.x * 0.3, kam.sasar.y + ndc.y * 0.2, kam.sasar.z)
+    // Satah hampir ikut ketinggian kamera: ketepatan kedalaman lebih baik (elak berkelip).
+    const hampir = Math.min(2, Math.max(0.05, camera.position.y * 0.02))
+    if (Math.abs(hampir - camera.near) > 0.005) { camera.near = hampir; camera.updateProjectionMatrix() }
   }
   function ubahSaiz(w, h) { camera.aspect = w / h; camera.fov = w / h < 0.8 ? 55 : 42; camera.updateProjectionMatrix() }
 
