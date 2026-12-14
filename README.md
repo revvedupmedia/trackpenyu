@@ -67,7 +67,10 @@ dan **PSB**.
   di bawah batu karang, makan rumpai laut, naik bernafas, stesen pembersihan
   ikan, anak penyu ke laut lepas (`penyu/babak3d.js`); dan peta 3D tiga pulau dari
   data satelit sebenar (`penyu/peta3d.js`, `assets/peta/`). Selepas pulau
-  dipilih, babak pantai senja (`penyu/pantai3d.js`): pilih tahun sambil penyu
+  dipilih, babak pantai (`penyu/pantai3d.js`) mengikut pulau: Talang-Talang
+  Besar waktu malam (bulan, ombak bercahaya, lampu tapak penetasan),
+  Talang-Talang Kecil senja (banyak batu besar), Satang Besar subuh (Gunung
+  Santubong di kaki langit). Pilih tahun sambil penyu
   merangkak meninggalkan jejak dan bertelur; laporan menunjukkan lubang sarang
   berisi telur, telur menetas dalam sangkar net tapak penetasan, dan anak penyu
   ke laut. Pokok kelapa, batu & semak ialah model CC0 (`assets/pantai/SUMBER.md`);

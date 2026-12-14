@@ -4574,6 +4574,7 @@ async function openPresentation(opts = {}) {
     bg.classList.add('on')
   }
   function crumb() {
+    laut?.pulau?.(S.island)
     laut?.setAras(S.level, S.level === 'report' ? S.sec : null)
     // pzum dibuang selepas skrin lama pudar: jika tidak, menu pulau muncul semula sekejap semasa terjun.
     if (S.level !== 'islands') { $('#presPins').innerHTML = ''; setTimeout(() => { if (S.level !== 'islands') root.classList.remove('pzum') }, 1200) }

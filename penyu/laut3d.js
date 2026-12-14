@@ -57,7 +57,7 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   const simpan = (x) => { buang.push(x); return x }
   const masa = { value: 0 }
   let peta = null, petaJanji = null, adegan = 'laut', arasKini = 'intro', urutan = 0 // peta 3D pulau (lihat bawah)
-  let pantai = null, pantaiJanji = null, seksyenKini = 0 // babak pantai: pilih tahun & laporan (pantai3d.js)
+  let pantai = null, pantaiJanji = null, seksyenKini = 0, pulauKini = null // babak pantai: pilih tahun & laporan (pantai3d.js)
 
   // ---------- Latar: kecerunan dari permukaan (cerah) ke dasar (gelap) ----------
   scene.add(new THREE.Mesh(simpan(new THREE.SphereGeometry(150, 24, 16)), simpan(new THREE.ShaderMaterial({
@@ -675,16 +675,18 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     await kilatKe(0, 0.9)
   }
   // Ke pantai (dari peta: kilat semasa zum ke pulau; dari laut: naik ke permukaan dahulu).
+  // Kilat putih, atau gelap bagi pulau yang babaknya waktu malam (seperti senja jatuh).
   async function masukPantai(n, aras) {
-    if (adegan === 'laut') { sasarPos.set(0, 13.6, 4); sasarPandang.set(0, 17, -8); await kilatKe(1, 0.85) }
-    else await kilatKe(1, 0.55)
+    const k = pantai.kilatUntuk(pulauKini)
+    if (adegan === 'laut') { sasarPos.set(0, 13.6, 4); sasarPandang.set(0, 17, -8); await kilatKe(k, 0.85) }
+    else await kilatKe(k, 0.6)
     if (n !== urutan) return
     adegan = 'pantai'
-    pantai.masuk(aras, seksyenKini)
-    await kilatKe(0, 1.0)
+    pantai.masuk(aras, seksyenKini, pulauKini)
+    await kilatKe(0, 1.1)
   }
   async function pantaiKePeta(n) {
-    await kilatKe(1, 0.55)
+    await kilatKe(pantai.kilatUntuk(pulauKini), 0.55)
     if (n !== urutan) return
     adegan = 'peta'
     const siap = peta.masuk()
@@ -719,13 +721,13 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
       return
     }
     if ((aras === 'years' || aras === 'report') && pantai && !rumusan) {
-      if (adegan === 'pantai') { if (kilat > 0 || kilatAnim) kilatKe(0, 0.6); pantai.aras(aras); return }
+      if (adegan === 'pantai') { if (kilat !== 0 || kilatAnim) kilatKe(0, 0.6); pantai.aras(aras); return }
       masukPantai(n, aras)
       return
     }
     if (adegan === 'pantai') { pantaiKeLaut(n, kunci); return }
     if (adegan === 'peta') { keluarPeta(n, kunci); return }
-    if (kilat > 0 || kilatAnim) kilatKe(0, 0.6)
+    if (kilat !== 0 || kilatAnim) kilatKe(0, 0.6)
     if (aras === 'years' && lama === 'islands') semburTerjun()
     const a = ARAS[kunci] || ARAS.islands
     sasarPos.set(...a[0]); sasarPandang.set(...a[1])
@@ -758,7 +760,9 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   }
   // Babak dimainkan sebelum data slaid: latar terang sepenuhnya; selepas itu kembali malap (kad mudah dibaca).
   const terang = (on) => { malapSasar = on ? 1 : (MALAP[arasKini] ?? 1) }
+  // Pulau dipilih (kod PTB/PTK/PSB/ALL): babak pantai ikut rupa & waktu pulau itu.
+  const pulau = (kod) => { pulauKini = kod || null }
   // Gelembung pada titik skrin (piksel) - dipanggil bila tahun dipilih.
   const gelembungDi = (x, y) => { if (adegan !== 'laut' || berhenti) return; const r = canvas.getBoundingClientRect(); semburDi((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1) }
-  return { setAras, seksyen, terang, henti, sediakanPeta, pilihPulau, projek, gelembungDi, get petaAktif() { return adegan === 'peta' }, get petaSedia() { return !!peta }, get pantaiSedia() { return !!pantai }, get adegan() { return adegan }, get aktif() { return !berhenti }, get resolusi() { return renderer.getPixelRatio() } }
+  return { setAras, seksyen, terang, pulau, henti, sediakanPeta, pilihPulau, projek, gelembungDi, get petaAktif() { return adegan === 'peta' }, get petaSedia() { return !!peta }, get pantaiSedia() { return !!pantai }, get adegan() { return adegan }, get aktif() { return !berhenti }, get resolusi() { return renderer.getPixelRatio() } }
 }
