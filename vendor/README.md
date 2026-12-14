@@ -20,11 +20,16 @@ guna font sistem; app tetap berfungsi).
 | `pptxgenjs-3.12.0/` | 3.12.0 | Penyu (export PowerPoint) | npm `pptxgenjs` → `dist/pptxgen.bundle.js` | MIT |
 | `pdfjs-4.10.38/` | 4.10.38 | Minyak (baca resit Setel) | npm `pdfjs-dist` → `legacy/build/` | Apache-2.0 |
 | `tailwind-3.4.19/` | 3.4.19 | Penyu (`penyu/tailwind.css`) | npm `tailwindcss` (CLI) | MIT |
+| `gsap-3.15.1/` | 3.15.1 | Animasi (belum dipasang pada halaman) | npm `gsap` → `dist/gsap.min.js`, `Flip.min.js`, `SplitText.min.js`, `DrawSVGPlugin.min.js` | Standard "No Charge" GSAP License (lihat `LICENSE.md` dalam folder) |
 
 SheetJS 0.18.5 (versi npm terakhir) ada kelemahan keselamatan
 CVE-2023-30533 dan CVE-2024-22363; 0.20.3 dari cdn.sheetjs.com membaikinya.
 Sebelum ditukar, 0.20.3 diuji membaca ketiga-tiga template Excel dengan hasil
 sama persis seperti 0.18.5.
+
+GSAP 3.15.1 disemak pada 14 Dis 2026: `npm audit` tiada kelemahan diketahui.
+Lesennya percuma (termasuk komersial) tetapi bukan sumber terbuka seperti MIT;
+terma boleh diubah oleh Webflow. Semak semula `LICENSE.md` sebelum naik taraf.
 
 ## Kemas kini library
 
