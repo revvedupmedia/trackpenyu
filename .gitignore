@@ -6,3 +6,6 @@ Backup_PortalLPP_*
 backup-*.json
 pulih.sql
 .claude/skills/design-dna/scripts/node_modules/
+# Skill animate: hasil kerja video tidak di-commit
+pieces/
+references/
