@@ -4212,6 +4212,15 @@ function injectPresStyles() {
   .pres-stage { position:absolute; inset:64px 0 54px 0; z-index:2; }
   /* Peringkat 4: morph antara bahagian laporan. Kad lama "bertukar bentuk" menjadi kad baharu. */
   .pres-hantu-lapis { position:absolute; inset:0; z-index:2; pointer-events:none; overflow:hidden; }
+  /* Babak 3D dimainkan dahulu (4 s) sebelum data slaid: penunjuk kecil, klik = terus ke data */
+  .pres-tahan { position:absolute; left:50%; bottom:64px; transform:translate(-50%, 12px); z-index:6; opacity:0; pointer-events:none;
+    display:flex; align-items:center; gap:10px; padding:8px 14px; border-radius:999px; border:1px solid rgba(255,255,255,.18);
+    background:rgba(6,24,32,.45); backdrop-filter:blur(6px); color:#F1F5F4; font-size:.8rem; cursor:pointer; transition:opacity .35s, transform .35s; }
+  .pres-tahan.on { opacity:1; transform:translate(-50%, 0); pointer-events:auto; }
+  .pres-tahan .bar { width:90px; height:4px; border-radius:4px; background:rgba(255,255,255,.18); overflow:hidden; }
+  .pres-tahan .bar i { display:block; height:100%; width:0; background:#6EE7B7; }
+  .pres-tahan.on .bar i { animation: tahanBar var(--t, 4s) linear forwards; }
+  @keyframes tahanBar { to { width:100%; } }
   .pres-hantu { position:absolute; margin:0; padding:0; box-sizing:border-box; }
   .pres-screen.leave.morf { animation: morfKeluar .28s ease both; }
   @keyframes morfKeluar { to { opacity:0 } }
@@ -4378,6 +4387,7 @@ async function openPresentation(opts = {}) {
       <button class="pres-btn" id="pClose" title="Keluar (Esc di skrin utama)">✕</button>
     </div>
     <div class="pres-hantu-lapis" id="presHantu"></div>
+    <button class="pres-tahan" id="presTahan" title="Terus ke data (→)"><span class="bar"><i></i></span><span>Data seterusnya…</span></button>
     <div class="pres-stage" id="presStage"></div>
     <div class="pres-pins" id="presPins"></div>
     <button class="pres-nav" id="pPrev" style="left:16px; display:none">‹</button>
@@ -4464,10 +4474,36 @@ async function openPresentation(opts = {}) {
 
   // ---------- Peralihan skrin: pudar silang ringkas (lancar di atas latar 3D) ----------
   let showTok = 0
+  // Slaid laporan dengan babak pantai 3D: babak dimainkan 4 s dahulu (latar terang, tanpa kad),
+  // kemudian data dipaparkan. → / klik penunjuk semasa menunggu = terus ke data.
+  const TAHAN_MS = 4000
+  let tahan = null
+  const perluTahan = () => MODE === 'hidup' && S.level === 'report' && !!laut?.aktif && !!laut?.pantaiSedia
+  function lepasTahan() {
+    if (!tahan) return false
+    const t = tahan; tahan = null
+    clearTimeout(t.timer); $('#presTahan').classList.remove('on')
+    laut?.terang?.(false)
+    if (t.tok === showTok) t.papar()
+    return true
+  }
   function show(html, after) {
     const stage = $('#presStage')
     S.live = []
+    if (tahan) { clearTimeout(tahan.timer); tahan = null; $('#presTahan').classList.remove('on') }
     const tok = ++showTok
+    if (perluTahan()) {
+      const old = stage.querySelector('.pres-screen:not(.leave)')
+      if (old) { old._charts = S.charts; S.charts = []; old.classList.add('leave'); if (dir < 0) old.classList.add('back'); setTimeout(() => killScreen(old), 520) }
+      laut.terang?.(true)
+      const ind = $('#presTahan'); ind.classList.remove('on'); void ind.offsetWidth; ind.style.setProperty('--t', TAHAN_MS / 1000 + 's'); ind.classList.add('on')
+      tahan = { tok, timer: setTimeout(lepasTahan, TAHAN_MS), papar: () => paparSkrin(html, after, tok) }
+      return
+    }
+    paparSkrin(html, after, tok)
+  }
+  function paparSkrin(html, after, tok) {
+    const stage = $('#presStage')
     const old = stage.querySelector('.pres-screen:not(.leave)')
     const scr = document.createElement('div')
     scr.className = 'pres-screen'
@@ -5228,6 +5264,7 @@ async function openPresentation(opts = {}) {
     else close()
   }
   const next = () => {
+    if (lepasTahan()) return // babak sedang dimainkan: terus ke data slaid ini
     if (S.level === 'intro') { if (!data) return; dir = 1; hasPrelude ? renderPrelude() : renderIslands() }
     else if (S.level === 'prelude') { if (!data) return; dir = 1; renderIslands() }
     else if (S.level === 'report') { if (S.sec === PRES_SECTIONS.length - 1) { if (hasClosing) { dir = 1; renderClosing() } } else goSec(S.sec + 1) }
@@ -5238,6 +5275,7 @@ async function openPresentation(opts = {}) {
   }
   function close() {
     cancelAnimationFrame(raf)
+    if (tahan) { clearTimeout(tahan.timer); tahan = null }
     laut3dTok++; laut?.henti(); laut = null
     destroyPresCharts()
     root.querySelectorAll('.pres-screen').forEach(killScreen)
@@ -5270,6 +5308,7 @@ async function openPresentation(opts = {}) {
   $('#pIsl').onclick = () => { dir = -1; renderIslands() }
   $('#pYear').onclick = () => { dir = -1; renderYears() }
   $('#pNext').onclick = next
+  $('#presTahan').onclick = lepasTahan
   $('#pPrev').onclick = prev
   // Telefon/tablet: tukar slaid dengan butang ‹ › sahaja (bukan swipe), supaya
   // menatal atau menyentuh graf tidak tertukar slaid.

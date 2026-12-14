@@ -380,7 +380,7 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
   }
   const telur = longgok.map(() => { const m = new THREE.Mesh(geoTelur, matTelur); m.scale.setScalar(RT); m.visible = false; scene.add(m); return m })
   let telurMula = null, telurTunda = null // masa mula bertelur (bila kamera tiba di sarang)
-  const SELANG_TELUR = 0.32
+  const SELANG_TELUR = 0.11 // cepat: babak hanya 4 s sebelum data
   function kemasIbu(t) {
     // sirip belakang bergilir (menggali / menutup), sirip depan rehat
     const [kd, kr, bd, br] = ibu.userData.sirip
@@ -481,9 +481,9 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
     const atas = new THREE.Mesh(geoSeparuhAtas, matTelur), bawah = new THREE.Mesh(geoSeparuhBawah, matTelur)
     atas.scale.setScalar(RT); bawah.scale.setScalar(RT); scene.add(atas, bawah)
     const anak = buatPenyu(); anak.scale.setScalar(SKA); scene.add(anak)
-    tetas.push({ o, atas, bawah, anak, fasa: i * 1.9, arah: rawak() * 6.28, pos: o.clone(), baru: true })
+    tetas.push({ o, atas, bawah, anak, fasa: i * 1.45, arah: rawak() * 6.28, pos: o.clone(), baru: true })
   }
-  const KITAR_TETAS = 11
+  const KITAR_TETAS = 8
   function kemasTetas(t, dt) {
     for (const e of tetas) {
       const k = ((t + e.fasa) % KITAR_TETAS)
@@ -559,7 +559,7 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
   function ke(nama, i) {
     const [a, b] = pose(nama, i); sasarPos.copy(a); sasarPandang.copy(b)
     // tiba di sarang dari pemandangan lain: telur mula jatuh satu demi satu (masa dikira pada bingkai seterusnya)
-    if (nama === 'sarang' && arasKini !== 'sarang') telurTunda = 1.2
+    if (nama === 'sarang') telurTunda = arasKini === 'sarang' ? 0.5 : 1.3 // setiap slaid sarang: telur jatuh semula
     if (nama === 'tahun') { telurMula = null; telurTunda = null }
     arasKini = nama
   }

@@ -193,6 +193,7 @@ test('Mod Pembentangan: morph antara bahagian laporan, semua kad muncul tanpa ra
   test.setTimeout(90000)
   await boot(page, adminSession())
   await page.route('**/assets/peta/**', (r) => r.abort()) // kad pulau biasa: terus ke laporan; laut 3D tetap hidup
+  await page.route('**/assets/pantai/**', (r) => r.abort()) // tanpa babak pantai: morph kad (bukan babak 4 s)
   await page.addInitScript(() => { sessionStorage.setItem('penyu-island', 'PTB'); window.__laut3dPaksa = true })
   await page.goto('penyu/#dashboard')
   await page.click('#presModeBtn')
@@ -243,5 +244,38 @@ test('Mod Pembentangan: jika babak pantai 3D gagal dimuat, pilih tahun & laporan
   await chip.evaluate((e) => e.click())
   await expect(page.locator('#presCrumb')).toContainText('Ringkasan', { timeout: 10000 })
   await expect(page.locator('.pres.p3d')).toHaveCount(1) // latar 3D (laut) masih hidup
+  expect(page.errors).toEqual([])
+})
+
+test('Mod Pembentangan: babak pantai dimainkan 4 saat sebelum data setiap slaid; → terus ke data', async ({ page }) => {
+  test.setTimeout(90000)
+  await boot(page, adminSession())
+  await page.route('**/assets/peta/**', (r) => r.abort()) // kad pulau biasa: lebih pantas; pantai tetap dimuat
+  await page.addInitScript(() => { sessionStorage.setItem('penyu-island', 'PTB'); window.__laut3dPaksa = true })
+  await page.goto('penyu/#dashboard')
+  await page.click('#presModeBtn')
+  await expect(page.locator('.pres.p3d')).toHaveCount(1, { timeout: 15000 })
+  await page.click('#introGo')
+  const aktif = (sel) => page.locator('.pres-screen:not(.leave) ' + sel)
+  await expect(aktif('.pres-isl[data-c="PTB"]')).toBeVisible({ timeout: 15000 })
+  await page.waitForTimeout(3000) // babak pantai siap dimuat
+  await aktif('.pres-isl[data-c="PTB"]').click({ force: true })
+  const chip = aktif('.pres-ychip').first()
+  await expect(chip).toBeVisible({ timeout: 20000 })
+  await expect.poll(() => chip.evaluate((e) => typeof e.onclick === 'function'), { timeout: 10000 }).toBe(true)
+  await chip.evaluate((e) => e.click())
+  // Slaid 1: babak dahulu (tiada kad), kemudian data muncul sendiri
+  await expect(page.locator('#presCrumb')).toContainText('Ringkasan', { timeout: 10000 })
+  await expect(page.locator('#presTahan')).toHaveClass(/on/, { timeout: 5000 })
+  await expect(aktif('.pres-card')).toHaveCount(0)
+  await expect(aktif('.pres-card').first()).toBeVisible({ timeout: 8000 })
+  await expect(page.locator('#presTahan')).not.toHaveClass(/on/)
+  // Slaid 2: → semasa babak = terus ke data slaid itu (tidak melangkau slaid)
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('#presCrumb')).toContainText('Perjalanan 12 Bulan')
+  await expect(page.locator('#presTahan')).toHaveClass(/on/)
+  await page.keyboard.press('ArrowRight')
+  await expect(aktif('.pres-card').first()).toBeVisible({ timeout: 3000 })
+  await expect(page.locator('#presCrumb')).toContainText('Perjalanan 12 Bulan')
   expect(page.errors).toEqual([])
 })
