@@ -247,7 +247,7 @@ test('Mod Pembentangan: jika babak pantai 3D gagal dimuat, pilih tahun & laporan
   expect(page.errors).toEqual([])
 })
 
-test('Mod Pembentangan: babak pantai dimainkan 4 saat sebelum data setiap slaid; → terus ke data', async ({ page }) => {
+test('Mod Pembentangan: babak 3D 4 saat sebelum data (kecuali slaid graf/senarai); → terus ke data', async ({ page }) => {
   test.setTimeout(90000)
   await boot(page, adminSession())
   await page.route('**/assets/peta/**', (r) => r.abort()) // kad pulau biasa: lebih pantas; pantai tetap dimuat
@@ -270,12 +270,32 @@ test('Mod Pembentangan: babak pantai dimainkan 4 saat sebelum data setiap slaid;
   await expect(aktif('.pres-card')).toHaveCount(0)
   await expect(aktif('.pres-card').first()).toBeVisible({ timeout: 8000 })
   await expect(page.locator('#presTahan')).not.toHaveClass(/on/)
-  // Slaid 2: → semasa babak = terus ke data slaid itu (tidak melangkau slaid)
+  // Slaid 2 & 3 (graf/senarai): data terus, tanpa babak
+  for (const nama of ['Perjalanan 12 Bulan', 'Bulan Terbaik & Terendah']) {
+    await page.keyboard.press('ArrowRight')
+    await expect(page.locator('#presCrumb')).toContainText(nama)
+    await expect(aktif('.pres-card').first()).toBeVisible({ timeout: 3000 })
+    await expect(page.locator('#presTahan')).not.toHaveClass(/on/)
+  }
+  // Slaid 4 (Penetasan): babak dahulu; → semasa babak = terus ke data slaid itu (tidak melangkau slaid)
   await page.keyboard.press('ArrowRight')
-  await expect(page.locator('#presCrumb')).toContainText('Perjalanan 12 Bulan')
+  await expect(page.locator('#presCrumb')).toContainText('Penetasan')
   await expect(page.locator('#presTahan')).toHaveClass(/on/)
   await page.keyboard.press('ArrowRight')
   await expect(aktif('.pres-card').first()).toBeVisible({ timeout: 3000 })
-  await expect(page.locator('#presCrumb')).toContainText('Perjalanan 12 Bulan')
+  await expect(page.locator('#presCrumb')).toContainText('Penetasan')
+  // Rumusan: babak anak penyu dalam laut, kemudian data
+  await page.keyboard.press('ArrowRight') // Perbandingan: babak...
+  await expect(page.locator('#presCrumb')).toContainText('Perbandingan')
+  await page.keyboard.press('ArrowRight') // ...langkau terus ke data
+  await page.keyboard.press('ArrowRight') // Dalam Sejarah: data terus
+  await expect(page.locator('#presCrumb')).toContainText('Dalam Sejarah')
+  await expect(page.locator('#presTahan')).not.toHaveClass(/on/)
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('#presCrumb')).toContainText('Rumusan')
+  await expect(page.locator('#presTahan')).toHaveClass(/on/)
+  await expect(page.locator('.pres-screen:not(.leave)')).toHaveCount(0)
+  await expect(page.locator('.pres-screen:not(.leave)')).toHaveCount(1, { timeout: 8000 }) // data Rumusan muncul sendiri
+  await expect(page.locator('#presTahan')).not.toHaveClass(/on/)
   expect(page.errors).toEqual([])
 })

@@ -291,5 +291,32 @@ export function binaBabak(THREE, scene, { telefon, simpan, buatPenyu, kayuhPenyu
     })
   }
 
-  return { kemas(t, dt) { for (const f of kemaskini) f(t, dt) } }
+  // ===== 6. Rumusan: kawanan anak penyu berenang dekat permukaan, menuju laut lepas =====
+  // Hanya kelihatan pada slaid Rumusan (laut3d.js memanggil kawanan(true)).
+  let kawananOn = false
+  {
+    const n = telefon ? 12 : 18, PANJANG = 26
+    const kawanan = []
+    for (let i = 0; i < n; i++) {
+      const p = buatPenyu(); p.scale.setScalar(0.3); p.visible = false; scene.add(p)
+      const sisi = i % 2 ? 1 : -1
+      kawanan.push({ p, x0: sisi * (0.5 + rawak() * (telefon ? 1.3 : 3.2)), y0: 12 + rawak() * 2.2, laju: 1.7 + rawak() * 0.8, fasa: i / n + rawak() * 0.03, f: rawak() * 6 })
+    }
+    let nampak = false
+    kemaskini.push((t) => {
+      if (!kawananOn) { if (nampak) { for (const a of kawanan) a.p.visible = false; nampak = false } return }
+      nampak = true
+      for (const a of kawanan) {
+        const u = (t * a.laju / PANJANG + a.fasa) % 1
+        const z = 4.5 - u * PANJANG, x = a.x0 * (1 + u * 0.6) + Math.sin(u * 7 + a.f) * 0.5, y = a.y0 + Math.sin(t * 1.3 + a.f) * 0.15
+        a.p.position.set(x, y, z)
+        a.p.lookAt(tmp.set(x + Math.cos(u * 7 + a.f) * 0.12 + a.x0 * 0.02, y + Math.cos(t * 1.3 + a.f) * 0.05, z - 1))
+        kayuhPenyu(a.p, t, a.f, 7)
+        a.p.scale.setScalar(0.3 * Math.min(1, u * 16)) // muncul perlahan (tidak tiba-tiba)
+        a.p.visible = true
+      }
+    })
+  }
+
+  return { kemas(t, dt) { for (const f of kemaskini) f(t, dt) }, kawanan(on) { kawananOn = !!on } }
 }

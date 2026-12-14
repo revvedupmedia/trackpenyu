@@ -4478,7 +4478,9 @@ async function openPresentation(opts = {}) {
   // kemudian data dipaparkan. → / klik penunjuk semasa menunggu = terus ke data.
   const TAHAN_MS = 4000
   let tahan = null
-  const perluTahan = () => MODE === 'hidup' && S.level === 'report' && !!laut?.aktif && !!laut?.pantaiSedia
+  // Slaid graf/senarai (Perjalanan 12 Bulan, Bulan Terbaik & Terendah, Dalam Sejarah): data terus, tanpa tunggu.
+  const TANPA_TAHAN = [1, 2, 5]
+  const perluTahan = () => MODE === 'hidup' && S.level === 'report' && !TANPA_TAHAN.includes(S.sec) && !!laut?.aktif && !!laut?.pantaiSedia
   function lepasTahan() {
     if (!tahan) return false
     const t = tahan; tahan = null
@@ -4572,7 +4574,7 @@ async function openPresentation(opts = {}) {
     bg.classList.add('on')
   }
   function crumb() {
-    laut?.setAras(S.level)
+    laut?.setAras(S.level, S.level === 'report' ? S.sec : null)
     // pzum dibuang selepas skrin lama pudar: jika tidak, menu pulau muncul semula sekejap semasa terjun.
     if (S.level !== 'islands') { $('#presPins').innerHTML = ''; setTimeout(() => { if (S.level !== 'islands') root.classList.remove('pzum') }, 1200) }
     const parts = ['<b>Lembaga Pengurusan Penyu</b>']

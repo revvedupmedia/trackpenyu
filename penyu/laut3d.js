@@ -34,7 +34,9 @@ const ARAS = {
   years: [[0, -2.2, 9], [0, -3, -10]],
   report: [[1.5, -4, 8], [0, -5, -10]],
   closing: [[0, 3, 10], [0, 9, -10]],
+  rumusan: [[0.4, 10.2, 7], [0, 13.6, -6]], // dekat permukaan: anak penyu berenang ke laut lepas
 }
+const RUMUSAN = 6 // indeks slaid Rumusan dalam laporan
 const MALAP = { intro: 1, prelude: .9, islands: .95, years: .8, report: .55, closing: 1 }
 
 export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } = {}) {
@@ -618,16 +620,20 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     adegan = 'laut'
     const a = ARAS[aras] || ARAS.intro
     semburTerjun()
-    camera.position.set(a[0][0], 12.5, a[0][2] + 2); pandang.set(a[1][0], 6, a[1][2])
+    camera.position.set(a[0][0], Math.max(12.5, a[0][1] + 2), a[0][2] + 2); pandang.set(a[1][0], Math.min(6, a[1][1]), a[1][2])
     sasarPos.set(...a[0]); sasarPandang.set(...a[1])
     await kilatKe(0, 0.9)
   }
-  function setAras(aras) {
+  function setAras(aras, sek) {
+    if (sek != null) seksyenKini = sek
     const lama = arasKini
+    // Slaid Rumusan: kembali ke dalam laut (kawanan anak penyu), walaupun babak pantai ada.
+    const rumusan = aras === 'report' && seksyenKini === RUMUSAN, kunci = rumusan ? 'rumusan' : aras
     arasKini = aras
     malapSasar = MALAP[aras] ?? 1
+    babak.kawanan(rumusan)
     // Di pantai: aras sama dipanggil semula setiap bahagian laporan, jangan ganggu peralihan.
-    if (adegan === 'pantai' && (aras === 'years' || aras === 'report') && aras === lama) return
+    if (adegan === 'pantai' && (aras === 'years' || aras === 'report') && !rumusan && aras === lama) return
     const n = ++urutan
     if (aras === 'islands' && peta) {
       if (adegan === 'peta') { peta.keAtas(); return }
@@ -635,16 +641,16 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
       masukPeta(n)
       return
     }
-    if ((aras === 'years' || aras === 'report') && pantai) {
+    if ((aras === 'years' || aras === 'report') && pantai && !rumusan) {
       if (adegan === 'pantai') { if (kilat > 0 || kilatAnim) kilatKe(0, 0.6); pantai.aras(aras); return }
       masukPantai(n, aras)
       return
     }
-    if (adegan === 'pantai') { pantaiKeLaut(n, aras); return }
-    if (adegan === 'peta') { keluarPeta(n, aras); return }
+    if (adegan === 'pantai') { pantaiKeLaut(n, kunci); return }
+    if (adegan === 'peta') { keluarPeta(n, kunci); return }
     if (kilat > 0 || kilatAnim) kilatKe(0, 0.6)
     if (aras === 'years' && lama === 'islands') semburTerjun()
-    const a = ARAS[aras] || ARAS.islands
+    const a = ARAS[kunci] || ARAS.islands
     sasarPos.set(...a[0]); sasarPandang.set(...a[1])
   }
   // Zum ke pulau (atau penyu berenang ke tiga pulau). Selesai = boleh ke halaman tahun.
@@ -667,7 +673,7 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   // Bahagian laporan (Peringkat 4): kamera beralih sedikit ke tepi ikut bahagian, seperti bergerak dalam laut.
   function seksyen(i, n) {
     seksyenKini = i
-    if (arasKini !== 'report') return
+    if (arasKini !== 'report' || i === RUMUSAN) return // Rumusan: kedudukan kamera diurus oleh setAras
     if (pantai && (adegan === 'pantai' || kilatAnim)) { pantai.seksyen(i); return }
     if (adegan !== 'laut') return
     const a = ARAS.report, g = (i - (n - 1) / 2) * (telefon ? 0.9 : 1.6)
