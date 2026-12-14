@@ -250,7 +250,7 @@ function staffEditor(a, say) {
   const f = document.createElement('div')
   f.className = 'staff-edit'
   f.innerHTML = `
-    <div class="field" style="margin:0"><label>Nama penuh</label><input type="text" id="sfName" value="${esc(a.full_name || '')}" placeholder="cth Siti Huzaimah binti Razali" /></div>
+    <div class="field" style="margin:0"><label>Nama penuh</label><input type="text" id="sfName" value="${esc(a.full_name || '')}" placeholder="cth Nur Aisyah binti Ahmad" /></div>
     <div class="row2">
       <div class="field" style="margin:0"><label>Pulau</label><select id="sfIsland">${ISLANDS.map(([c, n]) => `<option value="${c}" ${(a.island || 'PTB') === c ? 'selected' : ''}>${c} · ${n}</option>`).join('')}</select></div>
       <div class="field" style="margin:0"><label>Peranan</label><select id="sfRole" ${isMe ? 'disabled' : ''}>${ROLES.map(([c, n]) => `<option value="${c}" ${(a.role || 'staff') === c ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
