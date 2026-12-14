@@ -2189,7 +2189,11 @@ async function screenDashboard() {
       <button id="pp_go" class="btn btn-primary w-full text-sm">Jana &amp; Muat Turun</button>
     </div>` : ''}
   `, 'mb-4'))
-  stats.querySelector('#presModeBtn').onclick = () => openPresentation()
+  const presBtn = stats.querySelector('#presModeBtn')
+  presBtn.onclick = () => openPresentation()
+  // Muat 3D awal bila tetikus/jari menghampiri butang: masa menunggu laut 3D lebih singkat.
+  const pramuat3d = () => { try { if (localStorage.getItem('pres-3d') === 'mati') return } catch {} import('./laut3d.js').catch(() => {}) }
+  for (const ev of ['pointerenter', 'focus', 'touchstart']) presBtn.addEventListener(ev, pramuat3d, { once: true, passive: true })
   if (canDownload) {
   stats.querySelector('#presentBtn').onclick = () => {
     const box = stats.querySelector('#presentPick')
@@ -4386,6 +4390,9 @@ async function openPresentation(opts = {}) {
   // pelayar ini). Jika 3D gagal atau peranti terlalu perlahan, latar 2D asal
   // kekal digunakan; pembentangan tidak terjejas.
   let laut = null, laut3dTok = 0
+  // Semasa 3D dimuat, latar 2D tidak dilukis (elak laut lama muncul kemudian bertukar mendadak).
+  // Jika 3D gagal / terlalu lama (10 s), latar 2D dipudarkan masuk.
+  let tunggu3d = false, tungguMula = 0
   const telefon3d = matchMedia('(pointer: coarse)').matches || innerWidth < 760
   const pesan3d = (t) => {
     const m = document.createElement('div'); m.className = 'pres-3dmsg'; m.textContent = t
@@ -4393,18 +4400,19 @@ async function openPresentation(opts = {}) {
   }
   function hidup3d() {
     const tok = ++laut3dTok
+    tunggu3d = true; tungguMula = performance.now()
     import('./laut3d.js')
       .then(m => m.mulaLaut3D(root.querySelector('#pres3d'), { telefon: telefon3d, gagal: (sebab) => { console.warn('Latar 3D dimatikan:', sebab); mati3d() } }))
       .then(ctrl => {
         if (tok !== laut3dTok || !root.isConnected) { ctrl.henti(); return }
-        laut = ctrl; laut.setAras(S.level); root.classList.add('p3d')
+        laut = ctrl; tunggu3d = false; laut.setAras(S.level); root.classList.add('p3d')
         // peta 3D pulau dimuat awal supaya sedia bila sampai ke halaman pilih pulau
         laut.sediakanPeta().then(ok => { if (ok && S.level === 'islands' && !$('#presPins').childElementCount && root.isConnected) renderIslands() })
       })
-      .catch(err => console.warn('Latar 3D tidak dapat dimulakan:', err?.message || err))
+      .catch(err => { if (tok === laut3dTok) tunggu3d = false; console.warn('Latar 3D tidak dapat dimulakan:', err?.message || err) })
   }
   function mati3d() {
-    laut3dTok++
+    laut3dTok++; tunggu3d = false
     root.classList.remove('p3d', 'pzum', 'pfoto')
     const adaPeta = !!root.querySelector('.pisl-peta')
     $('#presPins').innerHTML = ''
@@ -4523,6 +4531,7 @@ async function openPresentation(opts = {}) {
 
   // ---------- Animasi berterusan: laut, penyu, peralihan, penyu bar kemajuan ----------
   const ambC = $('#presAmb'), fxC = $('#presFx'), dotC = $('#presDotC')
+  let a2d = tunggu3d || laut ? 0 : 1, a2dT = 0
   const ocean = presOcean()
   if (MODE === 'mati') ambC.style.display = 'none'
   const hatchlings = Array.from({ length: 8 }, (_, i) => ({ x: (i + .5) / 8 + (Math.random() - .5) * .06, v: 26 + Math.random() * 22, ph: Math.random() * 1000, s: .26 + Math.random() * .12 }))
@@ -4542,20 +4551,28 @@ async function openPresentation(opts = {}) {
     const t = now / 1000
     const { ctx, w, h } = presFit(ambC, 1.25)
     ctx.clearRect(0, 0, w, h)
-    if (!laut) ocean(ctx, t, w, h) // latar 3D sudah ada laut sendiri
-    if (MODE !== 'hidup') return
+    // Kekuatan latar 2D (0..1): pudar keluar bila 3D aktif / sedang dimuat, pudar masuk bila tiada 3D.
+    if (tunggu3d && now - tungguMula > 10000) tunggu3d = false
+    const sasar2d = laut || tunggu3d ? 0 : 1
+    a2d += (sasar2d - a2d) * Math.min(1, (now - (a2dT || now)) / 1000 * 2.2); a2dT = now
+    if (Math.abs(sasar2d - a2d) < .005) a2d = sasar2d
+    const ada2d = a2d > .005
+    ctx.globalAlpha = a2d
+    if (ada2d) ocean(ctx, t, w, h) // latar 3D sudah ada laut sendiri
+    if (MODE !== 'hidup') { ctx.globalAlpha = 1; return }
     const intro = S.level === 'intro' || S.level === 'prelude'
-    if (!laut) for (const [sp, lane, ph, sc, al] of [[22, .8, 0, .9, .28], [15, .24, 500, .55, .2], [30, .52, 900, .72, .24], ...(intro ? [[18, .38, 1500, 1.1, .2]] : [])]) {
-      const p = presSwim(w, h, t, sp, lane, ph); presTurtle(ctx, p.x, p.y, p.ang, t + ph, sc, al)
+    if (ada2d) for (const [sp, lane, ph, sc, al] of [[22, .8, 0, .9, .28], [15, .24, 500, .55, .2], [30, .52, 900, .72, .24], ...(intro ? [[18, .38, 1500, 1.1, .2]] : [])]) {
+      const p = presSwim(w, h, t, sp, lane, ph); presTurtle(ctx, p.x, p.y, p.ang, t + ph, sc, al * a2d)
     }
-    if (!intro) return
+    if (!intro) { ctx.globalAlpha = 1; return }
     // anak penyu naik ke permukaan (garisan 2D; tidak sepadan dengan latar 3D)
-    if (!laut) for (const hl of hatchlings) {
+    if (ada2d) for (const hl of hatchlings) {
       const y = h + 40 - ((t * hl.v + hl.ph) % (h + 120))
       const x = hl.x * w + Math.sin(t * 1.4 + hl.ph) * 14
-      presTurtle(ctx, x, y, -Math.PI / 2 + Math.sin(t * 3 + hl.ph) * .18, t * 4 + hl.ph, hl.s, .45)
+      presTurtle(ctx, x, y, -Math.PI / 2 + Math.sin(t * 3 + hl.ph) * .18, t * 4 + hl.ph, hl.s, .45 * a2d)
     }
     // logo terbentuk daripada riak air
+    ctx.globalAlpha = 1
     const logo = S.level === 'intro' && root.querySelector('.pres-logo')
     if (logo && logo.isConnected) {
       const lr = logo.getBoundingClientRect(), rr = ambC.getBoundingClientRect()

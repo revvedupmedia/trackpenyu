@@ -165,9 +165,10 @@ test('Mod Pembentangan: peta 3D pulau sebenar, tekan pulau => zum => pilih tahun
   await expect(page.locator('.pres-ychip').first()).toBeVisible({ timeout: 30000 })
   // Pilih tahun: gelembung pecah, kemudian laporan tahun itu dibuka
   // (data ujian: kebanyakan tahun kosong, jadi klik dihantar terus ke gelembung pertama)
-  const tahun = await page.locator('.pres-ychip').first().getAttribute('data-y')
-  await page.locator(`.pres-ychip[data-y="${tahun}"]`).dispatchEvent('click')
-  await expect(page.locator('.pres-ychip.pecah')).toHaveCount(1)
+  const chip = page.locator('.pres-ychip').first()
+  const tahun = await chip.getAttribute('data-y')
+  await expect.poll(() => chip.evaluate((e) => typeof e.onclick === 'function'), { timeout: 10000 }).toBe(true) // pengendali klik sudah dipasang
+  expect(await chip.evaluate((e) => { e.click(); return e.classList.contains('pecah') })).toBe(true)
   await expect(page.locator('#presCrumb')).toContainText(tahun, { timeout: 10000 })
   expect(page.errors).toEqual([])
 })
