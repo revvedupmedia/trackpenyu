@@ -73,17 +73,41 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   }))))
 
   // ---------- Permukaan air dilihat dari bawah ----------
+  // Seperti di bawah air sebenar: "tingkap Snell" (bulatan terang di atas kepala,
+  // langit & matahari dibiaskan melalui riak) dan di luarnya pantulan dalaman
+  // penuh (permukaan menjadi cermin gelap air di bawahnya).
   const permukaan = new THREE.Mesh(simpan(new THREE.PlaneGeometry(260, 260, 1, 1)), simpan(new THREE.ShaderMaterial({
     uniforms: { uMasa: masa, ...uKabus() }, side: THREE.DoubleSide, transparent: true, depthWrite: false,
     vertexShader: `varying vec3 vW; varying float vD;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform float uMasa; varying vec3 vW; varying float vD; ${GLSL_KABUS}
+      // cerun riak (terbitan analitik gelombang sinus) -> normal permukaan
+      vec2 cerun(vec2 p, float t) {
+        float a = p.x * 1.3 + t * 0.9, b = p.y * 1.7 - t * 1.1, c = (p.x + p.y) * 0.9 + t * 0.6, d = (p.x - p.y) * 2.3 - t * 1.4;
+        float cd = cos(d) * 1.15;
+        return vec2(1.3 * cos(a) + 0.9 * cos(c) + cd, 1.7 * cos(b) + 0.9 * cos(c) - cd);
+      }
       void main() {
         vec2 p = vW.xz * 0.22;
         float n = sin(p.x * 1.3 + uMasa * 0.9) + sin(p.y * 1.7 - uMasa * 1.1) + sin((p.x + p.y) * 0.9 + uMasa * 0.6) + sin((p.x - p.y) * 2.3 - uMasa * 1.4) * 0.5;
         float b = pow(0.5 + 0.5 * n / 3.5, 5.0);
+        vec2 g = cerun(p, uMasa) * 0.05 + cerun(vW.xz * 0.9 + 3.0, uMasa * 1.6) * 0.018;
+        vec3 N = normalize(vec3(g.x, -1.0, g.y));              // menghadap ke bawah (ke arah kita)
+        vec3 I = normalize(vW - cameraPosition);
+        float kos = max(-dot(I, N), 0.0);
+        vec3 r = refract(I, N, 1.1);                           // air -> udara (dilebarkan sedikit supaya kelihatan dalam bingkai kamera)
+        float tingkap = smoothstep(0.40, 0.48, kos);
+        // Di dalam tingkap: langit cerah + matahari dibiaskan.
+        vec3 langit = mix(vec3(0.42, 0.80, 0.88), vec3(0.80, 1.0, 1.0), clamp(r.y, 0.0, 1.0));
+        langit += vec3(1.0, 0.97, 0.85) * pow(max(dot(normalize(r + vec3(0.0001)), normalize(vec3(-0.25, 0.9, -0.35))), 0.0), 40.0) * 0.9;
+        // Di luar tingkap: cermin air dalam (pantulan dalaman penuh) + kilau riak.
+        vec3 R = reflect(I, N);
+        vec3 cermin = mix(vec3(0.06, 0.24, 0.29), vec3(0.15, 0.45, 0.49), smoothstep(-0.9, 0.0, R.y)) + vec3(0.40, 0.75, 0.78) * b * 0.85;
         float matahari = exp(-dot(vW.xz - vec2(-6.0, -30.0), vW.xz - vec2(-6.0, -30.0)) * 0.0016);
-        vec3 c = mix(vec3(0.10, 0.42, 0.48), vec3(0.75, 1.0, 1.0), b * 0.8 + matahari * 0.7);
+        cermin += vec3(0.35, 0.55, 0.55) * matahari * 0.5;
+        // Tepi tingkap: cincin terang (ufuk dimampatkan), seperti dalam gambar bawah air sebenar.
+        float cincin = exp(-pow((kos - 0.44) * 22.0, 2.0)) * 0.4;
+        vec3 c = mix(cermin, langit, tingkap) + vec3(0.6, 0.95, 1.0) * cincin;
         gl_FragColor = vec4(mix(kabus(c, vD * 0.55), uKabusWarna, smoothstep(70.0, 125.0, length(vW.xz))), 1.0);
       }`,
   })))
@@ -93,7 +117,7 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
 
   // ---------- Dasar laut dengan corak cahaya (caustics) ----------
   const dasar = new THREE.Mesh(simpan(new THREE.PlaneGeometry(220, 220, 1, 1)), simpan(new THREE.ShaderMaterial({
-    uniforms: { uMasa: masa, ...uKabus() },
+    uniforms: { uMasa: masa, ...uKabus() }, defines: telefon ? {} : { PELANGI: '' },
     vertexShader: `varying vec3 vW; varying float vD;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform float uMasa; varying vec3 vW; varying float vD; ${GLSL_KABUS}
@@ -107,10 +131,17 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
         return c / 3.0;
       }
       void main() {
-        float k = pow(kaustik(vW.xz * 0.32), 3.0);
+        // Corak cahaya berpecah warna sedikit (merah/biru teranjak), seperti cahaya dibiaskan riak.
+        vec2 kp = vW.xz * 0.32;
+        float kg = kaustik(kp);
+        #ifdef PELANGI
+        vec3 k = pow(vec3(kaustik(kp + vec2(0.035, 0.02)), kg, kaustik(kp - vec2(0.035, 0.02))), vec3(3.0));
+        #else
+        vec3 k = vec3(pow(kg, 3.0));
+        #endif
         float riak = 0.5 + 0.5 * sin(vW.x * 0.35 + sin(vW.z * 0.2) * 2.0);
         vec3 pasir = mix(vec3(0.035, 0.11, 0.12), vec3(0.06, 0.16, 0.16), riak);
-        vec3 c = pasir + vec3(0.30, 0.70, 0.72) * k * 0.45;
+        vec3 c = pasir + vec3(0.34, 0.74, 0.76) * k * 0.5;
         gl_FragColor = vec4(mix(kabus(c, vD), uKabusWarna, smoothstep(60.0, 105.0, length(vW.xz))), 1.0);
       }`,
   })))
@@ -125,7 +156,9 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     fragmentShader: `uniform float uMasa; uniform float uFasa; varying vec2 vUv;
       void main() {
         float tepi = 1.0 - abs(vUv.x - 0.5) * 2.0;
-        float a = pow(vUv.y, 1.6) * tepi * tepi * (0.075 + 0.045 * sin(uMasa * 0.6 + uFasa));
+        // jalur halus yang berkelip & bergerak, seperti cahaya melalui riak yang berubah
+        float jalur = 0.55 + 0.45 * sin(vUv.x * 19.0 + uMasa * 0.9 + uFasa * 3.0) * sin(vUv.x * 7.0 - uMasa * 0.55 + uFasa);
+        float a = pow(vUv.y, 1.6) * tepi * tepi * (0.08 + 0.05 * sin(uMasa * 0.6 + uFasa)) * (0.55 + 0.75 * jalur);
         gl_FragColor = vec4(vec3(0.62, 0.96, 1.0) * a, a);
       }`,
   }))
@@ -459,6 +492,50 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   // Lima babak penyu (tidur, makan, bernafas, stesen pembersihan, anak penyu): babak3d.js
   const babak = binaBabak(THREE, scene, { telefon, simpan, buatPenyu, kayuhPenyu, sembur, GLSL_KABUS, uKabus, masa })
 
+  // ---------- Corak cahaya (caustics) pada penyu, batu & karang ----------
+  // Riak permukaan memfokus cahaya matahari: jaring cahaya bergerak jatuh pada
+  // bahagian atas setiap objek, lebih kuat dekat permukaan. Bahan penyu dikongsi
+  // dengan babak pantai & peta: uKaustik = 0 semasa melukis babak darat itu.
+  const kaustikKuat = { value: 1 }
+  const tambahKaustik = (mat) => {
+    mat.customProgramCacheKey = () => 'kaustik'
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uMasaK = masa; sh.uniforms.uKaustik = kaustikKuat
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vKW;')
+        .replace('#include <project_vertex>', `#include <project_vertex>
+          vec4 kw = vec4(transformed, 1.0);
+          #ifdef USE_INSTANCING
+          kw = instanceMatrix * kw;
+          #endif
+          vKW = (modelMatrix * kw).xyz;`)
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>
+          uniform float uMasaK; uniform float uKaustik; varying vec3 vKW;
+          float kaustikK(vec2 p) {
+            float c = 0.0; vec2 q = p;
+            for (int i = 0; i < 3; i++) {
+              float fi = float(i);
+              q += vec2(sin(q.y * 1.2 + uMasaK * 0.55 + fi), cos(q.x * 1.1 - uMasaK * 0.45 + fi * 1.7));
+              c += 1.0 / (1.0 + 8.0 * abs(sin(q.x) * sin(q.y)));
+            }
+            return c / 3.0;
+          }`)
+        .replace('#include <opaque_fragment>', `if (uKaustik > 0.0) {
+            vec3 nW = inverseTransformDirection(normal, viewMatrix);
+            float atas = clamp(nW.y * 0.75 + 0.25, 0.0, 1.0);
+            float k = pow(kaustikK((vKW.xz + vKW.y * 0.3) * 1.5), 3.0);
+            float cetek = 0.45 + 0.9 * smoothstep(-9.0, 15.0, vKW.y);
+            outgoingLight += (diffuseColor.rgb * vec3(3.0, 5.0, 5.0) + vec3(0.06, 0.16, 0.16)) * k * atas * cetek * uKaustik;
+          }
+          #include <opaque_fragment>`)
+    }
+  }
+  {
+    const dah = new Set()
+    scene.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial && !dah.has(m)) { dah.add(m); tambahKaustik(m) } })
+  }
+
   // ---------- Tetikus / jari ----------
   const ndc = new THREE.Vector2(0, 0), ndcSasar = new THREE.Vector2(0, 0)
   const pancar = new THREE.Raycaster(), satah = new THREE.Plane(new THREE.Vector3(0, 0, 1), 2)
@@ -529,9 +606,9 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
       }
       const tapis = `brightness(${(malap * (1 + kilat * 1.8)).toFixed(3)}) saturate(${(1 - kilat * 0.5).toFixed(3)})`
       if (tapis !== tapisLama) { canvas.style.filter = tapis; tapisLama = tapis }
-      if (adegan === 'peta' && peta) { peta.kemas(dt, t, ndc); renderer.render(peta.scene, peta.camera) }
-      else if (adegan === 'pantai' && pantai) { pantai.kemas(dt, t, ndc); renderer.render(pantai.scene, pantai.camera) }
-      else renderer.render(scene, camera)
+      if (adegan === 'peta' && peta) { kaustikKuat.value = 0; peta.kemas(dt, t, ndc); renderer.render(peta.scene, peta.camera) }
+      else if (adegan === 'pantai' && pantai) { kaustikKuat.value = 0; pantai.kemas(dt, t, ndc); renderer.render(pantai.scene, pantai.camera) }
+      else { kaustikKuat.value = 1; renderer.render(scene, camera) }
     } catch (err) { tamat(err?.message || 'ralat melukis'); return }
 
     // Prestasi: selepas 2 s, purata setiap ~2 s. Lambat (< ~24 fps) => resolusi
