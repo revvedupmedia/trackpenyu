@@ -94,3 +94,46 @@ test('Pilih pulau: kad bergambar, pulau semasa ditanda, jumlah telur dipaparkan'
   await expect(page.locator('.isl-eggs').first()).toContainText('telur sejak 1990')
   expect(page.errors).toEqual([])
 })
+
+test('Mod Pembentangan: latar laut 3D hidup, kekunci 3 menukar ke 2D dan kembali', async ({ page }) => {
+  await boot(page, adminSession())
+  // Pelayar ujian (tanpa GPU) perlahan: jangan biar pengawal prestasi mematikan 3D.
+  await page.addInitScript(() => { sessionStorage.setItem('penyu-island', 'PTB'); window.__laut3dPaksa = true })
+  await page.goto('penyu/#dashboard')
+  await page.click('#presModeBtn')
+  await expect(page.locator('.pres.p3d')).toHaveCount(1, { timeout: 15000 })
+  await page.waitForTimeout(800)
+  // Kanvas 3D benar-benar dilukis (bukan hitam kosong): tangkap skrin kanvas sahaja.
+  await page.evaluate(() => document.querySelectorAll('.pres-stage, .pres-bg, .pres-amb, .pres-fx').forEach((e) => { e.style.visibility = 'hidden' }))
+  const png = (await page.locator('#pres3d').screenshot()).toString('base64')
+  const dilukis = await page.evaluate(async (b64) => {
+    const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode()
+    const t = document.createElement('canvas'); t.width = 32; t.height = 32
+    const x = t.getContext('2d'); x.drawImage(im, 0, 0, 32, 32)
+    const d = x.getImageData(0, 0, 32, 32).data; let s = 0
+    for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]
+    return s / (32 * 32)
+  }, png)
+  await page.evaluate(() => document.querySelectorAll('.pres-stage, .pres-bg, .pres-amb, .pres-fx').forEach((e) => { e.style.visibility = '' }))
+  expect(dilukis).toBeGreaterThan(20)
+  await page.keyboard.press('3')
+  await expect(page.locator('.pres.p3d')).toHaveCount(0)
+  expect(await page.evaluate(() => localStorage.getItem('pres-3d'))).toBe('mati')
+  await page.keyboard.press('3')
+  await expect(page.locator('.pres.p3d')).toHaveCount(1, { timeout: 15000 })
+  await page.click('#pClose')
+  await expect(page.locator('.pres')).toHaveCount(0)
+  expect(page.errors).toEqual([])
+})
+
+test('Mod Pembentangan: jika 3D gagal dimuat, latar 2D kekal tanpa ralat', async ({ page }) => {
+  await boot(page, adminSession())
+  await page.route('**/vendor/three-0.187.0/**', (r) => r.abort())
+  await page.addInitScript(() => sessionStorage.setItem('penyu-island', 'PTB'))
+  await page.goto('penyu/#dashboard')
+  await page.click('#presModeBtn')
+  await expect(page.locator('.pres h1, .pres h2').first()).toBeVisible()
+  await page.waitForTimeout(1500)
+  await expect(page.locator('.pres.p3d')).toHaveCount(0)
+  expect(page.errors).toEqual([])
+})

@@ -100,7 +100,22 @@ const TIADA = "<script>window.__demoTiada=function(){throw new Error('tidak ters
     ['<script src="../vendor/sheetjs-0.20.3/xlsx.full.min.js"></script>', ''],
     ['<script src="../vendor/pptxgenjs-3.12.0/pptxgen.bundle.js"></script>', TIADA],
   ]) { if (!h.includes(a)) throw new Error('Tidak jumpa: ' + a); h = h.replace(a, b) }
+  // three.js (latar 3D Mod Pembentangan): fail npm rasmi dari jsDelivr, disemak
+  // dengan SRI melalui importmap. Jika CDN disekat, laut3d.js gagal dimuat dan
+  // Mod Pembentangan kekal dengan latar 2D biasa.
+  const T = 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/'
+  const peta = { imports: { three: T + 'three.module.js' }, integrity: {
+    [T + 'three.module.js']: 'sha384-T/E3B9AvPtLn5PKD7aTSFqizQcA4kHDfU0lub7u0fvM4w9BMGcSb3yI7r5LqMAMn',
+    [T + 'three.core.js']: 'sha384-drH6BueSlcvoXCwAqWkNJvXwu2Ax3mnGOmZnIXaomedIw+uXSP9Bf/XIUINgLUW+',
+  } }
+  if (!/<head>/.test(h)) throw new Error('Tidak jumpa <head> dalam penyu/index.html')
+  h = h.replace('<head>', `<head>\n<script type="importmap">${JSON.stringify(peta)}</script>`)
   writeFileSync(p, h)
+  const l3 = join(out, 'penyu', 'laut3d.js')
+  const asal = "'../vendor/three-0.187.0/three.module.min.js'"
+  let j = readFileSync(l3, 'utf8')
+  if (!j.includes(asal)) throw new Error('Tidak jumpa import three dalam laut3d.js')
+  writeFileSync(l3, j.replace(asal, "'three'"))
 }
 // 3) Ganti supabase-js dengan database tiruan + data.
 const fake = readFileSync(join(ROOT, 'tests', 'fixtures', 'fake-supabase.mjs'), 'utf8')

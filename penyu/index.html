@@ -4167,6 +4167,10 @@ function injectPresStyles() {
   .pres { --text-color:#F1F5F4; --text-outline:#061319; position:fixed; inset:0; z-index:200; color:#F1F5F4; background:radial-gradient(1200px 700px at 15% 0%, #12404a 0%, transparent 60%), radial-gradient(900px 600px at 100% 100%, #0c3340 0%, transparent 55%), #061820; overflow:hidden; font-family:'Inter',sans-serif; }
   .pres-bg { position:absolute; inset:-40px; z-index:0; background-size:cover; background-position:center; filter:blur(18px) brightness(.32) saturate(1.2); opacity:0; transition:opacity 1.2s ease; transform:scale(1.08); }
   .pres-bg.on { opacity:1; }
+  .pres-3d { position:absolute; inset:0; width:100%; height:100%; z-index:0; display:block; opacity:0; transition:opacity 1.4s ease, filter .9s ease; }
+  .pres.p3d .pres-3d { opacity:1; }
+  .pres.p3d .pres-bg.on { opacity:.28; mix-blend-mode:screen; }
+  .pres-3dmsg { position:absolute; left:50%; bottom:64px; transform:translateX(-50%); z-index:7; padding:.45rem .9rem; border-radius:99px; background:rgba(4,16,22,.85); border:1px solid rgba(110,231,183,.35); font-size:.85rem; pointer-events:none; transition:opacity .4s; }
   .pres-amb, .pres-fx { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; display:block; }
   .pres-amb { z-index:1; }
   .pres-fx { z-index:4; }
@@ -4315,6 +4319,7 @@ async function openPresentation(opts = {}) {
   root.id = 'pres'
   root.className = 'pres'
   root.innerHTML = `
+    <canvas class="pres-3d" id="pres3d" aria-hidden="true"></canvas>
     <div class="pres-bg" id="presBg"></div>
     <canvas class="pres-amb" id="presAmb"></canvas>
     <div class="pres-top">
@@ -4340,6 +4345,35 @@ async function openPresentation(opts = {}) {
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const MODE = T.anim === 'mati' || reduceMotion ? 'mati' : T.anim === 'ringkas' ? 'ringkas' : 'hidup'
   root.classList.toggle('still', MODE !== 'hidup')
+
+  // ---------- Latar laut 3D (penyu/laut3d.js) ----------
+  // Hanya mod animasi 'hidup'. Kekunci 3 = matikan / hidupkan (diingat dalam
+  // pelayar ini). Jika 3D gagal atau peranti terlalu perlahan, latar 2D asal
+  // kekal digunakan; pembentangan tidak terjejas.
+  let laut = null, laut3dTok = 0
+  const telefon3d = matchMedia('(pointer: coarse)').matches || innerWidth < 760
+  const pesan3d = (t) => {
+    const m = document.createElement('div'); m.className = 'pres-3dmsg'; m.textContent = t
+    root.appendChild(m); setTimeout(() => { m.style.opacity = '0'; setTimeout(() => m.remove(), 450) }, 1600)
+  }
+  function hidup3d() {
+    const tok = ++laut3dTok
+    import('./laut3d.js')
+      .then(m => m.mulaLaut3D(root.querySelector('#pres3d'), { telefon: telefon3d, gagal: (sebab) => { console.warn('Latar 3D dimatikan:', sebab); mati3d() } }))
+      .then(ctrl => {
+        if (tok !== laut3dTok || !root.isConnected) { ctrl.henti(); return }
+        laut = ctrl; laut.setAras(S.level); root.classList.add('p3d')
+      })
+      .catch(err => console.warn('Latar 3D tidak dapat dimulakan:', err?.message || err))
+  }
+  function mati3d() {
+    laut3dTok++
+    root.classList.remove('p3d')
+    const l = laut; laut = null
+    if (l) setTimeout(() => l.henti(), 1400) // selepas kanvas pudar
+  }
+  const pilihan3d = () => { try { return localStorage.getItem('pres-3d') !== 'mati' } catch { return true } }
+  if (MODE === 'hidup' && pilihan3d()) hidup3d()
   const ISL = PRES_ISLANDS.map(i => ({ ...i, name: T.names[i.code] || i.name }))
   const hasPrelude = !!(T.prelude.title || T.prelude.body)
   const hasClosing = !!(T.closing.title || T.closing.name || T.closing.date)
@@ -4416,6 +4450,7 @@ async function openPresentation(opts = {}) {
     bg.classList.add('on')
   }
   function crumb() {
+    laut?.setAras(S.level)
     const parts = ['<b>Lembaga Pengurusan Penyu</b>']
     if (S.island && (S.level === 'years' || S.level === 'report')) parts.push('› ' + presEsc(islandOf(S.island).name))
     if (S.level === 'report') parts.push(`› <b>${S.year}</b> › ${PRES_SECTIONS[S.sec]}`)
@@ -4427,7 +4462,7 @@ async function openPresentation(opts = {}) {
     $('#pPrev').style.display = $('#pNext').style.display = S.level === 'report' ? '' : 'none'
     const dots = $('#presDots')
     if (S.level === 'report') {
-      dots.innerHTML = PRES_SECTIONS.map((t, i) => `<button class="pres-dot ${i === S.sec ? 'on' : ''}" data-i="${i}" title="${t}"></button>`).join('') + `<span class="pres-hint">← → bahagian · Esc kembali · F skrin penuh</span>`
+      dots.innerHTML = PRES_SECTIONS.map((t, i) => `<button class="pres-dot ${i === S.sec ? 'on' : ''}" data-i="${i}" title="${t}"></button>`).join('') + `<span class="pres-hint">← → bahagian · Esc kembali · F skrin penuh · 3 latar 3D</span>`
       dots.querySelectorAll('.pres-dot').forEach(b => b.onclick = () => goSec(Number(b.dataset.i)))
     } else {
       const hint = S.level === 'intro' ? 'Klik atau tekan → untuk mula' : S.level === 'prelude' ? 'Tekan → untuk teruskan · Esc kembali' : 'Esc untuk kembali'
@@ -4454,15 +4489,15 @@ async function openPresentation(opts = {}) {
     const t = now / 1000
     const { ctx, w, h } = presFit(ambC, 1.25)
     ctx.clearRect(0, 0, w, h)
-    ocean(ctx, t, w, h)
+    if (!laut) ocean(ctx, t, w, h) // latar 3D sudah ada laut sendiri
     if (MODE !== 'hidup') return
     const intro = S.level === 'intro' || S.level === 'prelude'
-    for (const [sp, lane, ph, sc, al] of [[22, .8, 0, .9, .28], [15, .24, 500, .55, .2], [30, .52, 900, .72, .24], ...(intro ? [[18, .38, 1500, 1.1, .2]] : [])]) {
+    if (!laut) for (const [sp, lane, ph, sc, al] of [[22, .8, 0, .9, .28], [15, .24, 500, .55, .2], [30, .52, 900, .72, .24], ...(intro ? [[18, .38, 1500, 1.1, .2]] : [])]) {
       const p = presSwim(w, h, t, sp, lane, ph); presTurtle(ctx, p.x, p.y, p.ang, t + ph, sc, al)
     }
     if (!intro) return
-    // anak penyu naik ke permukaan
-    for (const hl of hatchlings) {
+    // anak penyu naik ke permukaan (garisan 2D; tidak sepadan dengan latar 3D)
+    if (!laut) for (const hl of hatchlings) {
       const y = h + 40 - ((t * hl.v + hl.ph) % (h + 120))
       const x = hl.x * w + Math.sin(t * 1.4 + hl.ph) * 14
       presTurtle(ctx, x, y, -Math.PI / 2 + Math.sin(t * 3 + hl.ph) * .18, t * 4 + hl.ph, hl.s, .45)
@@ -5083,6 +5118,7 @@ async function openPresentation(opts = {}) {
   }
   function close() {
     cancelAnimationFrame(raf)
+    laut3dTok++; laut?.henti(); laut = null
     finishAnim()
     destroyPresCharts()
     root.querySelectorAll('.pres-screen').forEach(killScreen)
@@ -5100,6 +5136,13 @@ async function openPresentation(opts = {}) {
     else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); e.stopPropagation(); prev() }
     else if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); if (document.fullscreenElement) return; back() }
     else if (k === 'f' || k === 'F') { e.preventDefault(); toggleFull() }
+    else if (k === '3' && MODE === 'hidup') {
+      e.preventDefault()
+      const hidup = !(laut || root.classList.contains('p3d'))
+      try { localStorage.setItem('pres-3d', hidup ? 'hidup' : 'mati') } catch {}
+      if (hidup) hidup3d(); else mati3d()
+      pesan3d(hidup ? 'Latar 3D: hidup' : 'Latar 3D: mati')
+    }
   }
   const toggleFull = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else root.requestFullscreen?.().catch(() => {}) }
   window.addEventListener('keydown', onKey, true)
