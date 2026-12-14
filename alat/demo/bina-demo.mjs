@@ -54,6 +54,8 @@ mkdirSync(join(out, 'assets'))
 // Templat Excel tidak dibawa: muat turun disekat dalam paparan artifact.
 for (const f of ['logo.png', 'background.mp4', 'icon-192.png', 'icon-512.png'])
   if (existsSync(join(ROOT, 'assets', f))) cpSync(join(ROOT, 'assets', f), join(out, 'assets', f))
+// Peta 3D pulau (satelit + ketinggian) untuk Mod Pembentangan.
+cpSync(join(ROOT, 'assets', 'peta'), join(out, 'assets', 'peta'), { recursive: true })
 
 // 2) Portal demo: Minyak dibuang dari senarai app; versi ditanda demo.
 const authPath = join(out, 'shared', 'auth.js')

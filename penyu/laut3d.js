@@ -53,6 +53,7 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   const buang = [] // geometri, bahan, tekstur untuk dispose()
   const simpan = (x) => { buang.push(x); return x }
   const masa = { value: 0 }
+  let peta = null, petaJanji = null, adegan = 'laut', arasKini = 'intro', urutan = 0 // peta 3D pulau (lihat bawah)
 
   // ---------- Latar: kecerunan dari permukaan (cerah) ke dasar (gelap) ----------
   scene.add(new THREE.Mesh(simpan(new THREE.SphereGeometry(150, 24, 16)), simpan(new THREE.ShaderMaterial({
@@ -363,6 +364,17 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     return p
   })
   const kini = new THREE.Vector3(), depan = new THREE.Vector3()
+  // Kayuhan "terbang": sirip depan turun-naik, sapu ke belakang & berpusing.
+  function kayuhPenyu(p, t, f, kadar = 2) {
+    const ph = t * kadar + f, kuasa = Math.sin(ph), sapu = Math.cos(ph)
+    const [kd, kr, bd, br] = p.userData.sirip
+    kd.rotation.z = 0.15 + kuasa * 0.75; kr.rotation.z = -0.15 - kuasa * 0.75
+    kd.rotation.y = -0.15 + sapu * 0.35; kr.rotation.y = 0.15 - sapu * 0.35
+    kd.rotation.x = sapu * 0.45; kr.rotation.x = sapu * 0.45
+    bd.rotation.z = 0.1 + Math.sin(ph + 1.2) * 0.18; br.rotation.z = -0.1 - Math.sin(ph + 1.2) * 0.18
+    const b = p.userData.badan
+    b.position.y = -kuasa * 0.06; b.rotation.x = sapu * 0.05
+  }
   const kedudukan = (l, t, out) => out.set(l.x + Math.sin(l.w * t + l.f) * l.rx, l.y + Math.sin(l.w * t * 2.3 + l.f) * 1.4, l.z + Math.cos(l.w * t + l.f) * l.rz)
 
   // ---------- Tetikus / jari ----------
@@ -383,11 +395,13 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     // Skrin potret (telefon): undur sedikit supaya pemandangan tidak terlalu sempit.
     camera.fov = w / h < 0.8 ? 72 : 55
     camera.updateProjectionMatrix()
+    peta?.ubahSaiz(w, h)
   }
   const ro = new ResizeObserver(ubahSaiz); ro.observe(canvas); ubahSaiz()
 
   // ---------- Gelung lukis + pengawal prestasi ----------
   let raf = 0, berhenti = false, akhir = performance.now(), mulaT = akhir
+  let malap = 1, malapSasar = 1, kilat = 0, kilatAnim = null, tapisLama = ''
   let jumlahDt = 0, bilBingkai = 0, lambatBerturut = 0
   const paksa = !!window.__laut3dPaksa // ujian sahaja: jangan jatuh ke 2D kerana pelayar ujian perlahan
   const tamat = (sebab) => { if (berhenti) return; henti(); gagal(sebab) }
@@ -419,17 +433,19 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
         p.position.copy(kini); p.lookAt(depan)
         // condong ketika membelok (arah pusingan laluan)
         p.rotateZ(-Math.sign(l.w) * 0.22)
-        // kayuhan "terbang": sirip depan turun-naik, sapu ke belakang & berpusing
-        const ph = t * l.kayuh + l.f, kuasa = Math.sin(ph), sapu = Math.cos(ph)
-        const [kd, kr, bd, br] = p.userData.sirip
-        kd.rotation.z = 0.15 + kuasa * 0.75; kr.rotation.z = -0.15 - kuasa * 0.75
-        kd.rotation.y = -0.15 + sapu * 0.35; kr.rotation.y = 0.15 - sapu * 0.35
-        kd.rotation.x = sapu * 0.45; kr.rotation.x = sapu * 0.45
-        bd.rotation.z = 0.1 + Math.sin(ph + 1.2) * 0.18; br.rotation.z = -0.1 - Math.sin(ph + 1.2) * 0.18
-        const b = p.userData.badan
-        b.position.y = -kuasa * 0.06; b.rotation.x = sapu * 0.05
+        kayuhPenyu(p, t, l.f, l.kayuh)
       }
-      renderer.render(scene, camera)
+      // Kilat peralihan (naik ke permukaan / terjun) + kecerahan ikut aras.
+      malap += (malapSasar - malap) * (1 - Math.exp(-dt * 2.5))
+      if (kilatAnim) {
+        const f = Math.min(1, (t - kilatAnim.mula) / kilatAnim.tempoh)
+        kilat = kilatAnim.dari + (kilatAnim.ke - kilatAnim.dari) * f
+        if (f >= 1) { const ok = kilatAnim.ok; kilatAnim = null; ok() }
+      }
+      const tapis = `brightness(${(malap * (1 + kilat * 1.8)).toFixed(3)}) saturate(${(1 - kilat * 0.5).toFixed(3)})`
+      if (tapis !== tapisLama) { canvas.style.filter = tapis; tapisLama = tapis }
+      if (adegan === 'peta' && peta) { peta.kemas(dt, t, ndc); renderer.render(peta.scene, peta.camera) }
+      else renderer.render(scene, camera)
     } catch (err) { tamat(err?.message || 'ralat melukis'); return }
 
     // Prestasi: selepas 2 s, purata setiap ~2 s. Lambat (< ~24 fps) => resolusi
@@ -444,11 +460,60 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   }
   raf = requestAnimationFrame(bingkai)
 
+  // ---------- Peta 3D pulau (peta3d.js) ----------
+  // Halaman "Pilih pulau": kamera naik ke permukaan, kilat, peta satelit 3D.
+  // Keluar: kamera terjun ke laut, kilat, kembali ke bawah air.
+  function sediakanPeta() {
+    petaJanji ||= import('./peta3d.js')
+      .then(m => m.binaPeta(THREE, renderer, { telefon, buatPenyu, kayuhPenyu, asas: import.meta.url }))
+      .then(p => {
+        if (berhenti) { p.henti(); return false }
+        peta = p; peta.ubahSaiz(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight)
+        if (arasKini === 'islands' && adegan === 'laut') setAras('islands')
+        return true
+      })
+      .catch(err => { console.warn('Peta 3D tidak dapat dimuat:', err?.message || err); return false })
+    return petaJanji
+  }
+  const kilatKe = (ke, tempoh) => new Promise(ok => {
+    if (kilatAnim) kilatAnim.ok()
+    kilatAnim = { dari: kilat, ke, mula: masa.value, tempoh, ok }
+  })
+  async function masukPeta(n) {
+    sasarPos.set(0, 13.6, 4); sasarPandang.set(0, 17, -8) // naik ke permukaan
+    await kilatKe(1, 0.85)
+    if (n !== urutan) return
+    adegan = 'peta'
+    const siap = peta.masuk()
+    await kilatKe(0, 0.8)
+    await siap
+  }
+  async function keluarPeta(n, aras) {
+    await Promise.all([peta.terjun(), kilatKe(1, 0.7)])
+    if (n !== urutan) return
+    adegan = 'laut'
+    const a = ARAS[aras] || ARAS.islands
+    camera.position.set(a[0][0], 12.5, a[0][2] + 2); pandang.set(a[1][0], 6, a[1][2]) // mula dekat permukaan, terjun ke bawah
+    sasarPos.set(...a[0]); sasarPandang.set(...a[1])
+    await kilatKe(0, 0.9)
+  }
   function setAras(aras) {
+    arasKini = aras
+    malapSasar = MALAP[aras] ?? 1
+    const n = ++urutan
+    if (aras === 'islands' && peta) {
+      if (adegan === 'peta') { peta.keAtas(); return }
+      masukPeta(n)
+      return
+    }
+    if (adegan === 'peta') { keluarPeta(n, aras); return }
+    if (kilat > 0 || kilatAnim) kilatKe(0, 0.6)
     const a = ARAS[aras] || ARAS.islands
     sasarPos.set(...a[0]); sasarPandang.set(...a[1])
-    canvas.style.filter = `brightness(${MALAP[aras] ?? 1})`
   }
+  // Zum ke pulau (atau penyu berenang ke tiga pulau). Selesai = boleh ke halaman tahun.
+  const pilihPulau = (kod) => adegan === 'peta' && peta ? peta.pilih(kod) : Promise.resolve()
+  const projek = (kod) => adegan === 'peta' && peta && !kilatAnim ? peta.projek(kod, canvas.clientWidth, canvas.clientHeight) : null
   function henti() {
     if (berhenti) return
     berhenti = true
@@ -459,7 +524,8 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     canvas.removeEventListener('webglcontextlost', onHilang)
     for (const x of buang) x.dispose?.()
     rumpai.dispose()
+    peta?.henti()
     renderer.dispose()
   }
-  return { setAras, henti, get aktif() { return !berhenti }, get resolusi() { return renderer.getPixelRatio() } }
+  return { setAras, henti, sediakanPeta, pilihPulau, projek, get petaAktif() { return adegan === 'peta' }, get petaSedia() { return !!peta }, get aktif() { return !berhenti }, get resolusi() { return renderer.getPixelRatio() } }
 }

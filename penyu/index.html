@@ -4167,7 +4167,31 @@ function injectPresStyles() {
   .pres { --text-color:#F1F5F4; --text-outline:#061319; position:fixed; inset:0; z-index:200; color:#F1F5F4; background:radial-gradient(1200px 700px at 15% 0%, #12404a 0%, transparent 60%), radial-gradient(900px 600px at 100% 100%, #0c3340 0%, transparent 55%), #061820; overflow:hidden; font-family:'Inter',sans-serif; }
   .pres-bg { position:absolute; inset:-40px; z-index:0; background-size:cover; background-position:center; filter:blur(18px) brightness(.32) saturate(1.2); opacity:0; transition:opacity 1.2s ease; transform:scale(1.08); }
   .pres-bg.on { opacity:1; }
-  .pres-3d { position:absolute; inset:0; width:100%; height:100%; z-index:0; display:block; opacity:0; transition:opacity 1.4s ease, filter .9s ease; }
+  .pres-3d { position:absolute; inset:0; width:100%; height:100%; z-index:0; display:block; opacity:0; transition:opacity 1.4s ease; }
+  /* Peta 3D pulau: tajuk di atas, menu kecil di bawah, penanda pada pulau */
+  .pisl-peta { width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between; align-items:center; gap:16px; }
+  .pisl-peta .pisl-atas { text-align:center; text-shadow:0 2px 18px rgba(0,20,30,.85); transition:opacity .5s; }
+  .pisl-menu { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; transition:opacity .5s, transform .5s; }
+  .pres-isl.pmenu { min-height:0; height:auto; animation:none; border-radius:999px; padding:10px 20px; background:rgba(6,30,40,.72); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border:1px solid rgba(167,243,208,.35); color:#fff; text-align:left; font:inherit; }
+  .pres-isl.pmenu::after { display:none; }
+  .pisl-kredit { font-size:.68rem; opacity:.55; text-align:center; margin-top:-8px; text-shadow:0 1px 6px rgba(0,0,0,.8); }
+  .pres.pzum .pisl-kredit { opacity:0; }
+  .pres-isl.pmenu:hover { transform:translateY(-3px); box-shadow:0 0 0 2px rgba(110,231,183,.7); }
+  .pres-isl.pmenu .nm { font-weight:700; font-size:clamp(.95rem,1.4vw,1.1rem); }
+  .pres-isl.pmenu .sub { font-size:.78rem; opacity:.75; }
+  .pres-pins { position:absolute; inset:0; z-index:3; pointer-events:none; }
+  .pres-pin { position:absolute; left:0; top:0; transform:translate(-50%,-100%); pointer-events:auto; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px; background:none; border:0; color:#fff; font:inherit; opacity:0; transition:opacity .4s; }
+  .pres-pin .tag { background:rgba(4,24,32,.82); border:1px solid rgba(167,243,208,.6); border-radius:999px; padding:5px 12px; font-weight:700; font-size:.85rem; white-space:nowrap; box-shadow:0 8px 24px rgba(0,0,0,.4); }
+  .pres-pin .tag small { font-weight:500; opacity:.8; margin-left:6px; }
+  .pres-pin .kaki { width:2px; height:26px; background:linear-gradient(#A7F3D0,rgba(167,243,208,0)); }
+  .pres-pin:hover .tag { background:#0f766e; }
+  /* PTK sangat dekat dengan PTB: label di bawah pulau supaya tidak bertindih */
+  .pres-pin.bawah { flex-direction:column-reverse; }
+  .pres.pzum .pisl-atas, .pres.pzum .pisl-menu { opacity:0; pointer-events:none; }
+  .pres.pzum .pisl-menu { transform:translateY(20px); }
+  .pres.pzum .pres-pin:not(.pilih) { opacity:0 !important; pointer-events:none; }
+  .pres.p3d.pfoto .pres-bg.on { opacity:1; mix-blend-mode:normal; filter:brightness(.55) saturate(1.1); transition:opacity .8s ease, filter .8s; }
+  @media (max-width: 760px) { .pres-pin .tag small { display:none } .pisl-menu { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100% } .pisl-menu > div { min-width:0 } .pres-isl.pmenu { width:100%; padding:8px 12px; border-radius:16px } .pres-isl.pmenu .nm { font-size:.82rem; line-height:1.2 } .pres-isl.pmenu .sub { font-size:.7rem } }
   .pres.p3d .pres-3d { opacity:1; }
   .pres.p3d .pres-bg.on { opacity:.28; mix-blend-mode:screen; }
   .pres-3dmsg { position:absolute; left:50%; bottom:64px; transform:translateX(-50%); z-index:7; padding:.45rem .9rem; border-radius:99px; background:rgba(4,16,22,.85); border:1px solid rgba(110,231,183,.35); font-size:.85rem; pointer-events:none; transition:opacity .4s; }
@@ -4332,6 +4356,7 @@ async function openPresentation(opts = {}) {
       <button class="pres-btn" id="pClose" title="Keluar (Esc di skrin utama)">✕</button>
     </div>
     <div class="pres-stage" id="presStage"></div>
+    <div class="pres-pins" id="presPins"></div>
     <canvas class="pres-fx" id="presFx"></canvas>
     <button class="pres-nav" id="pPrev" style="left:16px; display:none">‹</button>
     <button class="pres-nav" id="pNext" style="right:16px; display:none">›</button>
@@ -4363,12 +4388,17 @@ async function openPresentation(opts = {}) {
       .then(ctrl => {
         if (tok !== laut3dTok || !root.isConnected) { ctrl.henti(); return }
         laut = ctrl; laut.setAras(S.level); root.classList.add('p3d')
+        // peta 3D pulau dimuat awal supaya sedia bila sampai ke halaman pilih pulau
+        laut.sediakanPeta().then(ok => { if (ok && S.level === 'islands' && !$('#presPins').childElementCount && root.isConnected) renderIslands() })
       })
       .catch(err => console.warn('Latar 3D tidak dapat dimulakan:', err?.message || err))
   }
   function mati3d() {
     laut3dTok++
-    root.classList.remove('p3d')
+    root.classList.remove('p3d', 'pzum', 'pfoto')
+    const adaPeta = !!root.querySelector('.pisl-peta')
+    $('#presPins').innerHTML = ''
+    if (adaPeta && S.level === 'islands') setTimeout(() => renderIslands(), 0) // kembali ke kad bergambar
     const l = laut; laut = null
     if (l) setTimeout(() => l.henti(), 1400) // selepas kanvas pudar
   }
@@ -4451,6 +4481,7 @@ async function openPresentation(opts = {}) {
   }
   function crumb() {
     laut?.setAras(S.level)
+    if (S.level !== 'islands') { $('#presPins').innerHTML = ''; root.classList.remove('pzum') }
     const parts = ['<b>Lembaga Pengurusan Penyu</b>']
     if (S.island && (S.level === 'years' || S.level === 'report')) parts.push('› ' + presEsc(islandOf(S.island).name))
     if (S.level === 'report') parts.push(`› <b>${S.year}</b> › ${PRES_SECTIONS[S.sec]}`)
@@ -4485,7 +4516,18 @@ async function openPresentation(opts = {}) {
   if (MODE === 'mati') ambC.style.display = 'none'
   const hatchlings = Array.from({ length: 8 }, (_, i) => ({ x: (i + .5) / 8 + (Math.random() - .5) * .06, v: 26 + Math.random() * 22, ph: Math.random() * 1000, s: .26 + Math.random() * .12 }))
   let dotX = null, dotDir = 0, fxDirty = false
+  // Penanda pulau di atas peta 3D (kedudukan dikira oleh laut3d.js setiap bingkai).
+  function kemasPin() {
+    const pins = $('#presPins').children
+    for (const pin of pins) {
+      const q = laut?.projek(pin.dataset.c)
+      if (!q || !q.nampak) { pin.style.opacity = '0'; continue }
+      pin.style.opacity = '1'
+      pin.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translate(-50%, ${pin.classList.contains('bawah') ? '0' : '-100%'})`
+    }
+  }
   function drawAmbient(now) {
+    if (S.level === 'islands') kemasPin()
     const t = now / 1000
     const { ctx, w, h } = presFit(ambC, 1.25)
     ctx.clearRect(0, 0, w, h)
@@ -4728,8 +4770,10 @@ async function openPresentation(opts = {}) {
 
   // ---------- 2. Pilih pulau ----------
   function renderIslands() {
-    S.level = 'islands'; S.island = null; setBg(null); crumb()
+    S.level = 'islands'; S.island = null; S.memilih = false; setBg(null); root.classList.remove('pzum', 'pfoto'); crumb()
     const totals = (code) => data ? data.years.reduce((a, y) => a + yearSummary(data.byIsl[code][y], y).dikutip, 0) : 0
+    if (laut?.petaSedia) return renderIslandsPeta(totals)
+    $('#presPins').innerHTML = ''
     show(`
       <div style="width:min(1280px,100%)">
         <div class="text-center mb-6">
@@ -4759,6 +4803,46 @@ async function openPresentation(opts = {}) {
           setTimeout(() => { dir = 1; renderYears() }, MODE === 'hidup' ? 420 : 250)
         }
       })
+    })
+  }
+
+  // Versi peta 3D: pulau sebenar dari satelit, menu kecil 4 butang, penanda pada
+  // pulau. Tekan pulau: kamera zum ke pulau, gambar dron, terus ke pilih tahun.
+  // "Ketiga-tiga Pulau": penyu berenang dari laut ke ketiga-tiga pulau.
+  function renderIslandsPeta(totals) {
+    show(`
+      <div class="pisl-peta">
+        <div class="pisl-atas">
+          <div class="pres-eyebrow pa" ${delay(0)}>${presEsc(T.islands.eyebrow)}</div>
+          <h2 class="pres-title pa" ${delay(1)} style="font-size:clamp(1.5rem,3.2vw,2.6rem)">${presMulti(T.islands.title)}</h2>
+        </div>
+        <div class="pisl-menu">
+          ${ISL.map((isl, i) => `<div class="pa" ${delay(i, .35)}><button class="pres-isl pmenu" data-c="${isl.code}">
+            <div class="nm">${presEsc(isl.name)}</div>
+            <div class="sub"><span class="pres-num" data-count="${totals(isl.code)}" data-wait="${700 + i * 120}">0</span> telur sejak 1990</div>
+          </button></div>`).join('')}
+        </div>
+        <div class="pisl-kredit">Imej satelit: Copernicus Sentinel-2 (21 Julai 2025) · Ketinggian: Copernicus DEM GLO-30 · tinggi digandakan 3×</div>
+      </div>`, (scr) => {
+      const pins = $('#presPins')
+      pins.innerHTML = ISL.filter(i => i.code !== 'ALL').map(isl =>
+        `<button class="pres-pin ${isl.code === 'PTK' ? 'bawah' : ''}" data-c="${isl.code}" tabindex="-1" aria-hidden="true"><span class="tag">${isl.code}<small>${presEsc(isl.name)}</small></span><span class="kaki"></span></button>`).join('')
+      const pilih = async (code, el) => {
+        if (S.level !== 'islands' || S.memilih) return
+        S.memilih = true; S.island = code
+        el?.classList.add('zoom')
+        pins.querySelector(`[data-c="${code}"]`)?.classList.add('pilih')
+        root.classList.add('pzum')
+        await Promise.race([laut?.pilihPulau(code) || Promise.resolve(), new Promise(r => setTimeout(r, 12000))])
+        if (S.level !== 'islands' || S.island !== code) return
+        const isl = islandOf(code)
+        if (isl.img) { setBg(isl.img); root.classList.add('pfoto'); await new Promise(r => setTimeout(r, 1100)) }
+        if (S.level !== 'islands' || S.island !== code) return
+        dir = 1; renderYears()
+        setTimeout(() => root.classList.remove('pfoto'), 900)
+      }
+      scr.querySelectorAll('.pres-isl').forEach(el => { el.onclick = () => pilih(el.dataset.c, el) })
+      pins.querySelectorAll('.pres-pin').forEach(el => { el.onclick = () => pilih(el.dataset.c, scr.querySelector(`.pres-isl[data-c="${el.dataset.c}"]`)) })
     })
   }
 
