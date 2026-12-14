@@ -759,31 +759,60 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
   // ---------- Bot LPP berlabuh dekat pantai (Talang-Talang Kecil) ----------
   const botLPP = new THREE.Group()
   {
-    // badan bot: kotak ditiruskan ke haluan (+x) dan dinaikkan sedikit di hadapan
-    const badan = simpan(new THREE.BoxGeometry(4.6, 0.7, 1.6, 12, 2, 4)), p = badan.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), f = Math.max(0, x / 2.3)
-      const sempit = 1 - f * f * 0.95, bawah = y < 0 ? 0.55 : 1
-      p.setZ(i, p.getZ(i) * sempit * bawah); p.setY(i, y + f * f * 0.25)
+    // Badan bot gentian kaca: keratan rentas berbentuk V dilonjakkan sepanjang bot.
+    // Haluan (+x) tajam & naik ke atas, buritan rata (enjin sangkut). Garis air pada y = 0.
+    const L = 5.4, B = 1.75, NS = 28, NR = 16
+    const lebar = (u) => B / 2 * (u <= 0.55 ? 0.86 + 0.14 * Math.sin(u / 0.55 * Math.PI / 2) : Math.sqrt(Math.max(0, 1 - ((u - 0.55) / 0.45) ** 2)))
+    const atas = (u) => 0.42 + 0.4 * Math.max(0, (u - 0.45) / 0.55) ** 2            // garis sisi naik ke haluan
+    const lunas = (u) => -0.3 + Math.max(0, (u - 0.68) / 0.32) ** 2 * 0.85          // lunas naik ke linggi haluan
+    const pos = [], warna = [], idx = []
+    const PUTIH = [0.93, 0.93, 0.9], BIRU = [0.08, 0.3, 0.55], MERAH = [0.45, 0.1, 0.08]
+    const lin = (c) => c.map(x => Math.pow(x, 2.2))
+    for (let a = 0; a <= NS; a++) {
+      const u = a / NS, x = -L / 2 + u * L, b = lebar(u), h = atas(u), k = lunas(u)
+      for (let r = 0; r <= NR; r++) {
+        const th = Math.PI * (0.5 - 0.5 * Math.cos(Math.PI * r / NR)) // rapat di tepi (jalur biru tajam)
+        const y = h - (h - k) * Math.pow(Math.sin(th), 1.3)
+        pos.push(x, y, -b * Math.cos(th))
+        warna.push(...lin(y > h - 0.13 ? BIRU : y < 0.02 ? MERAH : PUTIH))
+      }
     }
-    badan.computeVertexNormals()
-    const putih = simpan(new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(0.93, 0.93, 0.9, THREE.SRGBColorSpace), roughness: 0.5 }))
-    const biru = simpan(new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(0.1, 0.32, 0.55, THREE.SRGBColorSpace), roughness: 0.6 }))
-    const gelap = simpan(new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(0.12, 0.13, 0.14, THREE.SRGBColorSpace), roughness: 0.7 }))
-    botLPP.add(new THREE.Mesh(badan, putih))
-    const jalur = new THREE.Mesh(simpan(new THREE.BoxGeometry(3.9, 0.12, 1.62)), biru); jalur.position.set(-0.3, 0.12, 0); botLPP.add(jalur)
-    const lantai = new THREE.Mesh(simpan(new THREE.BoxGeometry(3.2, 0.05, 1.2)), gelap); lantai.position.set(-0.45, 0.3, 0); botLPP.add(lantai)
-    const enjin = new THREE.Mesh(simpan(new THREE.BoxGeometry(0.35, 0.55, 0.3)), gelap); enjin.position.set(-2.45, 0.45, 0); botLPP.add(enjin)
-    const bumbung = new THREE.Mesh(simpan(new THREE.BoxGeometry(1.3, 0.06, 1.3)), biru); bumbung.position.set(-0.6, 1.45, 0); botLPP.add(bumbung)
-    for (const [x, z] of [[-1.15, -0.55], [-1.15, 0.55], [-0.05, -0.55], [-0.05, 0.55]]) {
-      const t = new THREE.Mesh(geoTiang, gelap); t.scale.set(0.6, 1.15, 0.6); t.position.set(x, 0.9, z); botLPP.add(t)
+    for (let a = 0; a < NS; a++) for (let r = 0; r < NR; r++) {
+      const p0 = a * (NR + 1) + r, p1 = p0 + NR + 1
+      idx.push(p0, p1, p0 + 1, p1, p1 + 1, p0 + 1)
     }
-    // tali sauh ke dasar
-    const tali = new THREE.Mesh(simpan(new THREE.CylinderGeometry(0.012, 0.012, 2.2, 4)), gelap); tali.position.set(2.5, -0.4, 0); tali.rotation.z = 0.9; botLPP.add(tali)
+    // buritan (transom): kipas dari titik tengah
+    const tengah = pos.length / 3; pos.push(-L / 2, (atas(0) + lunas(0)) / 2, 0); warna.push(...lin(PUTIH))
+    for (let r = 0; r < NR; r++) idx.push(tengah, r + 1, r)
+    const badan = simpan(new THREE.BufferGeometry())
+    badan.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); badan.setAttribute('color', new THREE.Float32BufferAttribute(warna, 3))
+    badan.setIndex(idx); badan.computeVertexNormals()
+    botLPP.add(new THREE.Mesh(badan, simpan(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.45 }))))
+    const mat = (r, g, b, ro = 0.7) => simpan(new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace), roughness: ro }))
+    const kelabu = mat(0.55, 0.57, 0.58), gelap = mat(0.13, 0.14, 0.15, 0.5), kayu = mat(0.5, 0.36, 0.22, 0.9), kanvas = mat(0.12, 0.38, 0.62, 0.9)
+    const kotak = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(simpan(new THREE.BoxGeometry(w, h, d)), m); o.position.set(x, y, z); botLPP.add(o); return o }
+    // lantai dalam (bentuk ikut lebar bot)
+    const sh = new THREE.Shape(); sh.moveTo(-L / 2 + 0.05, 0)
+    for (let a = 0; a <= 20; a++) { const u = a / 20 * 0.93; sh.lineTo(-L / 2 + u * L, lebar(u) * 0.8) }
+    for (let a = 20; a >= 0; a--) { const u = a / 20 * 0.93; sh.lineTo(-L / 2 + u * L, -lebar(u) * 0.8) }
+    const lantaiG = simpan(new THREE.ShapeGeometry(sh)); lantaiG.rotateX(-Math.PI / 2)
+    const lantai = new THREE.Mesh(lantaiG, mat(0.72, 0.72, 0.68)); lantai.position.y = 0.06; botLPP.add(lantai)
+    // bangku melintang
+    for (const u of [0.22, 0.5, 0.72]) kotak(0.32, 0.05, lebar(u) * 1.9, kayu, -L / 2 + u * L, atas(u) - 0.12, 0)
+    // enjin sangkut di buritan: penutup bulat + batang ke dalam air
+    const tudung = new THREE.Mesh(simpan(new THREE.SphereGeometry(1, 14, 10)), gelap); tudung.scale.set(0.26, 0.24, 0.2); tudung.position.set(-L / 2 - 0.2, 0.72, 0); botLPP.add(tudung)
+    kotak(0.16, 0.2, 0.18, kelabu, -L / 2 - 0.2, 0.46, 0)
+    const batang = new THREE.Mesh(simpan(new THREE.CylinderGeometry(0.05, 0.05, 0.7, 8)), kelabu); batang.position.set(-L / 2 - 0.22, 0.05, 0); botLPP.add(batang)
+    // bumbung kanvas di atas tiang
+    kotak(1.9, 0.05, 1.45, kanvas, -0.75, 1.55, 0)
+    const tiangG = simpan(new THREE.CylinderGeometry(0.025, 0.025, 1.2, 6))
+    for (const [x, z] of [[-1.6, -0.66], [-1.6, 0.66], [0.1, -0.66], [0.1, 0.66]]) { const t = new THREE.Mesh(tiangG, kelabu); t.position.set(x, 0.95, z); botLPP.add(t) }
+    // tali sauh dari haluan ke air
+    const tali = new THREE.Mesh(simpan(new THREE.CylinderGeometry(0.012, 0.012, 1.6, 4)), kayu); tali.position.set(L / 2 + 0.35, 0.25, 0); tali.rotation.z = 0.75; botLPP.add(tali)
   }
   const BOT = telefon ? [3.2, -7.5, 0.5] : [8.5, -6.2, 0.45]
   botLPP.position.set(BOT[0], 0, BOT[1]); botLPP.rotation.y = BOT[2]; botLPP.scale.setScalar(0.9); botLPP.visible = false; scene.add(botLPP)
-  const kemasBot = (t) => { if (!botLPP.visible) return; botLPP.position.y = paras(t) + 0.05 + Math.sin(t * 1.1) * 0.04; botLPP.rotation.z = Math.sin(t * 0.9) * 0.035; botLPP.rotation.x = Math.sin(t * 0.7 + 1) * 0.03 }
+  const kemasBot = (t) => { if (!botLPP.visible) return; botLPP.position.y = paras(t) + 0.02 + Math.sin(t * 1.1) * 0.04; botLPP.rotation.z = Math.sin(t * 0.9) * 0.035; botLPP.rotation.x = Math.sin(t * 0.7 + 1) * 0.03 }
 
   // ---------- Tema waktu: warna langit, cahaya, pasir & laut (boleh beralih perlahan) ----------
   // Ciri pulau (batu, kaki langit, bot) tetap; ciri waktu (bulan, renjer, burung) ikut tema.
