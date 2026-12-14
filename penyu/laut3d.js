@@ -9,6 +9,7 @@
 // melukis, atau peranti terlalu perlahan walaupun resolusi sudah diturunkan,
 // gagal() dipanggil dan pemanggil kembali ke latar 2D yang sedia ada.
 import * as THREE from '../vendor/three-0.187.0/three.module.min.js'
+import { binaBabak } from './babak3d.js'
 
 // Warna kabus = warna latar di ufuk. Shader sendiri menulis warna terus ke
 // skrin (tanpa tukar ruang warna), jadi nilai mentah sRGB digunakan di sana;
@@ -27,7 +28,7 @@ const uKabus = () => ({ uKabusWarna: { value: KABUS }, uKabus: { value: KABUS_TU
 
 // Kedudukan kamera bagi setiap bahagian pembentangan: [kedudukan, pandang ke].
 const ARAS = {
-  intro: [[0, 1.2, 12], [0, 4.5, -10]],
+  intro: [[0, 1.2, 12], [0, 3, -10]], // pandang sedikit ke bawah: babak di terumbu & permukaan kedua-dua kelihatan
   prelude: [[0, 0.6, 11], [0, 3, -10]],
   islands: [[0, 0, 10], [0, 1, -10]],
   years: [[0, -2.2, 9], [0, -3, -10]],
@@ -48,7 +49,7 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   scene.fog = new THREE.FogExp2(KABUS_HEX, KABUS_TUMPAT * 0.8)
   const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 220)
   camera.position.set(0, 1.2, 12)
-  const pandang = new THREE.Vector3(0, 4.5, -10)
+  const pandang = new THREE.Vector3(0, 3, -10)
   const sasarPos = camera.position.clone(), sasarPandang = pandang.clone()
   const buang = [] // geometri, bahan, tekstur untuk dispose()
   const simpan = (x) => { buang.push(x); return x }
@@ -429,8 +430,8 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   ]
   // Penyu lain: cukup dekat supaya tidak hilang dalam kabus, dan (skrin tegak) laluan lebih sempit
   // supaya tidak berenang keluar dari tepi skrin.
-  for (let i = laluan.length; i < (telefon ? 11 : 18); i++) {
-    laluan.push([(rawak() - 0.5) * 22 * sempit, -6 + rawak() * 13, -3 - rawak() * 17, (6 + rawak() * 12) * sempit, 3 + rawak() * 6,
+  for (let i = laluan.length; i < (telefon ? 8 : 14); i++) {
+    laluan.push([(rawak() - 0.5) * 22 * sempit, -3.5 + rawak() * 10.5, -3 - rawak() * 17, (6 + rawak() * 12) * sempit, 3 + rawak() * 6,
       (rawak() < 0.5 ? -1 : 1) * (0.03 + rawak() * 0.04), rawak() * 6.28, 0.6 + rawak() * 0.7])
   }
   const penyu = laluan.map(([x, y, z, rx, rz, w, f, s]) => {
@@ -452,6 +453,8 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     b.position.y = -kuasa * 0.06; b.rotation.x = sapu * 0.05
   }
   const kedudukan = (l, t, out) => out.set(l.x + Math.sin(l.w * t + l.f) * l.rx, l.y + Math.sin(l.w * t * 2.3 + l.f) * 1.4, l.z + Math.cos(l.w * t + l.f) * l.rz)
+  // Lima babak penyu (tidur, makan, bernafas, stesen pembersihan, anak penyu): babak3d.js
+  const babak = binaBabak(THREE, scene, { telefon, simpan, buatPenyu, kayuhPenyu, sembur, GLSL_KABUS, uKabus, masa })
 
   // ---------- Tetikus / jari ----------
   const ndc = new THREE.Vector2(0, 0), ndcSasar = new THREE.Vector2(0, 0)
@@ -511,6 +514,7 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
         p.rotateZ(-Math.sign(l.w) * 0.22)
         kayuhPenyu(p, t, l.f, l.kayuh)
       }
+      babak.kemas(t, dt)
       // Kilat peralihan (naik ke permukaan / terjun) + kecerahan ikut aras.
       kemasGelembung(dt, t)
       malap += (malapSasar - malap) * (1 - Math.exp(-dt * 2.5))

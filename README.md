@@ -63,7 +63,9 @@ dan **PSB**.
   yang diisi).
 - **Mod Pembentangan**: slaid interaktif dengan animasi penyu dan label
   angka pada graf. Boleh dieksport ke **PowerPoint** (PptxGenJS).
-  Latar laut 3D (three.js, `penyu/laut3d.js`) dan peta 3D tiga pulau dari
+  Latar laut 3D (three.js, `penyu/laut3d.js`) dengan lima babak penyu: tidur
+  di bawah batu karang, makan rumpai laut, naik bernafas, stesen pembersihan
+  ikan, anak penyu ke laut lepas (`penyu/babak3d.js`); dan peta 3D tiga pulau dari
   data satelit sebenar (`penyu/peta3d.js`, `assets/peta/`). Kekunci **3**
   hidup/matikan 3D; peranti perlahan atau tanpa WebGL kembali ke latar 2D
   dan kad pulau bergambar secara automatik.
@@ -165,7 +167,7 @@ Rekod mileage dan minyak (Diesel & RON95 bot) bersama resit.
 | `shared/portal.css` | Gaya landing, login dan portal |
 | `shared/backup.js` | Senarai jadual dalam Backup Data (ujian gagal jika ada jadual tertinggal) |
 | `alat/pulih-backup.mjs` | Pulih ZIP backup ke projek Supabase (lihat **Pindah**) |
-| `penyu/` | Penyu Tracker (`index.html`, `manifest.json`; `laut3d.js` latar laut 3D & `peta3d.js` peta pulau 3D untuk Mod Pembentangan) |
+| `penyu/` | Penyu Tracker (`index.html`, `manifest.json`; `laut3d.js` latar laut 3D, `babak3d.js` babak penyu & `peta3d.js` peta pulau 3D untuk Mod Pembentangan) |
 | `minyak/` | Minyak Tracker (`index.html`, `app.js`, `setel.js`, `audit.js` laporan audit, `xl.js` gaya Excel, `style.css`, `manifest.json`, `icons/`) |
 | `.claude/settings.json`, `.claude/hooks/` | Tetapan Claude Code: tool Supabase yang tidak perlu klik kebenaran, dan hook yang menyekat projek Supabase selain PenyuTrack |
 | `tests/`, `.github/workflows/ujian.yml` | Ujian automatik (lihat **Ujian automatik**) |
