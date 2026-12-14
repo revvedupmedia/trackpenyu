@@ -68,9 +68,12 @@ dan **PSB**.
   ikan, anak penyu ke laut lepas (`penyu/babak3d.js`); dan peta 3D tiga pulau dari
   data satelit sebenar (`penyu/peta3d.js`, `assets/peta/`). Selepas pulau
   dipilih, babak pantai (`penyu/pantai3d.js`) mengikut pulau: Talang-Talang
-  Besar waktu malam (bulan, ombak bercahaya, lampu tapak penetasan),
-  Talang-Talang Kecil senja (banyak batu besar), Satang Besar subuh (Gunung
-  Santubong di kaki langit). Pilih tahun sambil penyu
+  Besar waktu malam (bulan, ombak bercahaya, lampu tapak penetasan, renjer
+  meronda dengan lampu suluh merah), Talang-Talang Kecil senja (batu besar, bot
+  LPP berlabuh), Satang Besar subuh (Gunung Santubong di kaki langit, burung
+  laut, matahari naik perlahan). "Ketiga-tiga pulau": satu hari kerja LPP,
+  senja → malam (bertelur, menetas) → subuh (anak penyu ke laut), waktu beralih
+  perlahan ikut slaid. Pilih tahun sambil penyu
   merangkak meninggalkan jejak dan bertelur; laporan menunjukkan lubang sarang
   berisi telur, telur menetas dalam sangkar net tapak penetasan, dan anak penyu
   ke laut. Pokok kelapa, batu & semak ialah model CC0 (`assets/pantai/SUMBER.md`);

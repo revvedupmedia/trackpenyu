@@ -30,24 +30,27 @@ const TEMA = {
     matahari: [-0.62, 0.13, -1], bintang: 0.7, bulan: 0, jerebu: [30, 150, 0.85],
     kering: [0.92, 0.77, 0.56], basah: [0.56, 0.45, 0.34], cetek: [0.26, 0.62, 0.68], dalam: [0.05, 0.21, 0.36], buih: [0.97, 0.95, 0.9],
     langitC: [0.62, 0.66, 0.9], tanahC: [0.85, 0.68, 0.5], hemi: 1.5, mentariC: [1, 0.76, 0.56], mentari: 1.7, isi: 0.7, lampu: 0,
-    bukit: [0.36, 0.3, 0.42], kilat: 1,
+    bukit: [0.36, 0.3, 0.42], kilat: 1, burung: 0,
   },
   malam: {
     ufuk: [0.1, 0.16, 0.3], tengah: [0.05, 0.09, 0.2], atas: [0.01, 0.02, 0.07], sinar: [0.45, 0.55, 0.75], kilau: [0.85, 0.92, 1.0],
     matahari: [0.42, 0.16, -1], bintang: 1.4, bulan: 1, jerebu: [30, 150, 0.85],
     kering: [0.5, 0.55, 0.66], basah: [0.27, 0.32, 0.42], cetek: [0.08, 0.3, 0.38], dalam: [0.02, 0.06, 0.14], buih: [0.45, 1.0, 1.0],
     langitC: [0.42, 0.52, 0.85], tanahC: [0.3, 0.32, 0.42], hemi: 1.25, mentariC: [0.75, 0.85, 1.0], mentari: 1.5, isi: 0.55, lampu: 1,
-    bukit: [0.03, 0.05, 0.1], kilat: -0.5,
+    bukit: [0.03, 0.05, 0.1], kilat: -0.5, burung: 0,
   },
   subuh: {
     ufuk: [1.0, 0.76, 0.66], tengah: [0.7, 0.62, 0.8], atas: [0.28, 0.38, 0.66], sinar: [1.0, 0.68, 0.55], kilau: [1.0, 0.8, 0.68],
     matahari: [0.7, 0.07, -1], bintang: 0.25, bulan: 0, jerebu: [7, 75, 0.9],
     kering: [0.94, 0.85, 0.72], basah: [0.6, 0.52, 0.46], cetek: [0.36, 0.7, 0.64], dalam: [0.12, 0.33, 0.4], buih: [0.98, 0.95, 0.93],
     langitC: [0.78, 0.74, 0.92], tanahC: [0.85, 0.72, 0.66], hemi: 1.55, mentariC: [1, 0.78, 0.7], mentari: 1.55, isi: 0.7, lampu: 0,
-    bukit: [0.5, 0.42, 0.55], kilat: 1,
+    bukit: [0.5, 0.42, 0.55], kilat: 1, burung: 1,
   },
 }
 const TEMA_PULAU = { PTB: 'malam', PTK: 'senja', PSB: 'subuh' }
+// "Ketiga-tiga pulau": satu hari kerja LPP. Penyu naik waktu senja, bertelur & menetas
+// waktu malam, anak penyu dilepaskan waktu subuh. Waktu beralih perlahan ikut slaid.
+const WAKTU_BAHAGIAN = { tahun: 'senja', sarang: 'malam', tetas: 'malam', laut: 'subuh' }
 
 // Pemuat GLB ringkas: hanya mesh statik (kedudukan, normal, indeks, warna bahan).
 // Cukup untuk model CC0 dalam assets/pantai; tiada tekstur, tiada skrip, tiada sambungan.
@@ -114,7 +117,7 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
   // Warna yang berubah ikut waktu: dikongsi oleh langit, pasir & laut (lihat tema()).
   const W = (k) => ({ value: new THREE.Vector3() })
   const U = { uUfuk: W(), uTengah: W(), uAtas: W(), uSinar: W(), uKilau: W(), uKering: W(), uBasah: W(), uCetek: W(), uDalamW: W(), uBuih: W(), uJerebu: W(),
-    uBintang: { value: 0 }, uBulan: { value: 0 }, uLampu: { value: new THREE.Vector4(0, 0, 0, 0) } }
+    uBintang: { value: 0 }, uBulan: { value: 0 }, uLampu: { value: new THREE.Vector4(0, 0, 0, 0) }, uSuluh: { value: new THREE.Vector4(0, 0, 1, 0) } }
   const camera = new THREE.PerspectiveCamera(50, 1, 0.03, 600)
   const masa = { value: 0 }
   const matahari = new THREE.Vector3(-0.62, 0.13, -1).normalize() // matahari (atau bulan) di atas laut
@@ -144,13 +147,12 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
         c = mix(c, uAtas, smoothstep(0.15, 0.7, y));
         float m = max(dot(vD, uMatahari), 0.0);
         c += uSinar * (pow(m, 14.0) * 0.28 + pow(m, 160.0) * 0.45);
-        if (uBulan > 0.5) {
-          // bulan: cakera lebih besar, bertompok halus, dengan lingkaran cahaya
-          vec3 t1 = normalize(cross(uMatahari, vec3(0.0, 1.0, 0.0))), t2 = cross(t1, uMatahari);
-          vec2 q = vec2(dot(vD, t1), dot(vD, t2)) / 0.03;
-          float d = length(q), tompok = 0.86 + 0.14 * sin(q.x * 9.0 + 1.0) * sin(q.y * 7.0 - 0.5);
-          c += vec3(0.95, 0.97, 1.0) * smoothstep(1.0, 0.92, d) * tompok + vec3(0.25, 0.32, 0.45) * exp(-d * 0.9) * 0.5;
-        } else c += vec3(1.0, 0.95, 0.85) * smoothstep(0.9993, 0.9996, m); // cakera matahari
+        // bulan (uBulan = 1): cakera bertompok halus dengan lingkaran cahaya; selainnya cakera matahari
+        vec3 t1 = normalize(cross(uMatahari, vec3(0.0, 1.0, 0.0))), t2 = cross(t1, uMatahari);
+        vec2 q = vec2(dot(vD, t1), dot(vD, t2)) / 0.03;
+        float d = length(q), tompok = 0.86 + 0.14 * sin(q.x * 9.0 + 1.0) * sin(q.y * 7.0 - 0.5);
+        c += (vec3(0.95, 0.97, 1.0) * smoothstep(1.0, 0.92, d) * tompok * step(0.0, dot(vD, uMatahari)) + vec3(0.25, 0.32, 0.45) * exp(-d * 0.9) * 0.5) * uBulan;
+        c += vec3(1.0, 0.95, 0.85) * smoothstep(0.9993, 0.9996, m) * (1.0 - uBulan);
         // bintang di langit atas
         vec2 g = floor(vD.xz / max(vD.y, 0.05) * 60.0);
         float b = step(0.996 - uBintang * 0.003, hash(g)) * smoothstep(0.2, 0.7, y) * (0.6 + 0.4 * sin(uMasa * 2.0 + hash(g + 3.0) * 6.28));
@@ -203,7 +205,7 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
     fragmentShader: `
       varying vec3 vW; varying vec3 vN;
       uniform float uMasa; uniform vec3 uMatahari; uniform sampler2D uJejak; uniform vec4 uJK; uniform vec4 uLubang; uniform float uGelap;
-      uniform vec3 uKering; uniform vec3 uBasah; uniform vec4 uLampu;
+      uniform vec3 uKering; uniform vec3 uBasah; uniform vec4 uLampu; uniform vec4 uSuluh;
       ${GLSL_PARAS}
       ${GLSL_UFUK}
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -231,6 +233,8 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
         c += uKilau * pow(max(dot(vec3(0.0, 1.0, 0.0), h), 0.0), 60.0) * b * 0.5;
         // lampu tapak penetasan (malam): cahaya hangat di atas pasir
         if (uLampu.w > 0.0) { float dl = length(vW - uLampu.xyz); c += vec3(1.0, 0.62, 0.3) * uLampu.w * 1.1 / (1.0 + dl * dl * 0.6); }
+        // lampu suluh merah renjer (merah tidak mengganggu penyu)
+        if (uSuluh.w > 0.0) { float ds = length(vW.xz - uSuluh.xy); c += vec3(1.0, 0.1, 0.05) * uSuluh.w * smoothstep(uSuluh.z, 0.0, ds) * 1.1; }
         gl_FragColor = vec4(jerebu(c * uGelap, vW), 1.0);
       }`,
   }))
@@ -667,13 +671,14 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
     // tiba di sarang dari pemandangan lain: telur mula jatuh satu demi satu (masa dikira pada bingkai seterusnya)
     if (nama === 'sarang') telurTunda = arasKini === 'sarang' ? 0.5 : 1.3 // setiap slaid sarang: telur jatuh semula
     if (nama === 'tahun') { telurMula = null; telurTunda = null }
+    if (pulauKod === 'ALL' && temaNama) pindahTema(WAKTU_BAHAGIAN[nama] || 'senja', 2.8)
     arasKini = nama
   }
 
   function kemas(dt, t, ndc) {
     masa.value = t
     if (telurTunda != null) { telurMula = t + telurTunda; telurTunda = null }
-    if (bot.visible) botM.opacity = 0.65 + 0.35 * Math.sin(t * 1.7)
+    kemasTema(t); kemasRenjer(t); kemasBurung(t); kemasBot(t)
     kemasPerangkak(t); kemasIbu(t); kemasPenggali(t); kemasTetas(t, dt); kemasLepas(t); kemasButir(dt)
     if (jejakKotor) { jejakTeks.needsUpdate = true; jejakKotor = false }
     // pohon kelapa bergoyang ditiup angin
@@ -690,31 +695,145 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
   function ubahSaiz(w, h) { camera.aspect = w / h; camera.fov = w / h < 0.8 ? 68 : 50; camera.updateProjectionMatrix() }
   const BAHAGIAN = ['sarang', 'sarang', 'sarang', 'tetas', 'laut', 'laut', 'laut']
 
-  // Tukar rupa pantai ikut pulau: waktu (langit, cahaya, warna pasir & laut), batu, kaki langit.
-  let temaKini = null
-  function tema(kod) {
-    const T = TEMA[TEMA_PULAU[kod] || 'senja']
-    const sr = (c, [r, g, b]) => c.setRGB(r, g, b, THREE.SRGBColorSpace)
-    const peta = { uUfuk: 'ufuk', uTengah: 'tengah', uAtas: 'atas', uSinar: 'sinar', uKilau: 'kilau', uKering: 'kering', uBasah: 'basah', uCetek: 'cetek', uDalamW: 'dalam', uBuih: 'buih', uJerebu: 'jerebu' }
-    for (const k in peta) U[k].value.fromArray(T[peta[k]])
+  // ---------- Renjer meronda dengan lampu suluh merah (waktu malam) ----------
+  const renjer = new THREE.Group()
+  {
+    const baju = simpan(new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(0.42, 0.45, 0.3, THREE.SRGBColorSpace), roughness: 0.9 }))
+    const seluar = simpan(new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(0.16, 0.2, 0.17, THREE.SRGBColorSpace), roughness: 0.9 }))
+    const kulit = simpan(new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(0.55, 0.38, 0.27, THREE.SRGBColorSpace), roughness: 0.8 }))
+    const topi = simpan(new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(0.12, 0.22, 0.16, THREE.SRGBColorSpace), roughness: 0.9 }))
+    const kaki = simpan(new THREE.CylinderGeometry(0.07, 0.06, 0.82, 8)); kaki.translate(0, -0.41, 0)
+    const lengan = simpan(new THREE.CylinderGeometry(0.05, 0.045, 0.62, 8)); lengan.translate(0, -0.31, 0)
+    const m = (g, mat, x, y, z) => { const o = new THREE.Mesh(g, mat); o.position.set(x, y, z); renjer.add(o); return o }
+    renjer.userData.kaki = [m(kaki, seluar, -0.1, 0.86, 0), m(kaki, seluar, 0.1, 0.86, 0)]
+    m(simpan(new THREE.CylinderGeometry(0.19, 0.16, 0.62, 10)), baju, 0, 1.17, 0)
+    m(simpan(new THREE.SphereGeometry(0.11, 12, 10)), kulit, 0, 1.6, 0)
+    m(simpan(new THREE.CylinderGeometry(0.13, 0.13, 0.06, 12)), topi, 0, 1.69, 0)
+    m(simpan(new THREE.BoxGeometry(0.2, 0.025, 0.12)), topi, 0, 1.67, 0.1) // muncung topi
+    const lk = m(lengan, baju, -0.24, 1.44, 0); lk.rotation.x = 0.15; renjer.userData.lenganKiri = lk
+    const lkn = m(lengan, baju, 0.24, 1.44, 0); lkn.rotation.x = -0.9 // tangan kanan menghala lampu ke pasir
+    const suluh = new THREE.Mesh(simpan(new THREE.SphereGeometry(0.035, 8, 6)), simpan(new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(1, 0.15, 0.08, THREE.SRGBColorSpace) })))
+    suluh.position.set(0, -0.62, 0); lkn.add(suluh)
+  }
+  renjer.visible = false; scene.add(renjer)
+  // Meronda di belakang laluan penyu, ulang-alik (tidak menghampiri penyu yang sedang bertelur).
+  const RONDA = telefon ? [-5, 5, 3.4] : [-12, 13, 2.6]
+  function kemasRenjer(t) {
+    if (!renjer.visible) { U.uSuluh.value.w = 0; return }
+    const [x0, x1, z] = RONDA, lebar = x1 - x0, tempoh = lebar / 0.45
+    const u = (t % (tempoh * 2)) / tempoh, ke = u < 1, x = ke ? x0 + u * lebar : x1 - (u - 1) * lebar
+    const zz = z + Math.sin(x * 0.35) * 0.4
+    renjer.position.set(x, tinggi(x, zz), zz); renjer.rotation.y = ke ? Math.PI / 2 : -Math.PI / 2
+    const ph = t * 5.6, [kk, kn] = renjer.userData.kaki
+    kk.rotation.x = Math.sin(ph) * 0.45; kn.rotation.x = -Math.sin(ph) * 0.45
+    renjer.userData.lenganKiri.rotation.x = -Math.sin(ph) * 0.35
+    // titik cahaya merah di pasir, 1.6 m di hadapan, bergoyang sedikit
+    const dx = (ke ? 1 : -1) * 1.6, sway = Math.sin(t * 0.9) * 0.5
+    U.uSuluh.value.set(x + dx, zz - 0.6 + sway, 1.3, temaSemasa.lampu)
+  }
+
+  // ---------- Burung laut terbang melintas langit (waktu subuh) ----------
+  const burung = []
+  {
+    const sayap = simpan(new THREE.BufferGeometry())
+    sayap.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0.25, 0, 0, -0.15, 0, 0, -0.1, 0, 1]), 3))
+    const matB = simpan(new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(0.22, 0.17, 0.25, THREE.SRGBColorSpace), side: THREE.DoubleSide, fog: false }))
+    for (let i = 0; i < (telefon ? 5 : 8); i++) {
+      const g = new THREE.Group(), ka = new THREE.Mesh(sayap, matB), ki = new THREE.Mesh(sayap, matB); ki.scale.z = -1 // sayap ke sisi (arah terbang +x)
+      g.add(ka, ki); g.add(new THREE.Mesh(simpan(new THREE.SphereGeometry(0.12, 6, 4)), matB))
+      g.userData = { ka, ki, fasa: rawak() * 6.28, y: 9 + rawak() * 9, z: -28 - rawak() * 40, laju: 3 + rawak() * 2, x0: rawak() * 200, s: 0.8 + rawak() * 0.6 }
+      g.scale.setScalar(g.userData.s * 1.6); g.visible = false; scene.add(g); burung.push(g)
+    }
+  }
+  function kemasBurung(t) {
+    const on = temaSemasa.burung > 0.5
+    for (const b of burung) {
+      b.visible = on; if (!on) continue
+      const d = b.userData, x = ((d.x0 + t * d.laju) % 200) - 100
+      b.position.set(x, d.y + Math.sin(t * 0.7 + d.fasa) * 0.8, d.z); b.rotation.set(0, 0, Math.sin(t * 0.5 + d.fasa) * 0.08)
+      const k = Math.sin(t * 7 + d.fasa) * 0.6
+      d.ka.rotation.x = k; d.ki.rotation.x = -k
+    }
+  }
+
+  // ---------- Bot LPP berlabuh dekat pantai (Talang-Talang Kecil) ----------
+  const botLPP = new THREE.Group()
+  {
+    // badan bot: kotak ditiruskan ke haluan (+x) dan dinaikkan sedikit di hadapan
+    const badan = simpan(new THREE.BoxGeometry(4.6, 0.7, 1.6, 12, 2, 4)), p = badan.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), f = Math.max(0, x / 2.3)
+      const sempit = 1 - f * f * 0.95, bawah = y < 0 ? 0.55 : 1
+      p.setZ(i, p.getZ(i) * sempit * bawah); p.setY(i, y + f * f * 0.25)
+    }
+    badan.computeVertexNormals()
+    const putih = simpan(new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(0.93, 0.93, 0.9, THREE.SRGBColorSpace), roughness: 0.5 }))
+    const biru = simpan(new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(0.1, 0.32, 0.55, THREE.SRGBColorSpace), roughness: 0.6 }))
+    const gelap = simpan(new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(0.12, 0.13, 0.14, THREE.SRGBColorSpace), roughness: 0.7 }))
+    botLPP.add(new THREE.Mesh(badan, putih))
+    const jalur = new THREE.Mesh(simpan(new THREE.BoxGeometry(3.9, 0.12, 1.62)), biru); jalur.position.set(-0.3, 0.12, 0); botLPP.add(jalur)
+    const lantai = new THREE.Mesh(simpan(new THREE.BoxGeometry(3.2, 0.05, 1.2)), gelap); lantai.position.set(-0.45, 0.3, 0); botLPP.add(lantai)
+    const enjin = new THREE.Mesh(simpan(new THREE.BoxGeometry(0.35, 0.55, 0.3)), gelap); enjin.position.set(-2.45, 0.45, 0); botLPP.add(enjin)
+    const bumbung = new THREE.Mesh(simpan(new THREE.BoxGeometry(1.3, 0.06, 1.3)), biru); bumbung.position.set(-0.6, 1.45, 0); botLPP.add(bumbung)
+    for (const [x, z] of [[-1.15, -0.55], [-1.15, 0.55], [-0.05, -0.55], [-0.05, 0.55]]) {
+      const t = new THREE.Mesh(geoTiang, gelap); t.scale.set(0.6, 1.15, 0.6); t.position.set(x, 0.9, z); botLPP.add(t)
+    }
+    // tali sauh ke dasar
+    const tali = new THREE.Mesh(simpan(new THREE.CylinderGeometry(0.012, 0.012, 2.2, 4)), gelap); tali.position.set(2.5, -0.4, 0); tali.rotation.z = 0.9; botLPP.add(tali)
+  }
+  const BOT = telefon ? [3.2, -7.5, 0.5] : [8.5, -6.2, 0.45]
+  botLPP.position.set(BOT[0], 0, BOT[1]); botLPP.rotation.y = BOT[2]; botLPP.scale.setScalar(0.9); botLPP.visible = false; scene.add(botLPP)
+  const kemasBot = (t) => { if (!botLPP.visible) return; botLPP.position.y = paras(t) + 0.05 + Math.sin(t * 1.1) * 0.04; botLPP.rotation.z = Math.sin(t * 0.9) * 0.035; botLPP.rotation.x = Math.sin(t * 0.7 + 1) * 0.03 }
+
+  // ---------- Tema waktu: warna langit, cahaya, pasir & laut (boleh beralih perlahan) ----------
+  // Ciri pulau (batu, kaki langit, bot) tetap; ciri waktu (bulan, renjer, burung) ikut tema.
+  let temaNama = null, pulauKod = null, peralihan = null, subuhMula = 0
+  const temaSemasa = JSON.parse(JSON.stringify(TEMA.senja))
+  const sr = (c, [r, g, b]) => c.setRGB(r, g, b, THREE.SRGBColorSpace)
+  const PETA_U = { uUfuk: 'ufuk', uTengah: 'tengah', uAtas: 'atas', uSinar: 'sinar', uKilau: 'kilau', uKering: 'kering', uBasah: 'basah', uCetek: 'cetek', uDalamW: 'dalam', uBuih: 'buih', uJerebu: 'jerebu' }
+  const campur = (a, b, f) => Array.isArray(a) ? a.map((x, i) => x + (b[i] - x) * f) : a + (b - a) * f
+  function terapkan(T, t = 0) {
+    for (const k in PETA_U) U[k].value.fromArray(T[PETA_U[k]])
     U.uBintang.value = T.bintang; U.uBulan.value = T.bulan
-    matahari.set(...T.matahari).normalize(); mentari.position.copy(matahari).multiplyScalar(50)
+    // subuh: matahari naik perlahan sepanjang babak
+    const naik = T.burung > 0.5 ? Math.min(0.14, Math.max(0, t - subuhMula) * 0.0016) : 0
+    matahari.set(T.matahari[0], T.matahari[1] + naik, T.matahari[2]).normalize(); mentari.position.copy(matahari).multiplyScalar(50)
     sr(scene.fog.color, T.ufuk); scene.fog.near = T.jerebu[0] + 10; scene.fog.far = T.jerebu[0] + T.jerebu[1] + 20
     sr(hemi.color, T.langitC); sr(hemi.groundColor, T.tanahC); hemi.intensity = T.hemi
     sr(mentari.color, T.mentariC); mentari.intensity = T.mentari; isi.intensity = T.isi
-    // butiran pasir sewarna pasir pulau
     butirM.color.setRGB(T.kering[0] * 0.92, T.kering[1] * 0.92, T.kering[2] * 0.92, THREE.SRGBColorSpace)
-    // siluet: campuran warna bukit & ufuk (yang jauh lebih pudar)
-    const campur = (a, b, f) => a.map((x, i) => x + (b[i] - x) * f)
     sr(matBukit.color, campur(T.bukit, T.ufuk, 0.35)); sr(matBukitJauh.color, campur(T.bukit, T.ufuk, 0.6))
+    bot.visible = T.lampu > 0.05; botM.opacity = T.lampu * (0.65 + 0.35 * Math.sin(t * 1.7))
+    lampu.visible = T.lampu > 0.05; cahayaLampu.intensity = T.lampu * 5
+    U.uLampu.value.w = T.lampu
+    renjer.visible = T.lampu > 0.5
+  }
+  function pindahTema(nama, tempoh = 0) {
+    if (nama === temaNama) return
+    if (TEMA[nama].burung > 0.5) subuhMula = masa.value
+    temaNama = nama
+    if (!tempoh) { Object.assign(temaSemasa, JSON.parse(JSON.stringify(TEMA[nama]))); peralihan = null; terapkan(temaSemasa, masa.value); return }
+    peralihan = { dari: JSON.parse(JSON.stringify(temaSemasa)), ke: TEMA[nama], mula: masa.value, tempoh }
+  }
+  function kemasTema(t) {
+    if (peralihan) {
+      const f = Math.min(1, (t - peralihan.mula) / peralihan.tempoh), e = f * f * (3 - 2 * f)
+      for (const k in peralihan.ke) temaSemasa[k] = campur(peralihan.dari[k], peralihan.ke[k], e)
+      if (f >= 1) peralihan = null
+    }
+    terapkan(temaSemasa, t)
+  }
+  // Tukar rupa pantai ikut pulau: ciri pulau + waktu (ketiga-tiga pulau: waktu ikut slaid).
+  function tema(kod) {
+    pulauKod = kod
     const p = BATU[kod] ? kod : 'PTK'
     for (const k in BATU) BATU[k].visible = k === p
     for (const k in UFUK_PULAU) for (const m of UFUK_PULAU[k]) m.visible = k === p
-    bot.visible = T.lampu > 0
-    lampu.visible = T.lampu > 0; cahayaLampu.intensity = T.lampu * 5
+    botLPP.visible = p === 'PTK'
     cahayaLampu.updateWorldMatrix(true, false); const lp = v3(0, 0, 0).applyMatrix4(cahayaLampu.matrixWorld)
-    U.uLampu.value.set(lp.x, lp.y, lp.z, T.lampu)
-    temaKini = T
+    U.uLampu.value.set(lp.x, lp.y, lp.z, 0)
+    temaNama = null
+    pindahTema(kod === 'ALL' ? WAKTU_BAHAGIAN[arasKini] || 'senja' : TEMA_PULAU[kod] || 'senja')
   }
   tema(null)
 
@@ -725,11 +844,12 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
       if (kod !== undefined) tema(kod)
       arasKini = ''
       if (aras === 'report') ke(BAHAGIAN[sek] || 'sarang', sek); else ke('tahun')
+      if (pulauKod === 'ALL') { temaNama = null; pindahTema(WAKTU_BAHAGIAN[arasKini] || 'senja') } // tiba terus pada waktu slaid
       kam.pos.copy(sasarPos).add(v3(0, 18, 12)); kam.sasar.copy(sasarPandang).add(v3(0, -1, -4))
     },
     tema,
     // Kilat peralihan: putih (siang/senja/subuh) atau gelap (malam).
-    kilatUntuk: (kod) => TEMA[TEMA_PULAU[kod] || 'senja'].kilat,
+    kilatUntuk: (kod) => TEMA[kod === 'ALL' ? 'senja' : TEMA_PULAU[kod] || 'senja'].kilat,
     aras(aras) { if (aras === 'years') ke('tahun'); else if (aras === 'report' && arasKini === 'tahun') ke('sarang', 0) },
     seksyen(i) { ke(BAHAGIAN[i] || 'sarang', i) },
     henti() { for (const x of buang) x.dispose?.() },
