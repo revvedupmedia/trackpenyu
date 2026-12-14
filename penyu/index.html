@@ -4482,7 +4482,8 @@ async function openPresentation(opts = {}) {
   }
   function crumb() {
     laut?.setAras(S.level)
-    if (S.level !== 'islands') { $('#presPins').innerHTML = ''; root.classList.remove('pzum') }
+    // pzum dibuang selepas skrin lama pudar: jika tidak, menu pulau muncul semula sekejap semasa terjun.
+    if (S.level !== 'islands') { $('#presPins').innerHTML = ''; setTimeout(() => { if (S.level !== 'islands') root.classList.remove('pzum') }, 1200) }
     const parts = ['<b>Lembaga Pengurusan Penyu</b>']
     if (S.island && (S.level === 'years' || S.level === 'report')) parts.push('› ' + presEsc(islandOf(S.island).name))
     if (S.level === 'report') parts.push(`› <b>${S.year}</b> › ${PRES_SECTIONS[S.sec]}`)

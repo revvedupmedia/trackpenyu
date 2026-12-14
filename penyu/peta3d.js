@@ -131,26 +131,92 @@ export async function binaPeta(THREE, renderer, { telefon = false, buatPenyu, ka
   for (const [k, p] of Object.entries(PULAU)) { const [x, z] = xz(p.lon, p.lat); titik[k] = new THREE.Vector3(x, KM(p.tinggi), z) }
   const tengahPulau = new THREE.Vector3().addVectors(titik.PTB, titik.PSB).multiplyScalar(0.5).setY(0)
 
-  // Penyu yang berenang ke tiga pulau ("Ketiga-tiga Pulau").
+  // "Ketiga-tiga Pulau": seekor penyu keluar dari setiap pulau, berenang ke tengah laut
+  // dengan jejak cahaya, lalu bertemu.
   const cahaya = new THREE.DirectionalLight(0xfff6e0, 2.2); cahaya.position.copy(matahari).multiplyScalar(50); scene.add(cahaya)
   scene.add(new THREE.HemisphereLight(0xcfeeff, 0x1d3a3a, 1.2))
-  const penyu = buatPenyu(); penyu.scale.setScalar(0.16); penyu.visible = false; scene.add(penyu)
-  const [ax, az] = xz(109.83, 1.955), [bx, bz] = xz(110.02, 1.87), [cx, cz] = xz(110.21, 1.80)
-  const laluan = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(ax, 0, az),
-    titik.PTB.clone().setY(0).add(new THREE.Vector3(0.9, 0, -0.6)),
-    titik.PTB.clone().setY(0).add(new THREE.Vector3(0.7, 0, 0.9)),
-    titik.PTK.clone().setY(0).add(new THREE.Vector3(0.7, 0, 0.5)),
-    new THREE.Vector3(bx, 0, bz),
-    titik.PSB.clone().setY(0).add(new THREE.Vector3(-0.2, 0, -1.2)),
-    titik.PSB.clone().setY(0).add(new THREE.Vector3(1.1, 0, 0.2)),
-    new THREE.Vector3(cx, 0, cz),
-  ], false, 'centripetal')
+  const temu = tengahPulau.clone()
+  const titikCahaya = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64
+    const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32)
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)')
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64)
+    return simpan(new THREE.CanvasTexture(c))
+  })()
+  const N = 48, WARNA = new THREE.Color(0.35, 0.95, 1.0)
+  // [pulau, lengkok laluan, jarak mula dari puncak, tempat berhenti di sekeliling titik temu]
+  const rombongan = [['PTB', -2.2, 1.3, [-1.1, -1.0]], ['PTK', 2.2, 1.3, [-1.1, 1.1]], ['PSB', 1.6, 2.1, [1.5, 0.1]]].map(([k, bengkok, jarakPantai, [ox, oz]], i) => {
+    const pulau = titik[k].clone().setY(0)
+    const arah = temu.clone().sub(pulau).normalize(), sisi = new THREE.Vector3(-arah.z, 0, arah.x)
+    const mula = pulau.clone().addScaledVector(arah, jarakPantai)
+    // Laluan dibina semula ikut saiz penyu (b): tempat berhenti dijarakkan supaya penyu tidak bertindih.
+    const laluan = (b) => {
+      const akhir = temu.clone().add(new THREE.Vector3(ox * b, 0, oz * b))
+      // Titik kawal di belakang tempat berhenti: penyu tiba menghadap titik temu.
+      const kawal = akhir.clone().addScaledVector(akhir.clone().sub(temu).normalize(), mula.distanceTo(akhir) * 0.45).addScaledVector(sisi, bengkok)
+      return new THREE.QuadraticBezierCurve3(mula, kawal, akhir)
+    }
+    const p = buatPenyu(); p.scale.setScalar(0.55); p.visible = false; scene.add(p)
+    // Jejak cahaya: reben rata di permukaan air, pudar ke ekor.
+    const geo = simpan(new THREE.BufferGeometry())
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 2 * 3), 3))
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 2 * 3), 3))
+    const idx = []
+    for (let j = 0; j < N - 1; j++) { const q = j * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2) }
+    geo.setIndex(idx)
+    const jejak = new THREE.Mesh(geo, simpan(new THREE.MeshBasicMaterial({
+      vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide })))
+    jejak.frustumCulled = false; jejak.visible = false; scene.add(jejak)
+    const sinar = new THREE.Sprite(simpan(new THREE.SpriteMaterial({ map: titikCahaya, color: WARNA, transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false, fog: false })))
+    sinar.scale.setScalar(2.6); sinar.visible = false; scene.add(sinar)
+    return { p, laluan, lengkung: laluan(1), jejak, sinar, fasa: i * 1.7 }
+  })
+  const gelang = new THREE.Mesh(simpan(new THREE.RingGeometry(0.85, 1, 72)), simpan(new THREE.MeshBasicMaterial({
+    color: WARNA, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide })))
+  gelang.rotation.x = -Math.PI / 2; gelang.position.copy(temu).setY(0.04); gelang.visible = false; scene.add(gelang)
+  const RENANG = 3.0, SELEPAS = 0.8 // saat berenang; saat selepas bertemu sebelum terjun
+  let renang = null // { mula, ok }
+  let sorokPada = 0 // masa penyu disorok semasa terjun (kamera tidak menembusi penyu)
+  let besar = 1 // skrin tegak (telefon): kamera lebih jauh, jadi penyu & jejak dibesarkan
+  const ta = new THREE.Vector3(), tb = new THREE.Vector3(), tc = new THREE.Vector3()
+  function sembunyiRombongan() {
+    renang = null; sorokPada = 0; gelang.visible = false
+    for (const r of rombongan) r.p.visible = r.jejak.visible = r.sinar.visible = false
+  }
+  function kemasRombongan(t) {
+    const s = t - renang.mula, f = Math.min(1, s / RENANG), u = 0.5 - 0.5 * Math.cos(Math.PI * f)
+    const lepas = Math.max(0, s - RENANG), kuat = 1 - Math.min(1, lepas / SELEPAS) * 0.6
+    for (const r of rombongan) {
+      const { p, lengkung, jejak, sinar } = r
+      lengkung.getPoint(u, ta); lengkung.getTangent(Math.min(u, 0.999), tb)
+      p.position.copy(ta).setY(0.05); p.lookAt(tc.copy(ta).setY(0.05).add(tb))
+      kayuhPenyu(p, t * 1.6, r.fasa, f < 1 ? 2.4 : 1.2)
+      sinar.position.copy(ta).setY(0.08); sinar.material.opacity = 0.55 * kuat
+      // Reben dari ekor (u0) ke kepala (u).
+      const u0 = Math.max(0, u - 0.5), pos = jejak.geometry.attributes.position, wr = jejak.geometry.attributes.color
+      for (let j = 0; j < N; j++) {
+        const a = j / (N - 1), uu = u0 + (u - u0) * a
+        lengkung.getPoint(uu, ta); lengkung.getTangent(Math.min(Math.max(uu, 0.001), 0.999), tb)
+        const lebar = (0.08 + 0.42 * a) * besar * (u > 0.001 ? 1 : 0)
+        const nx = -tb.z * lebar, nz = tb.x * lebar
+        pos.setXYZ(j * 2, ta.x + nx, 0.03, ta.z + nz); pos.setXYZ(j * 2 + 1, ta.x - nx, 0.03, ta.z - nz)
+        const c = Math.pow(a, 1.6) * kuat
+        wr.setXYZ(j * 2, WARNA.r * c, WARNA.g * c, WARNA.b * c); wr.setXYZ(j * 2 + 1, WARNA.r * c, WARNA.g * c, WARNA.b * c)
+      }
+      pos.needsUpdate = wr.needsUpdate = true
+    }
+    // Gelombang cahaya bila bertemu.
+    if (lepas > 0) {
+      const g = Math.min(1, lepas / SELEPAS)
+      gelang.visible = true; gelang.scale.setScalar(1.5 + g * 6); gelang.material.opacity = 1 - g
+    }
+    if (lepas >= SELEPAS && renang.ok) { const ok = renang.ok; renang.ok = null; ok() }
+  }
 
   // ---------- Kamera ----------
   const kam = { pos: new THREE.Vector3(), sasar: new THREE.Vector3() }
   let gerak = null // { dari, ke, mula, tempoh, ok, jalan }
-  let ikutPenyu = null
   const lancar = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2
   function poseAtas() {
     // Muatkan ketiga-tiga pulau dalam skrin (lebar atau tinggi, ikut nisbah skrin).
@@ -181,19 +247,11 @@ export async function binaPeta(THREE, renderer, { telefon = false, buatPenyu, ka
       kam.sasar.lerpVectors(gerak.dariSasar, gerak.ke.sasar, e)
       if (f >= 1) { const ok = gerak.ok; gerak = null; ok() }
     }
-    if (ikutPenyu) {
-      const f = Math.min(1, (t - ikutPenyu.mula) / ikutPenyu.tempoh), u = lancar(f) * 0.985 + 0.0075
-      const p = laluan.getPointAt(u), d = laluan.getTangentAt(u)
-      penyu.position.copy(p).setY(0.012)
-      penyu.lookAt(p.clone().add(d))
-      kayuhPenyu(penyu, t * 1.4, 0)
-      const ingin = p.clone().add(d.clone().multiplyScalar(-3.6)).add(new THREE.Vector3(0.8, 2.6, 0))
-      kam.pos.lerp(ingin, 1 - Math.exp(-dt * 2.5)); kam.sasar.lerp(p.clone().add(d.clone().multiplyScalar(2.5)), 1 - Math.exp(-dt * 3))
-      if (f >= 1) { const ok = ikutPenyu.ok; ikutPenyu = null; ok() }
-    }
+    if (renang) kemasRombongan(t)
+    if (sorokPada && t >= sorokPada) sembunyiRombongan()
     idle += dt
     camera.position.copy(kam.pos)
-    if (!gerak && !ikutPenyu) camera.position.x += Math.sin(idle * 0.12) * 0.25 + ndc.x * 0.5
+    if (!gerak && !renang) camera.position.x += Math.sin(idle * 0.12) * 0.25 + ndc.x * 0.5
     camera.lookAt(kam.sasar.x + ndc.x * 0.3, kam.sasar.y + ndc.y * 0.2, kam.sasar.z)
     // Satah hampir ikut ketinggian kamera: ketepatan kedalaman lebih baik (elak berkelip).
     const hampir = Math.min(2, Math.max(0.05, camera.position.y * 0.02))
@@ -206,22 +264,32 @@ export async function binaPeta(THREE, renderer, { telefon = false, buatPenyu, ka
     scene, camera, kemas, ubahSaiz,
     // Masuk dari laut: kamera dari tinggi turun ke pandangan tiga pulau.
     masuk() {
-      penyu.visible = false; ikutPenyu = null
+      sembunyiRombongan()
       const a = poseAtas()
       kam.pos.copy(a.pos).add(new THREE.Vector3(0, a.pos.y * 0.9, -a.pos.z * 0.4)); kam.sasar.copy(a.sasar)
       return terbang(a, 2.4)
     },
-    keAtas() { penyu.visible = false; ikutPenyu = null; return terbang(poseAtas(), 1.6) },
+    keAtas() { sembunyiRombongan(); return terbang(poseAtas(), 1.6) },
     async pilih(k) {
       if (k === 'ALL') {
-        penyu.visible = true
-        await new Promise((ok) => { ikutPenyu = { mula: masa.value, tempoh: telefon ? 7.5 : 8.5, ok } })
-        return terbang(poseAtas(), 1.4)
+        sembunyiRombongan()
+        besar = camera.aspect < 0.8 ? 1.8 : 1
+        for (const r of rombongan) {
+          r.p.visible = r.jejak.visible = r.sinar.visible = true
+          r.lengkung = r.laluan(besar); r.p.scale.setScalar(0.55 * besar); r.sinar.scale.setScalar(2.6 * besar)
+        }
+        // Kamera kekal di atas, mara perlahan ke titik pertemuan.
+        const a = poseAtas()
+        // Skrin tegak: sasaran sedikit ke utara supaya tepi selatan peta tidak kelihatan.
+        const sasar = temu.clone().add(new THREE.Vector3(0, 0, besar > 1 ? -3 : 0))
+        terbang({ pos: sasar.clone().add(a.pos.clone().sub(a.sasar).multiplyScalar(besar > 1 ? 0.5 : 0.6)), sasar }, RENANG + SELEPAS)
+        return new Promise((ok) => { renang = { mula: masa.value, ok } })
       }
       return terbang(posePulau(k), 2.4, 1.2)
     },
     // Terjun ke laut: kamera merendah ke permukaan air.
     terjun() {
+      if (renang || rombongan[0].p.visible) sorokPada = masa.value + 0.35
       const s = kam.sasar.clone().setY(0)
       return terbang({ pos: s.clone().add(new THREE.Vector3(0, 0.15, 0.4)), sasar: s.clone().add(new THREE.Vector3(0, -0.5, -0.6)) }, 0.7)
     },
