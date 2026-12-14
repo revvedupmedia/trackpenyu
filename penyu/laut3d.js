@@ -210,62 +210,160 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   zarah.frustumCulled = false
   scene.add(zarah)
 
-  // ---------- Penyu ----------
-  scene.add(new THREE.HemisphereLight(0x9fe8ff, 0x03141a, 1.4))
-  const cahaya = new THREE.DirectionalLight(0xc8f8ff, 1.6)
+  // ---------- Penyu hijau (Chelonia mydas) ----------
+  // Model dibina sendiri dalam kod (tiada fail model luar): tempurung bersisik
+  // ikut corak penyu hijau, perut kuning pucat, kepala bersisik, sirip dayung
+  // panjang yang "terbang" seperti penyu hijau sebenar berenang.
+  scene.add(new THREE.HemisphereLight(0xaef0ff, 0x08202a, 1.5))
+  const cahaya = new THREE.DirectionalLight(0xd8fbff, 1.9)
   cahaya.position.set(-4, 20, 6)
   scene.add(cahaya)
 
-  // Corak sisik tempurung (dilukis sekali pada kanvas).
-  const kt = document.createElement('canvas'); kt.width = kt.height = 256
-  const kx = kt.getContext('2d')
-  kx.fillStyle = '#4d6b45'; kx.fillRect(0, 0, 256, 256)
-  kx.strokeStyle = 'rgba(20,35,22,.85)'; kx.lineWidth = 5
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) {
-    const cx = c * 52 + (r % 2) * 26 + 10, cy = r * 64 + 32
-    kx.fillStyle = `rgba(${110 + (c * 13 % 40)},${120 + (r * 17 % 30)},70,.35)`
-    kx.beginPath()
-    for (let s = 0; s < 6; s++) { const a = s / 6 * Math.PI * 2 + Math.PI / 6; kx.lineTo(cx + Math.cos(a) * 27, cy + Math.sin(a) * 30) }
-    kx.closePath(); kx.fill(); kx.stroke()
+  // Bentuk tempurung dari atas: lebar di hadapan, tirus ke belakang.
+  const lebarT = (t) => t < 0 ? 1 - 0.3 * Math.pow(-t, 1.6) : 1 - 0.1 * t * t
+  const kanvas = (n, lukis) => {
+    const c = document.createElement('canvas'); c.width = c.height = n
+    lukis(c.getContext('2d'), n)
+    const t = simpan(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4
+    return t
   }
-  const teksturTempurung = simpan(new THREE.CanvasTexture(kt))
-  teksturTempurung.colorSpace = THREE.SRGBColorSpace
-  const matTempurung = simpan(new THREE.MeshStandardMaterial({ map: teksturTempurung, roughness: 0.75, emissive: 0x062419, emissiveIntensity: 0.6 }))
-  const matKulit = simpan(new THREE.MeshStandardMaterial({ color: 0x6f8f68, roughness: 0.85, emissive: 0x0a2a20, emissiveIntensity: 0.5 }))
-  const sfera = simpan(new THREE.SphereGeometry(1, 22, 14))
+  // Corak sisik tempurung dalam ruang UV (u = melintang, v = membujur; v=1 kepala).
+  const teksturTempurung = kanvas(512, (x, n) => {
+    const uv = (sx, t) => [(0.5 + 0.5 * sx * lebarT(t)) * n, (1 - (0.5 + 0.5 * t)) * n]
+    const poli = (titik, warna) => {
+      const jalur = new Path2D()
+      for (let i = 0; i < titik.length; i++) {
+        const [a0, b0] = titik[i], [a1, b1] = titik[(i + 1) % titik.length]
+        for (let k = 0; k < 6; k++) { const f = k / 6; jalur.lineTo(...uv(a0 + (a1 - a0) * f, b0 + (b1 - b0) * f)) }
+      }
+      jalur.closePath()
+      const [cx, cy] = uv(titik.reduce((s, p) => s + p[0], 0) / titik.length, titik.reduce((s, p) => s + p[1], 0) / titik.length)
+      const g = x.createRadialGradient(cx, cy, 2, cx, cy, n * 0.16)
+      g.addColorStop(0, warna[0]); g.addColorStop(0.55, warna[1]); g.addColorStop(1, warna[2])
+      x.fillStyle = g; x.fill(jalur)
+      // jalur memancar khas penyu hijau
+      x.save(); x.clip(jalur)
+      for (let j = 0; j < 22; j++) {
+        const sd = j / 22 * Math.PI * 2 + Math.random() * 0.25, r0 = n * (0.02 + Math.random() * 0.03)
+        x.strokeStyle = `rgba(${Math.random() < .65 ? '30,20,8' : '150,120,60'},${0.06 + Math.random() * 0.1})`
+        x.lineWidth = 1.5 + Math.random() * 4
+        x.beginPath(); x.moveTo(cx + Math.cos(sd) * r0, cy + Math.sin(sd) * r0); x.lineTo(cx + Math.cos(sd) * n * 0.17, cy + Math.sin(sd) * n * 0.17); x.stroke()
+      }
+      // bintik gelap halus
+      for (let j = 0; j < 10; j++) { x.fillStyle = `rgba(25,16,6,${0.1 + Math.random() * 0.15})`; x.beginPath(); x.arc(cx + (Math.random() - .5) * n * 0.2, cy + (Math.random() - .5) * n * 0.2, 2 + Math.random() * 6, 0, 7); x.fill() }
+      x.restore()
+      x.strokeStyle = 'rgba(200,180,125,.7)'; x.lineWidth = 3; x.stroke(jalur)
+    }
+    x.fillStyle = '#3d3218'; x.fillRect(0, 0, n, n)
+    const W = [['#8a6a34', '#5c4520', '#34260f'], ['#7d6330', '#51401c', '#2f230e'], ['#94753f', '#664f26', '#3a2c14']]
+    const vt = [0.86, 0.5, 0.16, -0.18, -0.52, -0.84]
+    for (let i = 0; i < 5; i++) {
+      const t0 = vt[i], t1 = vt[i + 1], m = (t0 + t1) / 2, w = i === 0 ? 0.22 : 0.3
+      poli([[-w * 0.8, t0], [w * 0.8, t0], [w, m], [w * 0.8, t1], [-w * 0.8, t1], [-w, m]], W[i % 3])
+    }
+    const ct = [0.78, 0.34, -0.06, -0.44, -0.8]
+    for (const sg of [1, -1]) for (let i = 0; i < 4; i++) {
+      const t0 = ct[i], t1 = ct[i + 1], m = (vt[i + 1] + vt[i + 1]) / 2
+      poli([[sg * 0.26, t0 - 0.06], [sg * 0.87, t0], [sg * 0.87, t1], [sg * 0.26, t1 - 0.04], [sg * 0.31, m]], W[(i + 1) % 3])
+    }
+    // sisik tepi (marginal)
+    for (const sg of [1, -1]) for (let i = 0; i < 12; i++) {
+      const t0 = 0.95 - i * 0.16, t1 = t0 - 0.16
+      poli([[sg * 0.87, t0], [sg * 1.02, t0], [sg * 1.02, t1], [sg * 0.87, t1]], W[i % 3])
+    }
+  })
+  // Sisik kecil kepala & sirip: gelap berbingkai kuning pucat.
+  const teksturSisik = kanvas(256, (x, n) => {
+    x.fillStyle = '#cdbb8a'; x.fillRect(0, 0, n, n)
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      const cx = (c + (r % 2) * 0.5) * n / 8, cy = r * n / 8
+      x.fillStyle = `rgb(${62 + Math.random() * 30},${50 + Math.random() * 22},${24 + Math.random() * 14})`
+      x.beginPath()
+      for (let s = 0; s < 6; s++) { const a = s / 6 * Math.PI * 2 + 0.5; x.lineTo(cx + Math.cos(a) * n / 15.2, cy + Math.sin(a) * n / 15.2) }
+      x.closePath(); x.fill()
+    }
+  })
+  teksturSisik.wrapS = teksturSisik.wrapT = THREE.RepeatWrapping
+  const matTempurung = simpan(new THREE.MeshStandardMaterial({ map: teksturTempurung, roughness: 0.55, metalness: 0.05, emissive: 0x1a1206, emissiveIntensity: 0.5 }))
+  const matPerut = simpan(new THREE.MeshStandardMaterial({ color: 0xe2d39a, roughness: 0.8, emissive: 0x2a2410, emissiveIntensity: 0.4 }))
+  const matSisik = simpan(new THREE.MeshStandardMaterial({ map: teksturSisik, roughness: 0.7, emissive: 0x15100a, emissiveIntensity: 0.5 }))
+  const matKulit = simpan(new THREE.MeshStandardMaterial({ color: 0xb8ad80, roughness: 0.85, emissive: 0x1c1a10, emissiveIntensity: 0.4 }))
+  const matMata = simpan(new THREE.MeshStandardMaterial({ color: 0x050403, roughness: 0.2 }))
+
+  // Tempurung (separuh sfera atas) dan perut (separuh bawah), dibentuk ikut lebarT.
+  const bentukCangkerang = (geo, tinggi) => {
+    const p = geo.attributes.position, uvA = geo.attributes.uv
+    for (let i = 0; i < p.count; i++) {
+      const t = p.getZ(i), lx = p.getX(i) * lebarT(t)
+      const bonggol = 1 + 0.18 * Math.max(0, 1 - Math.abs(t + 0.05) * 1.4) // tinggi di tengah
+      uvA.setXY(i, 0.5 + 0.5 * lx, 0.5 + 0.5 * t)
+      p.setXYZ(i, lx * 1.0, p.getY(i) * tinggi * bonggol, t * 1.3)
+    }
+    geo.computeVertexNormals()
+    return geo
+  }
+  const geoTempurung = simpan(bentukCangkerang(new THREE.SphereGeometry(1, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2), 0.42))
+  const geoPerut = simpan(bentukCangkerang(new THREE.SphereGeometry(0.97, 32, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0.2))
+  const sfera = simpan(new THREE.SphereGeometry(1, 24, 16))
+  const sferaSisi = simpan(new THREE.SphereGeometry(1, 24, 16).rotateZ(Math.PI / 2)) // kutub ke sisi: tiada corak 'bintang' di atas kepala
+  // Sirip: bentuk dayung diekstrud nipis. Titik [x keluar, y ke depan].
+  const geoSirip = (titik, tebal) => {
+    const sh = new THREE.Shape(); sh.moveTo(...titik[0])
+    sh.splineThru(titik.slice(1).map(([a, c]) => new THREE.Vector2(a, c))); sh.closePath()
+    const g = new THREE.ExtrudeGeometry(sh, { depth: tebal, bevelEnabled: true, bevelThickness: tebal * 0.6, bevelSize: 0.03, bevelSegments: 2, curveSegments: 24 })
+    g.translate(0, 0, -tebal / 2); g.rotateX(Math.PI / 2)
+    const uvA = g.attributes.uv; for (let i = 0; i < uvA.count; i++) uvA.setXY(i, uvA.getX(i) * 1.3, uvA.getY(i) * 1.3)
+    g.computeVertexNormals()
+    return simpan(g)
+  }
+  const geoSiripDepan = geoSirip([[0, 0.2], [0.55, 0.22], [1.15, 0.05], [1.7, -0.32], [2.0, -0.62], [1.78, -0.6], [1.2, -0.38], [0.6, -0.22], [0, -0.17]], 0.05)
+  const geoSiripBelakang = geoSirip([[0, 0.12], [0.3, 0.08], [0.52, -0.1], [0.62, -0.42], [0.36, -0.3], [0, -0.1]], 0.04)
 
   function buatPenyu() {
     const g = new THREE.Group()
-    const tempurung = new THREE.Mesh(sfera, matTempurung); tempurung.scale.set(1, 0.36, 1.25); g.add(tempurung)
-    const perut = new THREE.Mesh(sfera, matKulit); perut.scale.set(0.92, 0.2, 1.15); perut.position.y = -0.08; g.add(perut)
-    const kepala = new THREE.Mesh(sfera, matKulit); kepala.scale.set(0.3, 0.24, 0.38); kepala.position.set(0, 0.02, 1.42); g.add(kepala)
-    const sirip = (x, z, sx, sz, belakang) => {
-      const pangsi = new THREE.Group(); pangsi.position.set(x, -0.02, z)
-      const m = new THREE.Mesh(sfera, matKulit)
-      m.scale.set(sx, 0.06, sz); m.position.x = Math.sign(x) * sx * 0.85
-      m.rotation.y = Math.sign(x) * (belakang ? 0.5 : -0.55)
-      pangsi.add(m); g.add(pangsi)
+    const badan = new THREE.Group(); g.add(badan)
+    const m = (geo, mat, [sx, sy, sz], [px, py, pz], rx = 0) => {
+      const o = new THREE.Mesh(geo, mat); o.scale.set(sx, sy, sz); o.position.set(px, py, pz); o.rotation.x = rx; badan.add(o); return o
+    }
+    m(geoTempurung, matTempurung, [1, 1, 1], [0, 0, 0])
+    m(geoPerut, matPerut, [1, 1, 1], [0, 0.01, 0])
+    m(sfera, matKulit, [0.26, 0.2, 0.3], [0, -0.02, 1.2])          // leher
+    m(sferaSisi, matSisik, [0.27, 0.23, 0.36], [0, 0.04, 1.5], -0.12)  // kepala
+    m(sferaSisi, matSisik, [0.17, 0.14, 0.17], [0, 0.0, 1.8])          // muncung
+    for (const sg of [1, -1]) m(sfera, matMata, [0.045, 0.05, 0.05], [sg * 0.2, 0.1, 1.62])
+    const sirip = (geo, x, z, cerminan, sudutY) => {
+      const pangsi = new THREE.Group(); pangsi.position.set(x, -0.03, z); pangsi.rotation.order = 'YZX'
+      const o = new THREE.Mesh(geo, matSisik); if (cerminan) o.scale.x = -1
+      o.rotation.y = sudutY
+      pangsi.add(o); badan.add(pangsi)
       return pangsi
     }
-    g.userData.sirip = [sirip(0.72, 0.6, 0.8, 0.26), sirip(-0.72, 0.6, 0.8, 0.26), sirip(0.5, -0.85, 0.36, 0.18, 1), sirip(-0.5, -0.85, 0.36, 0.18, 1)]
+    g.userData.sirip = [
+      sirip(geoSiripDepan, 0.66, 0.62, false, 0), sirip(geoSiripDepan, -0.66, 0.62, true, 0),
+      sirip(geoSiripBelakang, 0.5, -0.95, false, -0.6), sirip(geoSiripBelakang, -0.5, -0.95, true, 0.6),
+    ]
+    g.userData.badan = badan
     return g
   }
-  // Laluan elips: [pusat x, y, z, jejari, kelajuan, fasa, saiz]
+  // Laluan elips: [pusat x, y, z, jejari x, jejari z, kelajuan (rad/s), fasa, saiz]
+  const rawak = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647 })()
   const laluan = [
-    [0, 2.5, -6, 13, 0.07, 0, 1.15],
-    [4, -3.5, -18, 16, -0.05, 2, 1.0],
-    [-6, 5.5, -28, 20, 0.04, 4, 1.3],
-    [8, -6, -12, 10, 0.06, 1, 0.8],
-    ...(telefon ? [] : [[-10, 0, -36, 24, -0.035, 5, 1.4]]),
+    [0, 2.2, -4, 12, 6, 0.06, 0, 1.0],        // penyu utama, lalu dekat kamera
+    [5, -3.5, -16, 16, 8, -0.045, 2, 1.1],
+    [-7, 6, -26, 20, 9, 0.035, 4, 1.3],
   ]
-  const penyu = laluan.map(([x, y, z, r, w, f, s]) => {
+  for (let i = laluan.length; i < (telefon ? 7 : 13); i++) {
+    laluan.push([(rawak() - 0.5) * 24, -6.5 + rawak() * 15, -8 - rawak() * 34, 8 + rawak() * 14, 4 + rawak() * 8,
+      (rawak() < 0.5 ? -1 : 1) * (0.03 + rawak() * 0.04), rawak() * 6.28, 0.6 + rawak() * 0.7])
+  }
+  const penyu = laluan.map(([x, y, z, rx, rz, w, f, s]) => {
     const p = buatPenyu(); p.scale.setScalar(s)
-    p.userData.l = { x, y, z, r, w, f }
+    p.userData.l = { x, y, z, rx, rz, w, f, kayuh: 1.6 + rawak() * 0.8 }
     scene.add(p)
     return p
   })
   const kini = new THREE.Vector3(), depan = new THREE.Vector3()
-  const kedudukan = (l, t, out) => out.set(l.x + Math.sin(l.w * t + l.f) * l.r, l.y + Math.sin(l.w * t * 2.3 + l.f) * 1.1, l.z + Math.cos(l.w * t + l.f) * l.r * 0.55)
+  const kedudukan = (l, t, out) => out.set(l.x + Math.sin(l.w * t + l.f) * l.rx, l.y + Math.sin(l.w * t * 2.3 + l.f) * 1.4, l.z + Math.cos(l.w * t + l.f) * l.rz)
 
   // ---------- Tetikus / jari ----------
   const ndc = new THREE.Vector2(0, 0), ndcSasar = new THREE.Vector2(0, 0)
@@ -317,12 +415,19 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
       for (const s of sinar) s.position.x = s.userData.x0 + Math.sin(t * 0.15 + s.userData.fasa) * 1.2
       for (const p of penyu) {
         const l = p.userData.l
-        kedudukan(l, t, kini); kedudukan(l, t + 0.4, depan)
+        kedudukan(l, t, kini); kedudukan(l, t + 0.6, depan)
         p.position.copy(kini); p.lookAt(depan)
-        const kayuh = t * 2.1 + l.f, [kd, kr, bd, br] = p.userData.sirip
-        kd.rotation.z = Math.sin(kayuh) * 0.55; kr.rotation.z = -Math.sin(kayuh) * 0.55
-        bd.rotation.z = Math.sin(kayuh + 1) * 0.2; br.rotation.z = -Math.sin(kayuh + 1) * 0.2
-        p.rotation.z += Math.sin(kayuh) * 0.05
+        // condong ketika membelok (arah pusingan laluan)
+        p.rotateZ(-Math.sign(l.w) * 0.22)
+        // kayuhan "terbang": sirip depan turun-naik, sapu ke belakang & berpusing
+        const ph = t * l.kayuh + l.f, kuasa = Math.sin(ph), sapu = Math.cos(ph)
+        const [kd, kr, bd, br] = p.userData.sirip
+        kd.rotation.z = 0.15 + kuasa * 0.75; kr.rotation.z = -0.15 - kuasa * 0.75
+        kd.rotation.y = -0.15 + sapu * 0.35; kr.rotation.y = 0.15 - sapu * 0.35
+        kd.rotation.x = sapu * 0.45; kr.rotation.x = sapu * 0.45
+        bd.rotation.z = 0.1 + Math.sin(ph + 1.2) * 0.18; br.rotation.z = -0.1 - Math.sin(ph + 1.2) * 0.18
+        const b = p.userData.badan
+        b.position.y = -kuasa * 0.06; b.rotation.x = sapu * 0.05
       }
       renderer.render(scene, camera)
     } catch (err) { tamat(err?.message || 'ralat melukis'); return }
