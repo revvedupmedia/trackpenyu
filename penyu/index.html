@@ -4845,7 +4845,8 @@ async function openPresentation(opts = {}) {
         await Promise.race([laut?.pilihPulau(code) || Promise.resolve(), new Promise(r => setTimeout(r, 12000))])
         if (S.level !== 'islands' || S.island !== code) return
         const isl = islandOf(code)
-        if (isl.img) { setBg(isl.img); root.classList.add('pfoto'); await new Promise(r => setTimeout(r, 1100)) }
+        // Foto pulau seketika (tiada babak pantai 3D): babak pantai sendiri menunjukkan pulau dari dekat.
+        if (isl.img && !laut?.pantaiSedia) { setBg(isl.img); root.classList.add('pfoto'); await new Promise(r => setTimeout(r, 1100)) }
         if (S.level !== 'islands' || S.island !== code) return
         dir = 1; renderYears()
         setTimeout(() => root.classList.remove('pfoto'), 900)

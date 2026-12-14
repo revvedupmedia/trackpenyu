@@ -55,6 +55,7 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   const simpan = (x) => { buang.push(x); return x }
   const masa = { value: 0 }
   let peta = null, petaJanji = null, adegan = 'laut', arasKini = 'intro', urutan = 0 // peta 3D pulau (lihat bawah)
+  let pantai = null, pantaiJanji = null, seksyenKini = 0 // babak pantai: pilih tahun & laporan (pantai3d.js)
 
   // ---------- Latar: kecerunan dari permukaan (cerah) ke dasar (gelap) ----------
   scene.add(new THREE.Mesh(simpan(new THREE.SphereGeometry(150, 24, 16)), simpan(new THREE.ShaderMaterial({
@@ -475,6 +476,7 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     camera.fov = w / h < 0.8 ? 72 : 55
     camera.updateProjectionMatrix()
     peta?.ubahSaiz(w, h)
+    pantai?.ubahSaiz(w, h)
   }
   const ro = new ResizeObserver(ubahSaiz); ro.observe(canvas); ubahSaiz()
 
@@ -526,6 +528,7 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
       const tapis = `brightness(${(malap * (1 + kilat * 1.8)).toFixed(3)}) saturate(${(1 - kilat * 0.5).toFixed(3)})`
       if (tapis !== tapisLama) { canvas.style.filter = tapis; tapisLama = tapis }
       if (adegan === 'peta' && peta) { peta.kemas(dt, t, ndc); renderer.render(peta.scene, peta.camera) }
+      else if (adegan === 'pantai' && pantai) { pantai.kemas(dt, t, ndc); renderer.render(pantai.scene, pantai.camera) }
       else renderer.render(scene, camera)
     } catch (err) { tamat(err?.message || 'ralat melukis'); return }
 
@@ -551,10 +554,23 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
         if (berhenti) { p.henti(); return false }
         peta = p; peta.ubahSaiz(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight)
         if (arasKini === 'islands' && adegan === 'laut') setAras('islands')
+        sediakanPantai() // pantai dimuat selepas peta (tidak berebut rangkaian)
         return true
       })
-      .catch(err => { console.warn('Peta 3D tidak dapat dimuat:', err?.message || err); return false })
+      .catch(err => { console.warn('Peta 3D tidak dapat dimuat:', err?.message || err); sediakanPantai(); return false })
     return petaJanji
+  }
+  // Babak pantai: dimuat di latar belakang; jika gagal, tahun & laporan kekal di bawah laut.
+  function sediakanPantai() {
+    pantaiJanji ||= import('./pantai3d.js')
+      .then(m => m.binaPantai(THREE, renderer, { telefon, buatPenyu, kayuhPenyu, asas: import.meta.url }))
+      .then(p => {
+        if (berhenti) { p.henti(); return false }
+        pantai = p; pantai.ubahSaiz(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight)
+        return true
+      })
+      .catch(err => { console.warn('Babak pantai tidak dapat dimuat:', err?.message || err); return false })
+    return pantaiJanji
   }
   const kilatKe = (ke, tempoh) => new Promise(ok => {
     if (kilatAnim) kilatAnim.ok()
@@ -579,16 +595,52 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     sasarPos.set(...a[0]); sasarPandang.set(...a[1])
     await kilatKe(0, 0.9)
   }
+  // Ke pantai (dari peta: kilat semasa zum ke pulau; dari laut: naik ke permukaan dahulu).
+  async function masukPantai(n, aras) {
+    if (adegan === 'laut') { sasarPos.set(0, 13.6, 4); sasarPandang.set(0, 17, -8); await kilatKe(1, 0.85) }
+    else await kilatKe(1, 0.55)
+    if (n !== urutan) return
+    adegan = 'pantai'
+    pantai.masuk(aras, seksyenKini)
+    await kilatKe(0, 1.0)
+  }
+  async function pantaiKePeta(n) {
+    await kilatKe(1, 0.55)
+    if (n !== urutan) return
+    adegan = 'peta'
+    const siap = peta.masuk()
+    await kilatKe(0, 0.8)
+    await siap
+  }
+  async function pantaiKeLaut(n, aras) {
+    await kilatKe(1, 0.6)
+    if (n !== urutan) return
+    adegan = 'laut'
+    const a = ARAS[aras] || ARAS.intro
+    semburTerjun()
+    camera.position.set(a[0][0], 12.5, a[0][2] + 2); pandang.set(a[1][0], 6, a[1][2])
+    sasarPos.set(...a[0]); sasarPandang.set(...a[1])
+    await kilatKe(0, 0.9)
+  }
   function setAras(aras) {
     const lama = arasKini
     arasKini = aras
     malapSasar = MALAP[aras] ?? 1
+    // Di pantai: aras sama dipanggil semula setiap bahagian laporan, jangan ganggu peralihan.
+    if (adegan === 'pantai' && (aras === 'years' || aras === 'report') && aras === lama) return
     const n = ++urutan
     if (aras === 'islands' && peta) {
       if (adegan === 'peta') { peta.keAtas(); return }
+      if (adegan === 'pantai') { pantaiKePeta(n); return }
       masukPeta(n)
       return
     }
+    if ((aras === 'years' || aras === 'report') && pantai) {
+      if (adegan === 'pantai') { if (kilat > 0 || kilatAnim) kilatKe(0, 0.6); pantai.aras(aras); return }
+      masukPantai(n, aras)
+      return
+    }
+    if (adegan === 'pantai') { pantaiKeLaut(n, aras); return }
     if (adegan === 'peta') { keluarPeta(n, aras); return }
     if (kilat > 0 || kilatAnim) kilatKe(0, 0.6)
     if (aras === 'years' && lama === 'islands') semburTerjun()
@@ -609,15 +661,19 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     for (const x of buang) x.dispose?.()
     rumpai.dispose()
     peta?.henti()
+    pantai?.henti()
     renderer.dispose()
   }
   // Bahagian laporan (Peringkat 4): kamera beralih sedikit ke tepi ikut bahagian, seperti bergerak dalam laut.
   function seksyen(i, n) {
-    if (arasKini !== 'report' || adegan !== 'laut') return
+    seksyenKini = i
+    if (arasKini !== 'report') return
+    if (pantai && (adegan === 'pantai' || kilatAnim)) { pantai.seksyen(i); return }
+    if (adegan !== 'laut') return
     const a = ARAS.report, g = (i - (n - 1) / 2) * (telefon ? 0.9 : 1.6)
     sasarPos.set(a[0][0] + g, a[0][1] + Math.sin(i * 1.3) * 0.5, a[0][2]); sasarPandang.set(a[1][0] + g * 1.4, a[1][1], a[1][2])
   }
   // Gelembung pada titik skrin (piksel) - dipanggil bila tahun dipilih.
   const gelembungDi = (x, y) => { if (adegan !== 'laut' || berhenti) return; const r = canvas.getBoundingClientRect(); semburDi((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1) }
-  return { setAras, seksyen, henti, sediakanPeta, pilihPulau, projek, gelembungDi, get petaAktif() { return adegan === 'peta' }, get petaSedia() { return !!peta }, get aktif() { return !berhenti }, get resolusi() { return renderer.getPixelRatio() } }
+  return { setAras, seksyen, henti, sediakanPeta, pilihPulau, projek, gelembungDi, get petaAktif() { return adegan === 'peta' }, get petaSedia() { return !!peta }, get pantaiSedia() { return !!pantai }, get adegan() { return adegan }, get aktif() { return !berhenti }, get resolusi() { return renderer.getPixelRatio() } }
 }
