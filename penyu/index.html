@@ -4200,9 +4200,8 @@ function injectPresStyles() {
   .pres.p3d .pres-3d { opacity:1; }
   .pres.p3d .pres-bg.on { opacity:.28; mix-blend-mode:screen; }
   .pres-3dmsg { position:absolute; left:50%; bottom:64px; transform:translateX(-50%); z-index:7; padding:.45rem .9rem; border-radius:99px; background:rgba(4,16,22,.85); border:1px solid rgba(110,231,183,.35); font-size:.85rem; pointer-events:none; transition:opacity .4s; }
-  .pres-amb, .pres-fx { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; display:block; }
+  .pres-amb { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; display:block; }
   .pres-amb { z-index:1; }
-  .pres-fx { z-index:4; }
   .pres-dotc { position:absolute; left:0; right:0; bottom:0; width:100%; height:54px; z-index:6; pointer-events:none; display:block; }
   .pres-top { position:absolute; top:0; left:0; right:0; z-index:5; display:flex; align-items:center; gap:.75rem; padding:14px 22px; background:linear-gradient(180deg, rgba(4,16,22,.85), rgba(4,16,22,0)); }
   .pres-top img { width:34px; height:34px; border-radius:9px; object-fit:contain; }
@@ -4212,14 +4211,14 @@ function injectPresStyles() {
   .pres-btn:hover { background:rgba(110,231,183,.16); border-color:rgba(110,231,183,.5); }
   .pres-stage { position:absolute; inset:64px 0 54px 0; z-index:2; }
   .pres-screen { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:safe center; padding:10px clamp(16px,4vw,64px); overflow-y:auto; overflow-x:hidden; }
-  .pres-screen.enter { animation: presIn .7s cubic-bezier(.16,1,.3,1) both; }
+  .pres-screen.enter { animation: presIn .75s cubic-bezier(.22,1,.36,1) .12s both; }
   .pres-screen.enter.back { animation-name: presInBack; }
-  .pres-screen.leave { animation: presOut .45s cubic-bezier(.7,0,.84,0) both; pointer-events:none; }
+  .pres-screen.leave { animation: presOut .5s ease both; pointer-events:none; }
   .pres-screen.leave.back { animation-name: presOutBack; }
-  @keyframes presIn { from { opacity:0; transform:translateX(60px) scale(.98); filter:blur(6px) } to { opacity:1; transform:none; filter:none } }
-  @keyframes presInBack { from { opacity:0; transform:translateX(-60px) scale(.98); filter:blur(6px) } to { opacity:1; transform:none; filter:none } }
-  @keyframes presOut { to { opacity:0; transform:translateX(-50px) scale(.98); filter:blur(4px) } }
-  @keyframes presOutBack { to { opacity:0; transform:translateX(50px) scale(.98); filter:blur(4px) } }
+  @keyframes presIn { from { opacity:0; transform:translateX(26px) } to { opacity:1; transform:none } }
+  @keyframes presInBack { from { opacity:0; transform:translateX(-26px) } to { opacity:1; transform:none } }
+  @keyframes presOut { to { opacity:0; transform:translateX(-18px) } }
+  @keyframes presOutBack { to { opacity:0; transform:translateX(18px) } }
   .pa { opacity:0; animation: paUp .8s cubic-bezier(.16,1,.3,1) both; }
   @keyframes paUp { from { opacity:0; transform:translateY(22px) } to { opacity:1; transform:none } }
   .pres-title { font-family:'Fraunces',serif; font-weight:700; letter-spacing:-.02em; line-height:1.05; text-wrap:balance; }
@@ -4371,7 +4370,6 @@ async function openPresentation(opts = {}) {
     </div>
     <div class="pres-stage" id="presStage"></div>
     <div class="pres-pins" id="presPins"></div>
-    <canvas class="pres-fx" id="presFx"></canvas>
     <button class="pres-nav" id="pPrev" style="left:16px; display:none">‹</button>
     <button class="pres-nav" id="pNext" style="right:16px; display:none">›</button>
     <div class="pres-dots" id="presDots"></div>
@@ -4454,42 +4452,23 @@ async function openPresentation(opts = {}) {
   let data = null
   let dir = 1
 
-  // ---------- Enjin peralihan: 5 gaya bergilir setiap tekan ----------
-  const FXS = ['swim', 'dive', 'ripple', 'hatch', 'wave']
-  let fxI = -1, anim = null, showTok = 0
-  function finishAnim() {
-    if (!anim) return
-    const { nu, oldEl } = anim
-    nu.style.clipPath = ''; nu.style.opacity = ''; nu.style.transform = ''
-    killScreen(oldEl)
-    anim = null
-  }
+  // ---------- Peralihan skrin: pudar silang ringkas (lancar di atas latar 3D) ----------
+  let showTok = 0
   function show(html, after) {
     const stage = $('#presStage')
-    finishAnim()
     S.live = []
     const tok = ++showTok
     const old = stage.querySelector('.pres-screen:not(.leave)')
     const scr = document.createElement('div')
     scr.className = 'pres-screen'
     scr.innerHTML = html
-    const useFx = MODE === 'hidup' && !!old
-    scr.querySelectorAll('[data-d]').forEach(el => el.style.animationDelay = ((useFx ? .3 : 0) + Number(el.dataset.d)) + 's')
+    scr.querySelectorAll('[data-d]').forEach(el => el.style.animationDelay = ((old ? .15 : 0) + Number(el.dataset.d)) + 's')
     if (old) old._charts = S.charts; else destroyPresCharts()
     S.charts = []
-    const run = () => { if (tok !== showTok || !scr.isConnected) return; countUp(scr); after && after(scr) }
-    if (useFx) {
-      fxI = (fxI + 1) % FXS.length
-      scr.style.clipPath = 'inset(0 0 100% 0)'
-      old.style.pointerEvents = 'none'
-      stage.appendChild(scr)
-      anim = { fx: FXS[fxI], t0: performance.now(), dur: 1150, dir, oldEl: old, nu: scr, seed: Math.random() }
-      setTimeout(run, 380)
-      return
-    }
-    if (old) { old.classList.add('leave'); if (dir < 0) old.classList.add('back'); setTimeout(() => killScreen(old), 460) }
+    if (old) { old.classList.add('leave'); if (dir < 0) old.classList.add('back'); setTimeout(() => killScreen(old), 520) }
     scr.classList.add('enter'); if (dir < 0) scr.classList.add('back')
-    setTimeout(() => { if (tok !== showTok) return; stage.appendChild(scr); run() }, old ? 260 : 0)
+    stage.appendChild(scr)
+    if (tok === showTok) { countUp(scr); after && after(scr) }
   }
   function setBg(img) {
     const bg = $('#presBg')
@@ -4530,12 +4509,12 @@ async function openPresentation(opts = {}) {
   }
 
   // ---------- Animasi berterusan: laut, penyu, peralihan, penyu bar kemajuan ----------
-  const ambC = $('#presAmb'), fxC = $('#presFx'), dotC = $('#presDotC')
+  const ambC = $('#presAmb'), dotC = $('#presDotC')
   let a2d = tunggu3d || laut ? 0 : 1, a2dT = 0
   const ocean = presOcean()
   if (MODE === 'mati') ambC.style.display = 'none'
   const hatchlings = Array.from({ length: 8 }, (_, i) => ({ x: (i + .5) / 8 + (Math.random() - .5) * .06, v: 26 + Math.random() * 22, ph: Math.random() * 1000, s: .26 + Math.random() * .12 }))
-  let dotX = null, dotDir = 0, fxDirty = false
+  let dotX = null, dotDir = 0
   // Penanda pulau di atas peta 3D (kedudukan dikira oleh laut3d.js setiap bingkai).
   function kemasPin() {
     const pins = $('#presPins').children
@@ -4596,63 +4575,6 @@ async function openPresentation(opts = {}) {
       ctx.restore()
     }
   }
-  function drawFx(now) {
-    const { ctx, w: W, h: H } = presFit(fxC, 1.5)
-    if (!anim) { if (fxDirty) { ctx.clearRect(0, 0, W, H); fxDirty = false } return }
-    ctx.clearRect(0, 0, W, H); fxDirty = true
-    const stage = $('#presStage')
-    const w = stage.clientWidth, h = stage.clientHeight, oy = stage.offsetTop
-    const p = Math.min(1, (now - anim.t0) / anim.dur), e = presEase(p)
-    const { oldEl, nu, dir: d, fx } = anim
-    const R = Math.hypot(w, h), ts = now / 1000
-    ctx.save(); ctx.translate(0, oy)
-    if (fx === 'swim') {
-      const x = d > 0 ? -140 + e * (w + 280) : w + 140 - e * (w + 280)
-      const reveal = d > 0 ? Math.max(0, x - 40) : Math.max(0, w - x - 40)
-      nu.style.clipPath = d > 0 ? `inset(0 ${Math.max(0, w - reveal)}px 0 0)` : `inset(0 0 0 ${Math.max(0, w - reveal)}px)`
-      oldEl.style.clipPath = d > 0 ? `inset(0 0 0 ${reveal + 60}px)` : `inset(0 ${reveal + 60}px 0 0)`
-      for (let i = 0; i < 14; i++) { ctx.beginPath(); ctx.fillStyle = `rgba(200,255,240,${.35 - i * .022})`; ctx.arc(x - d * (30 + i * 16), h / 2 + Math.sin(i + now / 120) * 18, 2 + (i % 3), 0, Math.PI * 2); ctx.fill() }
-      presTurtle(ctx, x, h / 2 + Math.sin(now / 300) * 10, d > 0 ? 0 : Math.PI, ts * 2.2, Math.min(3.2, h / 90))
-    } else if (fx === 'dive') {
-      const y = -120 + e * (h + 240)
-      nu.style.clipPath = `inset(0 0 ${Math.max(0, h - Math.max(0, y - 30))}px 0)`
-      oldEl.style.clipPath = `inset(${Math.max(0, y + 30)}px 0 0 0)`; oldEl.style.opacity = 1 - e
-      for (let i = 0; i < 40; i++) { const bx = (i * 97 + anim.seed * 500) % w, by = h - ((p * 1.6 + i / 40) % 1) * h; ctx.beginPath(); ctx.fillStyle = 'rgba(200,255,240,.3)'; ctx.arc(bx, by, 2 + (i % 4), 0, Math.PI * 2); ctx.fill() }
-      presTurtle(ctx, w / 2 + Math.sin(e * 6) * 30, y, Math.PI / 2, ts * 2.4, Math.min(3, h / 95))
-    } else if (fx === 'ripple') {
-      const r = e * R
-      nu.style.clipPath = `circle(${r}px at 50% 50%)`
-      oldEl.style.opacity = Math.max(0, 1 - e * 2.2); oldEl.style.transform = `scale(${1 - e * .06})`
-      for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.strokeStyle = `rgba(160,255,225,${.45 * (1 - p)})`; ctx.lineWidth = 3; ctx.arc(w / 2, h / 2, Math.max(0, r - k * 26), 0, Math.PI * 2); ctx.stroke() }
-      const s = Math.min(2.6, h / 110) * (p < .5 ? p * 2 : 1)
-      presTurtle(ctx, w / 2, h / 2, -Math.PI / 2 + p * Math.PI * 2, ts * 2, s, p < .8 ? 1 : (1 - p) * 5)
-    } else if (fx === 'hatch') {
-      const y = h + 40 - e * (h + 120)
-      nu.style.clipPath = `inset(${Math.max(0, y + 20)}px 0 0 0)`
-      oldEl.style.clipPath = `inset(0 0 ${Math.max(0, h - y + 40)}px 0)`
-      const n = w < 600 ? 6 : 9
-      for (let i = 0; i < n; i++) {
-        const hx = w * (i + .5) / n + Math.sin(i * 3 + now / 160) * 8
-        const hy = y + Math.sin(i * 1.7) * 26 + (i % 2) * 18
-        presTurtle(ctx, hx, hy, -Math.PI / 2 + Math.sin(now / 140 + i) * .25, ts * 5 + i, Math.min(.9, h / 340))
-      }
-    } else if (fx === 'wave') {
-      const x = d > 0 ? -w * .3 + e * w * 1.5 : w * 1.3 - e * w * 1.5
-      const front = (yy) => x + Math.sin(yy / 46 + now / 180) * 26 * d
-      ctx.save(); ctx.beginPath()
-      if (d > 0) { ctx.moveTo(-10, 0); for (let yy = 0; yy <= h; yy += 10) ctx.lineTo(front(yy), yy); ctx.lineTo(-10, h) }
-      else { ctx.moveTo(w + 10, 0); for (let yy = 0; yy <= h; yy += 10) ctx.lineTo(front(yy), yy); ctx.lineTo(w + 10, h) }
-      ctx.closePath()
-      const g = ctx.createLinearGradient(x - d * 160, 0, x, 0); g.addColorStop(0, 'rgba(20,110,125,0)'); g.addColorStop(.75, 'rgba(40,150,160,.55)'); g.addColorStop(1, 'rgba(220,255,245,.85)')
-      ctx.fillStyle = g; ctx.fill(); ctx.restore()
-      const rv = d > 0 ? Math.max(0, x - 60) : Math.max(0, w - x - 60)
-      nu.style.clipPath = d > 0 ? `inset(0 ${Math.max(0, w - rv)}px 0 0)` : `inset(0 0 0 ${Math.max(0, w - rv)}px)`
-      oldEl.style.clipPath = d > 0 ? `inset(0 0 0 ${rv + 80}px)` : `inset(0 ${rv + 80}px 0 0)`
-      presTurtle(ctx, x - d * 30, h * .42 + Math.sin(now / 200) * 14, d > 0 ? -.15 : Math.PI + .15, ts * 2.6, Math.min(2.4, h / 120))
-    }
-    ctx.restore()
-    if (p >= 1) finishAnim()
-  }
   function drawDotTurtle(now) {
     const { ctx, w, h } = presFit(dotC, 2)
     ctx.clearRect(0, 0, w, h)
@@ -4672,7 +4594,7 @@ async function openPresentation(opts = {}) {
     if (!root.isConnected) return
     raf = requestAnimationFrame(frame)
     if (MODE !== 'mati') drawAmbient(now)
-    if (MODE === 'hidup') { drawFx(now); drawDotTurtle(now) }
+    if (MODE === 'hidup') drawDotTurtle(now)
     if (S.live.length) S.live = S.live.filter(l => l.el.isConnected && l.draw(now) !== false)
   }
   raf = requestAnimationFrame(frame)
@@ -5248,7 +5170,6 @@ async function openPresentation(opts = {}) {
   function close() {
     cancelAnimationFrame(raf)
     laut3dTok++; laut?.henti(); laut = null
-    finishAnim()
     destroyPresCharts()
     root.querySelectorAll('.pres-screen').forEach(killScreen)
     S.live = []
