@@ -77,7 +77,16 @@ dan **PSB**.
   merangkak meninggalkan jejak dan bertelur; laporan menunjukkan lubang sarang
   berisi telur, telur menetas dalam sangkar net tapak penetasan, dan anak penyu
   ke laut. Pokok kelapa, batu & semak ialah model CC0 (`assets/pantai/SUMBER.md`);
-  jika gagal dimuat, tahun & laporan kekal di bawah laut. Kekunci **3**
+  jika gagal dimuat, tahun & laporan kekal di bawah laut. **Penutup**: selepas
+  Rumusan, kamera naik ke permukaan dan muncul di laut lepas waktu fajar (tiga
+  pulau & Santubong di kaki langit, anak penyu di laluan matahari) dengan
+  "Terima Kasih". **Skrin memuat**: bila 3D hidup, pembentangan bermula hanya
+  selepas laut, peta, pantai dan grafik siap dimuat (paling lama 30 s, kemudian
+  teruskan). Laut bawah air dilukis dengan pasca-proses: warna air ikut arah
+  pandangan, merah diserap dahulu di kejauhan, kilauan, vignet dan dither;
+  ditambah kawanan ikan dan rumpai bercahaya. Teknik ini diilhamkan oleh
+  [Abyssal Garden](https://github.com/Noniv/abyssal-garden) (lesen MIT, © 2026
+  Maksymilian Dendura); kod ditulis semula untuk three.js. Kekunci **3**
   hidup/matikan 3D; peranti perlahan atau tanpa WebGL kembali ke latar 2D
   dan kad pulau bergambar secara automatik.
 - **Admin**: sasaran tahunan dan bulanan ikut pulau, sejarah login staf.

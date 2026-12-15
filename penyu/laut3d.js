@@ -158,8 +158,8 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
         float tepi = 1.0 - abs(vUv.x - 0.5) * 2.0;
         // jalur halus yang berkelip & bergerak, seperti cahaya melalui riak yang berubah
         float jalur = 0.55 + 0.45 * sin(vUv.x * 19.0 + uMasa * 0.9 + uFasa * 3.0) * sin(vUv.x * 7.0 - uMasa * 0.55 + uFasa);
-        float a = pow(vUv.y, 1.6) * tepi * tepi * (0.08 + 0.05 * sin(uMasa * 0.6 + uFasa)) * (0.55 + 0.75 * jalur);
-        gl_FragColor = vec4(vec3(0.62, 0.96, 1.0) * a, a);
+        float a = pow(vUv.y, 1.6) * tepi * tepi * (0.12 + 0.06 * sin(uMasa * 0.6 + uFasa)) * (0.55 + 0.75 * jalur);
+        gl_FragColor = vec4(vec3(0.70, 0.98, 0.95) * a, a);
       }`,
   }))
   const sinarGeo = simpan(new THREE.PlaneGeometry(1, 1))
@@ -175,27 +175,36 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   }
 
   // ---------- Rumpai laut melambai (InstancedMesh) ----------
-  const bilRumpai = telefon ? 36 : 72
+  const bilRumpai = telefon ? 72 : 150
   const rumpaiGeo = simpan(new THREE.PlaneGeometry(1, 1, 1, 14))
   const fasaRumpai = new Float32Array(bilRumpai)
   const rumpai = new THREE.InstancedMesh(rumpaiGeo, simpan(new THREE.ShaderMaterial({
     uniforms: { uMasa: masa, ...uKabus() }, side: THREE.DoubleSide,
-    vertexShader: `attribute float aFasa; uniform float uMasa; varying float vH; varying float vD;
+    vertexShader: `attribute float aFasa; uniform float uMasa; varying float vH; varying float vD; varying float vF; varying float vX;
       void main() {
-        vec3 p = position; float h = p.y + 0.5; vH = h;
+        vec3 p = position; float h = p.y + 0.5; vH = h; vF = aFasa; vX = p.x * 2.0;
         p.x *= 1.0 - h * 0.65;
         p.x += sin(uMasa * 0.8 + aFasa + h * 2.2) * 0.5 * h * h + sin(uMasa * 1.7 + aFasa * 2.0) * 0.12 * h;
         vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0); vec4 mv = viewMatrix * w; vD = -mv.z;
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: `varying float vH; varying float vD; ${GLSL_KABUS}
-      void main() { vec3 c = mix(vec3(0.015, 0.07, 0.06), vec3(0.07, 0.30, 0.24), vH); gl_FragColor = vec4(kabus(c, vD), 1.0); }`,
+    fragmentShader: `uniform float uMasa; varying float vH; varying float vD; varying float vF; varying float vX; ${GLSL_KABUS}
+      void main() {
+        // pangkal gelap -> hujung hijau keemasan (cahaya permukaan menembusi daun nipis)
+        vec3 c = mix(vec3(0.012, 0.06, 0.05), vec3(0.09, 0.34, 0.22), vH);
+        c += vec3(0.30, 0.42, 0.10) * pow(vH, 3.0) * 0.55;
+        c *= 0.82 + 0.18 * cos(vX * 3.1416);                     // urat tengah daun
+        // kilau kecil bergerak di sepanjang daun (seperti cahaya riak mengenai daun)
+        float k = pow(max(sin(vH * 70.0 + vF * 13.0 - uMasa * 1.7) * sin(vX * 9.0 + vF * 5.0 + uMasa * 0.8), 0.0), 24.0);
+        c += vec3(0.55, 0.95, 0.80) * k * (0.25 + vH * 0.9);
+        gl_FragColor = vec4(kabus(c, vD), 1.0);
+      }`,
   })), bilRumpai)
   const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), sk = new THREE.Vector3(), ps = new THREE.Vector3()
   for (let i = 0; i < bilRumpai; i++) {
     const tinggi = 5 + Math.random() * 10
     const kelompok = Math.floor(i / 6), sudut = kelompok * 2.39
-    const jarak = 14 + (kelompok % 4) * 7 + Math.random() * 4
+    const jarak = 12 + (kelompok % 5) * 6 + Math.random() * 4
     ps.set(Math.sin(sudut) * jarak * 1.3 + (Math.random() - .5) * 3, -9 + tinggi / 2, -Math.abs(Math.cos(sudut)) * jarak - 6 + (Math.random() - .5) * 3)
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * Math.PI)
     sk.set(0.5 + Math.random() * 0.5, tinggi, 1)
@@ -489,6 +498,72 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     b.position.y = -kuasa * 0.06; b.rotation.x = sapu * 0.05
   }
   const kedudukan = (l, t, out) => out.set(l.x + Math.sin(l.w * t + l.f) * l.rx, l.y + Math.sin(l.w * t * 2.3 + l.f) * 1.4, l.z + Math.cos(l.w * t + l.f) * l.rz)
+  // ---------- Kawanan ikan kecil (InstancedMesh) ----------
+  // Badan perak, belakang biru gelap; ekor dilibas dalam shader. Setiap kawanan
+  // mengikut laluan Lissajous; ikan berpusar perlahan di sekeliling pusat kawanan.
+  const geoIkan = (() => {
+    const badan = new THREE.SphereGeometry(0.5, 10, 6).toNonIndexed()
+    badan.scale(0.22, 0.42, 1)
+    const ekor = new THREE.BufferGeometry()
+    ekor.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.42, 0, 0.2, -0.78, 0, -0.2, -0.78], 3))
+    ekor.computeVertexNormals()
+    const gabung = (a) => { const out = []; for (const g of [badan, ekor]) out.push(...g.attributes[a].array); return new THREE.Float32BufferAttribute(out, 3) }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', gabung('position')); g.setAttribute('normal', gabung('normal'))
+    const p = g.attributes.position, warna = []
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i), w = THREE.MathUtils.smoothstep(y, -0.04, 0.12)
+      warna.push(0.86 - w * 0.74, 0.92 - w * 0.62, 0.95 - w * 0.47) // perut perak -> belakang biru
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(warna, 3))
+    badan.dispose(); ekor.dispose()
+    return simpan(g)
+  })()
+  const matIkan = simpan(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.32, side: THREE.DoubleSide }))
+  matIkan.userData.kunci = 'ikan'
+  matIkan.onBeforeCompile = (sh) => {
+    sh.uniforms.uMasaI = masa
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uMasaI;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        float lib = sin(uMasaI * 11.0 + float(gl_InstanceID) * 1.7);
+        transformed.x += lib * 0.16 * pow(max(-transformed.z + 0.1, 0.0), 1.6);`)
+  }
+  const kawanan = [
+    { n: telefon ? 70 : 110, pusat: [-4, 5.5, -15], j: [13 * sempit, 2.2, 6], w: 0.075, f: 0, sebar: [2.6, 0.9, 1.8], s: 0.42 },
+    ...(telefon ? [] : [{ n: 90, pusat: [7, -1.5, -24], j: [16, 1.6, 7], w: -0.055, f: 2.4, sebar: [3.2, 1.1, 2.2], s: 0.5 }]),
+  ].map(k => {
+    const m = new THREE.InstancedMesh(geoIkan, matIkan, k.n)
+    m.frustumCulled = false
+    k.m = m
+    k.ikan = Array.from({ length: k.n }, () => ({
+      o: new THREE.Vector3((rawak() - .5) * 2, (rawak() - .5) * 2, (rawak() - .5) * 2).multiply(new THREE.Vector3(...k.sebar)),
+      f: rawak() * 6.28, s: k.s * (0.75 + rawak() * 0.5), l: rawak() * 0.5,
+    }))
+    scene.add(m)
+    return k
+  })
+  const ikP = new THREE.Vector3(), ikD = new THREE.Vector3(), ikM = new THREE.Matrix4(), ikS = new THREE.Vector3(), ikQ = new THREE.Quaternion(), ATAS = new THREE.Vector3(0, 1, 0)
+  const laluanKawanan = (k, t, out) => out.set(
+    k.pusat[0] + Math.sin(k.w * t + k.f) * k.j[0],
+    k.pusat[1] + Math.sin(k.w * t * 2.1 + k.f) * k.j[1],
+    k.pusat[2] + Math.sin(k.w * t * 2 + k.f * 1.3) * k.j[2])
+  function kemasKawanan(t) {
+    for (const k of kawanan) {
+      for (let i = 0; i < k.n; i++) {
+        const ik = k.ikan[i], tt = t - ik.l, a = tt * 0.25 + ik.f
+        // pusaran kecil di sekeliling pusat kawanan
+        const ox = ik.o.x * Math.cos(a * 0.3) - ik.o.z * Math.sin(a * 0.3), oz = ik.o.x * Math.sin(a * 0.3) + ik.o.z * Math.cos(a * 0.3)
+        laluanKawanan(k, tt, ikP).add(ikS.set(ox + Math.sin(a * 1.3) * 0.25, ik.o.y + Math.sin(a * 1.7) * 0.18, oz))
+        laluanKawanan(k, tt + 0.35, ikD).add(ikS.set(ox + Math.sin((a + 0.09) * 1.3) * 0.25, ik.o.y + Math.sin((a + 0.09) * 1.7) * 0.18, oz))
+        ikM.lookAt(ikD, ikP, ATAS) // paksi +z ke arah gerak
+        ikQ.setFromRotationMatrix(ikM)
+        k.m.setMatrixAt(i, ikM.compose(ikP, ikQ, ikS.setScalar(ik.s)))
+      }
+      k.m.instanceMatrix.needsUpdate = true
+    }
+  }
+  kemasKawanan(0)
   // Lima babak penyu (tidur, makan, bernafas, stesen pembersihan, anak penyu): babak3d.js
   const babak = binaBabak(THREE, scene, { telefon, simpan, buatPenyu, kayuhPenyu, sembur, GLSL_KABUS, uKabus, masa })
 
@@ -497,10 +572,25 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   // bahagian atas setiap objek, lebih kuat dekat permukaan. Bahan penyu dikongsi
   // dengan babak pantai & peta: uKaustik = 0 semasa melukis babak darat itu.
   const kaustikKuat = { value: 1 }
-  const tambahKaustik = (mat) => {
-    mat.customProgramCacheKey = () => 'kaustik'
+  // Pasca-proses: laut dilukis ke sasaran (linear). Shader sendiri menulis nilai sRGB terus,
+  // jadi bahan three ditukar ke sRGB juga (uKeSRGB = 1 hanya semasa lukisan itu) supaya
+  // hasilnya sama seperti melukis terus ke skrin.
+  const keSRGB = { value: 0 }
+  const GLSL_SRGB = `#include <colorspace_fragment>
+    if (uKeSRGB > 0.5) gl_FragColor = sRGBTransferOETF(gl_FragColor);`
+  const tambahSRGB = (mat) => {
+    mat.customProgramCacheKey = () => 'srgb'
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uMasaK = masa; sh.uniforms.uKaustik = kaustikKuat
+      sh.uniforms.uKeSRGB = keSRGB
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uKeSRGB;').replace('#include <colorspace_fragment>', GLSL_SRGB)
+    }
+  }
+  const tambahKaustik = (mat) => {
+    const asal = mat.onBeforeCompile, kunci = 'kaustik' + (mat.userData.kunci || '')
+    mat.customProgramCacheKey = () => kunci
+    mat.onBeforeCompile = (sh, r) => {
+      asal.call(mat, sh, r)
+      sh.uniforms.uMasaK = masa; sh.uniforms.uKaustik = kaustikKuat; sh.uniforms.uKeSRGB = keSRGB
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vKW;')
         .replace('#include <project_vertex>', `#include <project_vertex>
@@ -511,7 +601,7 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
           vKW = (modelMatrix * kw).xyz;`)
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-          uniform float uMasaK; uniform float uKaustik; varying vec3 vKW;
+          uniform float uMasaK; uniform float uKaustik; uniform float uKeSRGB; varying vec3 vKW;
           float kaustikK(vec2 p) {
             float c = 0.0; vec2 q = p;
             for (int i = 0; i < 3; i++) {
@@ -529,11 +619,17 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
             outgoingLight += (diffuseColor.rgb * vec3(3.0, 5.0, 5.0) + vec3(0.06, 0.16, 0.16)) * k * atas * cetek * uKaustik;
           }
           #include <opaque_fragment>`)
+        .replace('#include <colorspace_fragment>', GLSL_SRGB)
     }
   }
   {
     const dah = new Set()
-    scene.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial && !dah.has(m)) { dah.add(m); tambahKaustik(m) } })
+    scene.traverse(o => {
+      for (const m of [o.material].flat()) {
+        if (!m || dah.has(m) || m.isShaderMaterial) continue
+        dah.add(m); m.isMeshStandardMaterial ? tambahKaustik(m) : tambahSRGB(m)
+      }
+    })
   }
 
   // ---------- Tetikus / jari ----------
@@ -546,6 +642,110 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   window.addEventListener('pointermove', onGerak, { passive: true })
   window.addEventListener('pointerdown', onGerak, { passive: true })
 
+  // ---------- Pasca-proses: warna air ikut arah, kilauan (bloom), vignet ----------
+  // Teknik diilhamkan oleh Abyssal Garden (github.com/Noniv/abyssal-garden, lesen MIT,
+  // © 2026 Maksymilian Dendura): kabus serap ikut saluran warna (merah hilang dahulu),
+  // cahaya terserak ke arah matahari, kilauan, bahu nada lembut, vignet dan dither.
+  // Kod ditulis semula untuk three.js / WebGL.
+  const apungan = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float')
+  const jenisRT = apungan ? THREE.HalfFloatType : THREE.UnsignedByteType
+  const rtDalam = simpan(new THREE.DepthTexture(1, 1))
+  const rtUtama = simpan(new THREE.WebGLRenderTarget(1, 1, { type: jenisRT, samples: telefon ? 0 : 4, depthTexture: rtDalam }))
+  const rtKilau = [0, 1, 2, 3].map(() => simpan(new THREE.WebGLRenderTarget(1, 1, { type: jenisRT, depthBuffer: false })))
+  const pCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), pScene = new THREE.Scene()
+  const pQuad = new THREE.Mesh(simpan(new THREE.PlaneGeometry(2, 2)))
+  pQuad.frustumCulled = false; pScene.add(pQuad)
+  const V_PENUH = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
+  const matTerang = simpan(new THREE.ShaderMaterial({
+    uniforms: { tSumber: { value: null }, uLangkah: { value: new THREE.Vector2() } }, vertexShader: V_PENUH, depthTest: false, depthWrite: false,
+    fragmentShader: `uniform sampler2D tSumber; uniform vec2 uLangkah; varying vec2 vUv;
+      void main() {
+        vec3 c = (texture2D(tSumber, vUv + uLangkah * vec2(-1.0, -1.0)).rgb + texture2D(tSumber, vUv + uLangkah * vec2(1.0, -1.0)).rgb
+                + texture2D(tSumber, vUv + uLangkah * vec2(-1.0, 1.0)).rgb + texture2D(tSumber, vUv + uLangkah * vec2(1.0, 1.0)).rgb) * 0.25;
+        float l = max(c.r, max(c.g, c.b));
+        gl_FragColor = vec4(c * smoothstep(0.68, 1.05, l), 1.0);
+      }`,
+  }))
+  const matKabur = simpan(new THREE.ShaderMaterial({
+    uniforms: { tSumber: { value: null }, uArah: { value: new THREE.Vector2() } }, vertexShader: V_PENUH, depthTest: false, depthWrite: false,
+    fragmentShader: `uniform sampler2D tSumber; uniform vec2 uArah; varying vec2 vUv;
+      void main() {
+        // Gaussian 9 ketuk melalui 5 bacaan (penapis linear)
+        vec3 c = texture2D(tSumber, vUv).rgb * 0.227027;
+        c += (texture2D(tSumber, vUv + uArah * 1.384615).rgb + texture2D(tSumber, vUv - uArah * 1.384615).rgb) * 0.316216;
+        c += (texture2D(tSumber, vUv + uArah * 3.230769).rgb + texture2D(tSumber, vUv - uArah * 3.230769).rgb) * 0.070270;
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  }))
+  const matGabung = simpan(new THREE.ShaderMaterial({
+    uniforms: {
+      tWarna: { value: rtUtama.texture }, tDalam: { value: rtDalam }, tK1: { value: rtKilau[1].texture }, tK2: { value: rtKilau[3].texture },
+      uProjSongsang: { value: camera.projectionMatrixInverse }, uKamDunia: { value: camera.matrixWorld },
+      uKabusAsal: { value: KABUS }, uTumpat: { value: KABUS_TUMPAT * 0.9 }, uKilau: { value: 1 },
+      uMatahari: { value: new THREE.Vector3(-0.25, 0.9, -0.35).normalize() },
+    },
+    vertexShader: V_PENUH, depthTest: false, depthWrite: false,
+    fragmentShader: `uniform sampler2D tWarna; uniform sampler2D tDalam; uniform sampler2D tK1; uniform sampler2D tK2;
+      uniform mat4 uProjSongsang; uniform mat4 uKamDunia; uniform vec3 uKabusAsal; uniform float uTumpat; uniform float uKilau; uniform vec3 uMatahari;
+      varying vec2 vUv;
+      void main() {
+        vec3 c = texture2D(tWarna, vUv).rgb;
+        // jarak & arah pandangan setiap piksel (dari penimbal kedalaman)
+        float z = texture2D(tDalam, vUv).x;
+        vec4 v = uProjSongsang * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); v.xyz /= v.w;
+        float d = length(v.xyz);
+        vec3 arah = normalize((uKamDunia * vec4(v.xyz, 0.0)).xyz);
+        // Warna air ikut arah: ke bawah biru nila pekat, ke ufuk hijau-biru, ke atas firus terang,
+        // ditambah cahaya terserak ke arah matahari (serakan ke depan).
+        vec3 air = mix(vec3(0.008, 0.050, 0.115), uKabusAsal, smoothstep(-0.45, 0.04, arah.y));
+        air = mix(air, vec3(0.07, 0.36, 0.44), smoothstep(0.0, 0.85, arah.y));
+        float mu = max(dot(arah, uMatahari), 0.0);
+        air += vec3(0.30, 0.55, 0.52) * (pow(mu, 4.0) * 0.16 + pow(mu, 20.0) * 0.22);
+        // Kabus bahan sedia ada dianggar semula; warna ratanya diganti warna ikut arah.
+        // Merah diserap lebih cepat dari hijau & biru: objek jauh menjadi lebih biru.
+        float dd = uTumpat * uTumpat * d * d;
+        float F = 1.0 - exp(-dd);
+        c += (air - uKabusAsal) * F;
+        c *= mix(vec3(1.0), vec3(0.72, 0.96, 1.04), clamp(1.0 - exp(-dd * 2.2), 0.0, 1.0) * (1.0 - F));
+        // kilauan
+        c += (texture2D(tK1, vUv).rgb * 0.45 + texture2D(tK2, vUv).rgb * 0.7) * uKilau;
+        // bahu nada lembut: tiada potongan keras pada sorotan
+        vec3 b = max(c - 0.8, 0.0); c = min(c, 0.8) + 0.2 * (1.0 - exp(-b * 5.0));
+        // kontras & ketepuan sedikit, vignet
+        float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        c = max(mix(vec3(l), c, 1.1), 0.0);
+        c = mix(c, c * c * (3.0 - 2.0 * c), 0.18);
+        vec2 q = vUv - 0.5; c *= 1.0 - dot(q, q) * 0.62;
+        // dither (elak jalur warna pada projektor)
+        float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        gl_FragColor = vec4(c + (n - 0.5) / 255.0, 1.0);
+      }`,
+  }))
+  let pasca = true
+  const laluan2 = (mat, sasar) => { pQuad.material = mat; renderer.setRenderTarget(sasar); renderer.render(pScene, pCam) }
+  function lukisLaut() {
+    if (!pasca) { renderer.render(scene, camera); return }
+    keSRGB.value = 1
+    renderer.setRenderTarget(rtUtama); renderer.render(scene, camera)
+    keSRGB.value = 0
+    const [k0, k1, k2, k3] = rtKilau
+    matTerang.uniforms.tSumber.value = rtUtama.texture; matTerang.uniforms.uLangkah.value.set(1 / rtUtama.width, 1 / rtUtama.height)
+    laluan2(matTerang, k0)
+    const kabur = (dari, ke, x, y) => { matKabur.uniforms.tSumber.value = dari.texture; matKabur.uniforms.uArah.value.set(x / dari.width, y / dari.height); laluan2(matKabur, ke) }
+    kabur(k0, k1, 1, 0); kabur(k1, k0, 0, 1); kabur(k0, k1, 1.6, 0) // k1: kilau dekat (1/4)
+    kabur(k1, k2, 0, 1.6)
+    kabur(k2, k3, 1, 0); kabur(k3, k2, 0, 1); kabur(k2, k3, 1.5, 0.5) // k3: kilau lebar (1/8)
+    laluan2(matGabung, null)
+  }
+  const ukur = new THREE.Vector2()
+  const saizPasca = () => {
+    renderer.getDrawingBufferSize(ukur)
+    const w = Math.max(1, ukur.x), h = Math.max(1, ukur.y)
+    rtUtama.setSize(w, h)
+    rtKilau[0].setSize(Math.ceil(w / 4), Math.ceil(h / 4)); rtKilau[1].setSize(Math.ceil(w / 4), Math.ceil(h / 4))
+    rtKilau[2].setSize(Math.ceil(w / 8), Math.ceil(h / 8)); rtKilau[3].setSize(Math.ceil(w / 8), Math.ceil(h / 8))
+  }
+
   // ---------- Saiz ----------
   const ubahSaiz = () => {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight
@@ -554,6 +754,7 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     // Skrin potret (telefon): undur sedikit supaya pemandangan tidak terlalu sempit.
     camera.fov = w / h < 0.8 ? 72 : 55
     camera.updateProjectionMatrix()
+    saizPasca()
     peta?.ubahSaiz(w, h)
     pantai?.ubahSaiz(w, h)
   }
@@ -608,7 +809,7 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
       if (tapis !== tapisLama) { canvas.style.filter = tapis; tapisLama = tapis }
       if (adegan === 'peta' && peta) { kaustikKuat.value = 0; peta.kemas(dt, t, ndc); renderer.render(peta.scene, peta.camera) }
       else if (adegan === 'pantai' && pantai) { kaustikKuat.value = 0; pantai.kemas(dt, t, ndc); renderer.render(pantai.scene, pantai.camera) }
-      else { kaustikKuat.value = 1; renderer.render(scene, camera) }
+      else { kaustikKuat.value = 1; kemasKawanan(t); lukisLaut() }
     } catch (err) { tamat(err?.message || 'ralat melukis'); return }
 
     // Prestasi: selepas 2 s, purata setiap ~2 s. Lambat (< ~24 fps) => resolusi
@@ -619,6 +820,7 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     const purata = jumlahDt / bilBingkai; jumlahDt = 0; bilBingkai = 0
     if (purata <= 1 / 24) { lambatBerturut = 0; return }
     if (prI < prTangga.length - 1) { prI++; renderer.setPixelRatio(prTangga[prI]); zarahPr.value = renderer.getPixelRatio(); ubahSaiz(); return }
+    if (pasca) { pasca = false; return } // sebelum menyerah: matikan pasca-proses dahulu
     if (++lambatBerturut >= 2) tamat('peranti terlalu perlahan')
   }
   raf = requestAnimationFrame(bingkai)
