@@ -47,7 +47,10 @@ const TEMA = {
     bukit: [0.5, 0.42, 0.55], kilat: 1, burung: 1,
   },
 }
-const TEMA_PULAU = { PTB: 'malam', PTK: 'senja', PSB: 'subuh' }
+// Penutup pembentangan: fajar di laut lepas, matahari terbit di tengah antara pulau-pulau.
+TEMA.penutup = { ...TEMA.subuh, matahari: [0.05, 0.035, -1], jerebu: [30, 190, 0.85], bintang: 0.35,
+  tengah: [0.6, 0.52, 0.76], atas: [0.12, 0.17, 0.4], kilau: [0.9, 0.72, 0.62] }
+const TEMA_PULAU = { PTB: 'malam', PTK: 'senja', PSB: 'subuh', TUTUP: 'penutup' }
 // "Ketiga-tiga pulau": satu hari kerja LPP. Penyu naik waktu senja, bertelur & menetas
 // waktu malam, anak penyu dilepaskan waktu subuh. Waktu beralih perlahan ikut slaid.
 const WAKTU_BAHAGIAN = { tahun: 'senja', sarang: 'malam', tetas: 'malam', laut: 'subuh' }
@@ -346,6 +349,15 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
     PSB: [siluet(x => g2(x, -6, 13, 19) + g2(x, -14, 5, 3) + g2(x, 14, 20, 7) + g2(x, -42, 22, 4) + 1.2 * Math.sin(x * 0.6) * g2(x, -6, 18, 1), -95, 95, 160, matBukitJauh, 70, -330),
       siluet(x => g2(x, 0, 9, 4.5) - 0.4, -16, 16, 30, matBukit, -60, -290)],
   }
+  // Penutup: dari laut lepas, ketiga-tiga pulau di kaki langit (Talang-Talang Besar & Kecil di kiri,
+  // Satang Besar di kanan, Gunung Santubong jauh di belakang), matahari terbit di tengah.
+  const sx = telefon ? 0.5 : 1
+  UFUK_PULAU.TUTUP = [
+    siluet(x => g2(x, -4, 14, 9) + g2(x, 10, 9, 4) - 0.5, -32, 32, 60, matBukit, -80 * sx, -300),           // Talang-Talang Besar
+    siluet(x => g2(x, -5, 6, 5) + g2(x, 6, 7, 4.2) - 0.4, -18, 18, 40, matBukit, -38 * sx, -295),            // Talang-Talang Kecil
+    siluet(x => g2(x, 0, 11, 6.5) + g2(x, 9, 6, 2) - 0.4, -24, 24, 50, matBukit, 52 * sx, -298),             // Satang Besar
+    siluet(x => g2(x, -6, 13, 19) + g2(x, 14, 20, 7) + g2(x, -42, 22, 4), -90, 90, 150, matBukitJauh, 125 * sx, -340), // Santubong
+  ]
   for (const k in UFUK_PULAU) for (const m of UFUK_PULAU[k]) { m.visible = false; scene.add(m) }
 
   // Lampu bot nelayan di kaki langit (malam sahaja), berkelip perlahan.
@@ -635,6 +647,23 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
     return { a, x: LEPAS.x + (rawak() - 0.5) * 2.4, fasa: i / NL, laju: 0.28 + rawak() * 0.12, goyang: rawak() * 6.28 }
   })
   const JARAK_LEPAS = LEPAS.z + 1.2
+  // Penutup: anak penyu berenang di permukaan laut lepas, menuju matahari terbit.
+  const renang = Array.from({ length: telefon ? 7 : 11 }, (_, i) => {
+    const a = buatPenyu(); a.scale.setScalar(SKA * 2); a.visible = false; scene.add(a)
+    const lajur = (i / ((telefon ? 7 : 11) - 1) - 0.5) * (telefon ? 2.6 : 5)
+    return { a, x: lajur + (rawak() - 0.5) * 0.6, z: -20.5 - rawak() * 3.5 - Math.abs(lajur) * 0.35, laju: 0.3 + rawak() * 0.12, f: rawak() * 6.28 }
+  })
+  let renangMula = 0
+  function kemasRenang(t) {
+    const on = arasKini === 'penutup'
+    for (const r of renang) {
+      r.a.visible = on; if (!on) continue
+      const u = (t - renangMula) * r.laju
+      r.a.position.set(r.x + Math.sin(t * 0.4 + r.f) * 0.25, paras(t) - 0.012 + Math.sin(t * 2.1 + r.f) * 0.008, r.z - u)
+      r.a.rotation.set(-0.05, Math.PI + Math.sin(t * 0.4 + r.f) * 0.12, Math.sin(t * 1.3 + r.f) * 0.05)
+      kayuhPenyu(r.a, t, r.f, 3.2)
+    }
+  }
   function kemasLepas(t) {
     for (const l of lepas) {
       const tempoh = JARAK_LEPAS / l.laju, u = ((t / tempoh) + l.fasa) % 1
@@ -654,6 +683,7 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
   const SN = LUBANG, ST = () => { kemasPusatSU(); return pusatSU }
   function pose(nama, i = 0) {
     const p = potret()
+    if (nama === 'penutup') return p ? [v3(0, 3.4, -13), v3(0, 2.6, -90)] : [v3(0, 2.6, -14), v3(0, 2.4, -90)] // kren perlahan naik
     if (nama === 'tahun') return p ? [v3(0, 5, 19), v3(-0.5, 0.4, 3)] : [v3(0.4, 3.4, 15.2), v3(-0.6, 0.3, 2.5)]
     if (nama === 'sarang') {
       const d = [[0.5, 0.95, -0.85], [-0.6, 1.05, -0.6], [0.15, 1.25, -0.3]][i % 3].map(x => x * (p ? 1.5 : 1))
@@ -681,15 +711,16 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
     masa.value = t
     if (telurTunda != null) { telurMula = t + telurTunda; telurTunda = null }
     kemasTema(t); kemasRenjer(t); kemasBurung(t); kemasBot(t)
-    kemasPerangkak(t); kemasIbu(t); kemasPenggali(t); kemasTetas(t, dt); kemasLepas(t); kemasButir(dt)
+    kemasPerangkak(t); kemasIbu(t); kemasPenggali(t); kemasTetas(t, dt); kemasLepas(t); kemasButir(dt); kemasRenang(t)
     if (jejakKotor) { jejakTeks.needsUpdate = true; jejakKotor = false }
     // pohon kelapa bergoyang ditiup angin
     for (let i = 0; i < kelapa.length; i++) kelapa[i].rotation.z = Math.sin(t * 0.7 + i) * 0.015
-    const k = 1 - Math.exp(-dt * 1.3)
+    const tutup = arasKini === 'penutup'
+    const k = 1 - Math.exp(-dt * (tutup ? 0.16 : 1.3)) // penutup: kamera naik perlahan dari paras air
     kam.pos.lerp(sasarPos, k); kam.sasar.lerp(sasarPandang, k)
     const dekat = arasKini === 'sarang' || arasKini === 'tetas' ? 0.25 : 1
     // satah hampir ikut jarak: dekat untuk sarang/sangkar, jauh untuk pantai (elak air & pasir berkelip)
-    const hampir = dekat < 1 ? 0.03 : 0.25
+    const hampir = dekat < 1 ? 0.03 : tutup ? 0.08 : 0.25
     const cx = kam.pos.x + Math.sin(t * 0.12) * 0.25 * dekat + ndc.x * 0.4 * dekat, cz = kam.pos.z
     // kamera tidak pernah turun hingga tembus pasir (termasuk semasa beralih antara pemandangan)
     camera.position.set(cx, Math.max(kam.pos.y + ndc.y * 0.15 * dekat, tinggi(cx, cz) + (dekat < 1 ? 0.12 : 0.35)), cz)
@@ -859,7 +890,7 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
   // Tukar rupa pantai ikut pulau: ciri pulau + waktu (ketiga-tiga pulau: waktu ikut slaid).
   function tema(kod) {
     pulauKod = kod
-    const p = BATU[kod] ? kod : 'PTK'
+    const p = BATU[kod] || kod === 'TUTUP' ? kod : 'PTK'
     for (const k in BATU) BATU[k].visible = k === p
     for (const k in UFUK_PULAU) for (const m of UFUK_PULAU[k]) m.visible = k === p
     botLPP.visible = p === 'PTK'
@@ -874,6 +905,12 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
     scene, camera, kemas, ubahSaiz,
     // Masuk dari peta/laut: kamera turun dari langit ke pantai (sambungan zum dari peta).
     masuk(aras, sek = 0, kod) {
+      if (aras === 'penutup') {
+        // dari bawah air: kamera muncul di paras air, kemudian naik perlahan
+        tema('TUTUP'); arasKini = ''; ke('penutup'); renangMula = masa.value
+        kam.pos.set(0, 0.42, -18.5); kam.sasar.set(0, 0.55, -60)
+        return
+      }
       if (kod !== undefined) tema(kod)
       arasKini = ''
       if (aras === 'report') ke(BAHAGIAN[sek] || 'sarang', sek); else ke('tahun')
