@@ -651,6 +651,33 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
       .catch(err => { console.warn('Babak pantai tidak dapat dimuat:', err?.message || err); return false })
     return pantaiJanji
   }
+  // Skrin memuat Mod Pembentangan: muat peta & pantai, kemudian sediakan semua shader dan
+  // tekstur di GPU (termasuk objek tersembunyi) supaya tiada sentakan semasa pembentangan.
+  async function sediakanSemua(lapor = () => {}) {
+    lapor(0.45, 'Peta tiga pulau')
+    await sediakanPeta()
+    lapor(0.65, 'Pantai & model')
+    await sediakanPantai()
+    if (berhenti) return
+    lapor(0.82, 'Menyediakan grafik')
+    const rt = new THREE.WebGLRenderTarget(64, 64)
+    const babakSemua = [[scene, camera]]
+    if (peta) babakSemua.push([peta.scene, peta.camera])
+    if (pantai) babakSemua.push([pantai.scene, pantai.camera])
+    for (const [i, [sc, cam]] of babakSemua.entries()) {
+      const sorok = []
+      sc.traverse(o => { if (!o.visible) { sorok.push(o); o.visible = true } })
+      try {
+        if (renderer.extensions.has('KHR_parallel_shader_compile')) await renderer.compileAsync(sc, cam)
+        else renderer.compile(sc, cam)
+        renderer.setRenderTarget(rt); renderer.render(sc, cam) // muat naik tekstur & penimbal
+      } catch (e) { console.warn('Pra-kompil 3D:', e?.message || e) }
+      finally { renderer.setRenderTarget(null); for (const o of sorok) o.visible = false }
+      lapor(0.82 + 0.18 * (i + 1) / babakSemua.length, 'Menyediakan grafik')
+      await new Promise(r => requestAnimationFrame(r))
+    }
+    rt.dispose()
+  }
   const kilatKe = (ke, tempoh) => new Promise(ok => {
     if (kilatAnim) kilatAnim.ok()
     kilatAnim = { dari: kilat, ke, mula: masa.value, tempoh, ok }
@@ -781,5 +808,5 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   const pulau = (kod) => { pulauKini = kod || null }
   // Gelembung pada titik skrin (piksel) - dipanggil bila tahun dipilih.
   const gelembungDi = (x, y) => { if (adegan !== 'laut' || berhenti) return; const r = canvas.getBoundingClientRect(); semburDi((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1) }
-  return { setAras, seksyen, terang, pulau, henti, sediakanPeta, pilihPulau, projek, gelembungDi, get petaAktif() { return adegan === 'peta' }, get petaSedia() { return !!peta }, get pantaiSedia() { return !!pantai }, get adegan() { return adegan }, get aktif() { return !berhenti }, get resolusi() { return renderer.getPixelRatio() } }
+  return { setAras, seksyen, terang, pulau, henti, sediakanPeta, sediakanSemua, pilihPulau, projek, gelembungDi, get petaAktif() { return adegan === 'peta' }, get petaSedia() { return !!peta }, get pantaiSedia() { return !!pantai }, get adegan() { return adegan }, get aktif() { return !berhenti }, get resolusi() { return renderer.getPixelRatio() } }
 }

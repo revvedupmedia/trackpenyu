@@ -4203,6 +4203,14 @@ function injectPresStyles() {
   .pres-tutup { text-shadow: 0 0 34px rgba(36,22,58,.75), 0 2px 10px rgba(36,22,58,.6), 0 1px 2px rgba(36,22,58,.6); }
   .pres-tutup-lapis .pres-btn { background:rgba(8,22,34,.38); border-color:rgba(255,255,255,.3); backdrop-filter:blur(6px); }
   .pres-tutup .pres-logo { filter: drop-shadow(0 4px 18px rgba(40,20,30,.45)); }
+  .pres-muat { position:absolute; inset:0; z-index:30; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+    background: radial-gradient(120% 90% at 50% 110%, #0b4a55 0%, #062a35 45%, #03141c 100%); transition: opacity .6s ease; }
+  .pres-muat.tutup { opacity:0; pointer-events:none; }
+  .pres-muat img { width:clamp(84px,10vw,120px); border-radius:24px; animation: logoGlow 3s ease-in-out infinite; }
+  .pres-muat .pm-tajuk { font-size:clamp(1.1rem,2vw,1.45rem); font-weight:700; letter-spacing:.01em; margin-top:8px; }
+  .pres-muat .pm-bar { width:min(320px,70vw); height:6px; border-radius:99px; background:rgba(255,255,255,.12); overflow:hidden; }
+  .pres-muat .pm-bar i { display:block; height:100%; background:linear-gradient(90deg,#34d399,#6ee7b7); transform-origin:left; transform:scaleX(.02); transition:transform .5s ease; }
+  .pres-muat .pm-teks { font-size:.85rem; opacity:.7; }
   .pres-3dmsg { position:absolute; left:50%; bottom:64px; transform:translateX(-50%); z-index:7; padding:.45rem .9rem; border-radius:99px; background:rgba(4,16,22,.85); border:1px solid rgba(110,231,183,.35); font-size:.85rem; pointer-events:none; transition:opacity .4s; }
   .pres-amb { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; display:block; }
   .pres-amb { z-index:1; }
@@ -4393,6 +4401,12 @@ async function openPresentation(opts = {}) {
     <div class="pres-hantu-lapis" id="presHantu"></div>
     <button class="pres-tahan" id="presTahan" title="Terus ke data (→)"><span class="bar"><i></i></span><span>Data seterusnya…</span></button>
     <div class="pres-stage" id="presStage"></div>
+    <div class="pres-muat" id="presMuat" role="status" aria-live="polite">
+      <img src="../assets/logo.png" alt="" onerror="this.style.display='none'" />
+      <div class="pm-tajuk">Menyediakan pembentangan</div>
+      <div class="pm-bar"><i></i></div>
+      <div class="pm-teks">Memuatkan…</div>
+    </div>
     <div class="pres-pins" id="presPins"></div>
     <button class="pres-nav" id="pPrev" style="left:16px; display:none">‹</button>
     <button class="pres-nav" id="pNext" style="right:16px; display:none">›</button>
@@ -4420,16 +4434,20 @@ async function openPresentation(opts = {}) {
     const m = document.createElement('div'); m.className = 'pres-3dmsg'; m.textContent = t
     root.appendChild(m); setTimeout(() => { m.style.opacity = '0'; setTimeout(() => m.remove(), 450) }, 1600)
   }
-  function hidup3d() {
+  // lapor(kemajuan 0..1, teks): skrin memuat. Selesai (berjaya atau gagal) bila semua 3D sedia.
+  function hidup3d(lapor = () => {}) {
     const tok = ++laut3dTok
     tunggu3d = true; tungguMula = performance.now()
-    import('./laut3d.js')
-      .then(m => m.mulaLaut3D(root.querySelector('#pres3d'), { telefon: telefon3d, gagal: (sebab) => { console.warn('Latar 3D dimatikan:', sebab); mati3d() } }))
+    lapor(0.08, 'Laut 3D')
+    return import('./laut3d.js')
+      .then(m => { lapor(0.25, 'Laut 3D'); return m.mulaLaut3D(root.querySelector('#pres3d'), { telefon: telefon3d, gagal: (sebab) => { console.warn('Latar 3D dimatikan:', sebab); mati3d() } }) })
       .then(ctrl => {
         if (tok !== laut3dTok || !root.isConnected) { ctrl.henti(); return }
         laut = ctrl; tunggu3d = false; laut.setAras(S.level); root.classList.add('p3d')
-        // peta 3D pulau dimuat awal supaya sedia bila sampai ke halaman pilih pulau
-        laut.sediakanPeta().then(ok => { if (ok && S.level === 'islands' && !$('#presPins').childElementCount && root.isConnected) renderIslands() })
+        // peta, pantai & shader disediakan sekarang supaya sedia bila sampai ke halaman masing-masing
+        return laut.sediakanSemua(lapor).then(() => {
+          if (S.level === 'islands' && laut?.petaSedia && !$('#presPins').childElementCount && root.isConnected) renderIslands()
+        })
       })
       .catch(err => { if (tok === laut3dTok) tunggu3d = false; console.warn('Latar 3D tidak dapat dimulakan:', err?.message || err) })
   }
@@ -4443,7 +4461,15 @@ async function openPresentation(opts = {}) {
     if (l) setTimeout(() => l.henti(), 1400) // selepas kanvas pudar
   }
   const pilihan3d = () => { try { return localStorage.getItem('pres-3d') !== 'mati' } catch { return true } }
-  if (MODE === 'hidup' && pilihan3d()) hidup3d()
+  // Skrin memuat: pembentangan bermula hanya selepas laut, peta, pantai & data siap dimuat.
+  const muatEl = MODE === 'hidup' && pilihan3d() ? root.querySelector('#presMuat') : null
+  const laporMuat = (f, teks) => {
+    if (!muatEl) return
+    muatEl.querySelector('.pm-bar i').style.transform = `scaleX(${Math.max(0.02, f).toFixed(3)})`
+    if (teks) muatEl.querySelector('.pm-teks').textContent = teks + '…'
+  }
+  const muat3d = muatEl ? hidup3d(laporMuat) : null
+  if (!muatEl) root.querySelector('#presMuat')?.remove()
   const ISL = PRES_ISLANDS.map(i => ({ ...i, name: T.names[i.code] || i.name }))
   const hasPrelude = !!(T.prelude.title || T.prelude.body)
   const hasClosing = true // Penutup sentiasa ada; teks Admin (jika diisi) menggantikan teks lalai
@@ -5299,6 +5325,7 @@ async function openPresentation(opts = {}) {
     if (!document.body.contains(root)) return
     if (e.target && ['SELECT', 'INPUT', 'TEXTAREA'].includes(e.target.tagName) && e.key !== 'Escape') return
     const k = e.key
+    if (muatEl?.isConnected && !muatEl.classList.contains('tutup') && k !== 'Escape') return // masih memuat
     if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); e.stopPropagation(); next() }
     else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); e.stopPropagation(); prev() }
     else if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); if (document.fullscreenElement) return; back() }
@@ -5326,6 +5353,13 @@ async function openPresentation(opts = {}) {
   root.addEventListener('click', (e) => { if (S.level === 'intro' && e.target.closest('.pres-stage') && !e.target.closest('button')) next() })
 
   const presReady = loadPresData().then(d => { data = d; return d }).catch(err => { toast('Gagal muat data pembentangan: ' + err.message, 'error'); throw err })
+  if (muatEl) {
+    // tunggu 3D & data (paling lama 30 s; selepas itu teruskan, 3D yang belum siap ikut sandaran biasa)
+    await Promise.race([Promise.allSettled([muat3d, presReady]), new Promise(r => setTimeout(r, 30000))])
+    laporMuat(1, 'Siap')
+    muatEl.classList.add('tutup'); setTimeout(() => muatEl.remove(), 700)
+    if (!root.isConnected) return
+  }
   renderIntro()
   if (opts.island) {
     await presReady
