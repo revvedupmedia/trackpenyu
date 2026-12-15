@@ -4199,6 +4199,10 @@ function injectPresStyles() {
   @media (max-width: 760px) { .pres-pin .tag small { display:none } .pisl-menu { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100% } .pisl-menu > div { min-width:0 } .pres-isl.pmenu { width:100%; padding:8px 12px; border-radius:16px } .pres-isl.pmenu .nm { font-size:.82rem; line-height:1.2 } .pres-isl.pmenu .sub { font-size:.7rem } }
   .pres.p3d .pres-3d { opacity:1; }
   .pres.p3d .pres-bg.on { opacity:.28; mix-blend-mode:screen; }
+  .pres-tutup-lapis { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:3vh 16px 2vh; }
+  .pres-tutup { text-shadow: 0 0 34px rgba(36,22,58,.75), 0 2px 10px rgba(36,22,58,.6), 0 1px 2px rgba(36,22,58,.6); }
+  .pres-tutup-lapis .pres-btn { background:rgba(8,22,34,.38); border-color:rgba(255,255,255,.3); backdrop-filter:blur(6px); }
+  .pres-tutup .pres-logo { filter: drop-shadow(0 4px 18px rgba(40,20,30,.45)); }
   .pres-3dmsg { position:absolute; left:50%; bottom:64px; transform:translateX(-50%); z-index:7; padding:.45rem .9rem; border-radius:99px; background:rgba(4,16,22,.85); border:1px solid rgba(110,231,183,.35); font-size:.85rem; pointer-events:none; transition:opacity .4s; }
   .pres-amb { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; display:block; }
   .pres-amb { z-index:1; }
@@ -4442,7 +4446,7 @@ async function openPresentation(opts = {}) {
   if (MODE === 'hidup' && pilihan3d()) hidup3d()
   const ISL = PRES_ISLANDS.map(i => ({ ...i, name: T.names[i.code] || i.name }))
   const hasPrelude = !!(T.prelude.title || T.prelude.body)
-  const hasClosing = !!(T.closing.title || T.closing.name || T.closing.date)
+  const hasClosing = true // Penutup sentiasa ada; teks Admin (jika diisi) menggantikan teks lalai
 
   const S = { level: 'intro', island: null, year: null, sec: 0, cmp: null, charts: [], live: [], introT0: 0 }
   const $ = (sel) => root.querySelector(sel)
@@ -5239,14 +5243,17 @@ async function openPresentation(opts = {}) {
   // ---------- 5. Penutup (pilihan) ----------
   function renderClosing() {
     S.level = 'closing'; setBg(null); crumb()
-    const P = T.closing
+    const P = { title: T.closing.title || 'Terima Kasih', name: T.closing.name || 'Lembaga Pengurusan Penyu', date: T.closing.date }
+    // 3D: teks muncul selepas kamera menembusi permukaan (matahari terbit di laut lepas)
+    const b0 = laut ? 3.2 : .6
     show(`
-      <div class="flex flex-col items-center text-center gap-5" style="max-width:900px">
-        <img src="../assets/logo.png" class="pres-logo" alt="Logo Lembaga Pengurusan Penyu" onerror="this.style.display='none'" style="width:clamp(90px,11vw,140px)" />
-        ${P.title ? `<h2 class="pres-title pa" ${delay(0, .6)} style="font-size:clamp(2.2rem,6vw,5rem)">${presMulti(P.title)}</h2>` : ''}
-        ${P.name ? `<div class="pa" ${delay(1, .6)} style="font-size:clamp(1.05rem,1.8vw,1.4rem); opacity:.9">${presMulti(P.name)}</div>` : ''}
-        ${P.date ? `<div class="pres-eyebrow pa" ${delay(2, .6)}>${presEsc(P.date)}</div>` : ''}
-        <div class="flex gap-3 mt-4 flex-wrap justify-center pa" ${delay(3, .6)}>
+      <div class="pres-tutup-lapis"><div class="pres-tutup flex flex-col items-center text-center gap-4" style="max-width:900px">
+        <img src="../assets/logo.png" class="pres-logo" alt="Logo Lembaga Pengurusan Penyu" onerror="this.style.display='none'" style="width:clamp(90px,11vw,140px); animation-delay:${(b0 - .3).toFixed(1)}s, ${(b0 + 1.8).toFixed(1)}s" />
+        <h2 class="pres-title pa" ${delay(0, b0)} style="font-size:clamp(2.2rem,6vw,5rem)">${presMulti(P.title)}</h2>
+        <div class="pa" ${delay(1, b0)} style="font-size:clamp(1.05rem,1.8vw,1.4rem); opacity:.92">${presMulti(P.name)}</div>
+        ${P.date ? `<div class="pres-eyebrow pa" ${delay(2, b0)}>${presEsc(P.date)}</div>` : ''}
+        </div>
+        <div class="flex gap-3 flex-wrap justify-center pa" ${delay(4, b0)}>
           <button class="pres-btn" id="cBack" style="font-size:1rem; padding:.7rem 1.3rem">‹ Rumusan</button>
           <button class="pres-btn" id="cHome" style="font-size:1rem; padding:.7rem 1.3rem">Utama</button>
         </div>

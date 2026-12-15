@@ -685,6 +685,17 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     pantai.masuk(aras, seksyenKini, pulauKini)
     await kilatKe(0, 1.1)
   }
+  // Penutup: kamera naik dari Rumusan menembusi permukaan, muncul di laut lepas waktu fajar.
+  async function naikKePenutup(n) {
+    sasarPos.set(0, 14.4, 6); sasarPandang.set(0, 19, -4)
+    await new Promise(ok => setTimeout(ok, 1300))
+    if (n !== urutan) return
+    await kilatKe(1, 0.7)
+    if (n !== urutan) return
+    adegan = 'pantai'
+    pantai.masuk('penutup')
+    await kilatKe(0, 1.6)
+  }
   async function pantaiKePeta(n) {
     await kilatKe(pantai.kilatUntuk(pulauKini), 0.55)
     if (n !== urutan) return
@@ -718,6 +729,12 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
       if (adegan === 'peta') { peta.keAtas(); return }
       if (adegan === 'pantai') { pantaiKePeta(n); return }
       masukPeta(n)
+      return
+    }
+    if (aras === 'closing' && pantai) {
+      if (adegan === 'pantai') { pantai.masuk('penutup'); if (kilat !== 0 || kilatAnim) kilatKe(0, 0.8); return }
+      if (adegan === 'peta') { keluarPeta(n, 'rumusan').then(() => n === urutan && naikKePenutup(n)); return }
+      naikKePenutup(n)
       return
     }
     if ((aras === 'years' || aras === 'report') && pantai && !rumusan) {
