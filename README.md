@@ -196,7 +196,7 @@ Rekod mileage dan minyak (Diesel & RON95 bot) bersama resit.
 | `sw.js` | Satu service worker untuk seluruh laman (network-first) |
 | `manifest.json` | PWA portal (setiap app juga ada manifest sendiri) |
 | `schema.sql`, `migration-*.sql`, `fix-*.sql` | Struktur database Supabase |
-| `assets/` | Logo, ikon, video latar, template Excel; `assets/peta/` imej satelit & ketinggian pulau (sumber & lesen: `assets/peta/SUMBER.md`) |
+| `assets/` | Logo, logo bergerak (`logo-gerak.mp4`/`.webm`: laman utama, log masuk, penutup pembentangan), ikon, video latar, template Excel; `assets/peta/` imej satelit & ketinggian pulau (sumber & lesen: `assets/peta/SUMBER.md`) |
 
 ## Setup (sekali sahaja)
 
