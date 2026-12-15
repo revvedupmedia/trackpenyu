@@ -662,8 +662,10 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
     if (nama === 'tetas') { const c = ST(), k = p ? 1.35 : 1; return [v3(c.x + 0.32 * k, c.y + 0.95 * k, c.z - 0.62 * k), v3(c.x, c.y + 0.02, c.z + 0.02)] }
     // anak penyu ke laut
     const g = [[0, 0], [1.2, 0.3], [-1, -0.2]][i % 3], k = p ? 1.5 : 1
-    if (p) return [v3(LEPAS.x - 0.7 + g[0] * 0.4, 0.75 + g[1] * 0.4, LEPAS.z + 1.5), v3(LEPAS.x + 0.2, 0, LEPAS.z - 2.0)] // telefon: jauh dari laluan penyu dewasa
-    return [v3(LEPAS.x + 1.2 * k + g[0], 0.75 * k + g[1] * 0.5, LEPAS.z + 1.6 * k), v3(LEPAS.x - 0.3 + g[0] * 0.5, 0, LEPAS.z - 2.2)]
+    // ketinggian kamera diukur dari pasir di bawahnya (pasir condong naik ke darat; nilai tetap boleh tembus pasir)
+    const atasPasir = (x, y, z) => v3(x, tinggi(x, z) + y, z)
+    if (p) return [atasPasir(LEPAS.x - 0.7 + g[0] * 0.4, 0.6 + g[1] * 0.3, LEPAS.z + 1.5), v3(LEPAS.x + 0.2, 0, LEPAS.z - 2.0)] // telefon: jauh dari laluan penyu dewasa
+    return [atasPasir(LEPAS.x + 1.2 * k + g[0], 0.5 + g[1] * 0.4, LEPAS.z + 1.6 * k), v3(LEPAS.x - 0.3 + g[0] * 0.5, 0, LEPAS.z - 2.2)]
   }
   let arasKini = 'tahun'
   function ke(nama, i) {
@@ -686,10 +688,12 @@ export async function binaPantai(THREE, renderer, { telefon = false, buatPenyu, 
     const k = 1 - Math.exp(-dt * 1.3)
     kam.pos.lerp(sasarPos, k); kam.sasar.lerp(sasarPandang, k)
     const dekat = arasKini === 'sarang' || arasKini === 'tetas' ? 0.25 : 1
-    camera.position.set(kam.pos.x + Math.sin(t * 0.12) * 0.25 * dekat + ndc.x * 0.4 * dekat, kam.pos.y + ndc.y * 0.15 * dekat, kam.pos.z)
-    camera.lookAt(kam.sasar.x + ndc.x * 0.4 * dekat, kam.sasar.y + ndc.y * 0.2 * dekat, kam.sasar.z)
     // satah hampir ikut jarak: dekat untuk sarang/sangkar, jauh untuk pantai (elak air & pasir berkelip)
     const hampir = dekat < 1 ? 0.03 : 0.25
+    const cx = kam.pos.x + Math.sin(t * 0.12) * 0.25 * dekat + ndc.x * 0.4 * dekat, cz = kam.pos.z
+    // kamera tidak pernah turun hingga tembus pasir (termasuk semasa beralih antara pemandangan)
+    camera.position.set(cx, Math.max(kam.pos.y + ndc.y * 0.15 * dekat, tinggi(cx, cz) + (dekat < 1 ? 0.12 : 0.35)), cz)
+    camera.lookAt(kam.sasar.x + ndc.x * 0.4 * dekat, kam.sasar.y + ndc.y * 0.2 * dekat, kam.sasar.z)
     if (camera.near !== hampir) { camera.near = hampir; camera.updateProjectionMatrix() }
   }
   function ubahSaiz(w, h) { camera.aspect = w / h; camera.fov = w / h < 0.8 ? 68 : 50; camera.updateProjectionMatrix() }
