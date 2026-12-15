@@ -577,7 +577,12 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   // hasilnya sama seperti melukis terus ke skrin.
   const keSRGB = { value: 0 }
   const GLSL_SRGB = `#include <colorspace_fragment>
-    if (uKeSRGB > 0.5) gl_FragColor = sRGBTransferOETF(gl_FragColor);`
+    if (uKeSRGB > 0.5) {
+      // Sasaran apungan menyimpan nilai melampau (Inf/NaN dari sorotan spekular) yang
+      // skrin biasa potong sendiri: bersihkan di sini supaya kilauan tidak menyebarkannya.
+      gl_FragColor.rgb = any(isnan(gl_FragColor.rgb)) ? vec3(0.0) : clamp(gl_FragColor.rgb, 0.0, 16.0);
+      gl_FragColor = sRGBTransferOETF(gl_FragColor);
+    }`
   const tambahSRGB = (mat) => {
     mat.customProgramCacheKey = () => 'srgb'
     mat.onBeforeCompile = (sh) => {
@@ -656,12 +661,15 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
   const pQuad = new THREE.Mesh(simpan(new THREE.PlaneGeometry(2, 2)))
   pQuad.frustumCulled = false; pScene.add(pQuad)
   const V_PENUH = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
+  // Nilai tidak sah (NaN/Inf) dibuang; nilai terlalu tinggi dihadkan.
+  const GLSL_BERSIH = `vec3 bersih(vec3 c) { return any(isnan(c)) ? vec3(0.0) : clamp(c, 0.0, 16.0); }`
   const matTerang = simpan(new THREE.ShaderMaterial({
     uniforms: { tSumber: { value: null }, uLangkah: { value: new THREE.Vector2() } }, vertexShader: V_PENUH, depthTest: false, depthWrite: false,
-    fragmentShader: `uniform sampler2D tSumber; uniform vec2 uLangkah; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tSumber; uniform vec2 uLangkah; varying vec2 vUv; ${GLSL_BERSIH}
       void main() {
-        vec3 c = (texture2D(tSumber, vUv + uLangkah * vec2(-1.0, -1.0)).rgb + texture2D(tSumber, vUv + uLangkah * vec2(1.0, -1.0)).rgb
-                + texture2D(tSumber, vUv + uLangkah * vec2(-1.0, 1.0)).rgb + texture2D(tSumber, vUv + uLangkah * vec2(1.0, 1.0)).rgb) * 0.25;
+        vec3 c = (bersih(texture2D(tSumber, vUv + uLangkah * vec2(-1.0, -1.0)).rgb) + bersih(texture2D(tSumber, vUv + uLangkah * vec2(1.0, -1.0)).rgb)
+                + bersih(texture2D(tSumber, vUv + uLangkah * vec2(-1.0, 1.0)).rgb) + bersih(texture2D(tSumber, vUv + uLangkah * vec2(1.0, 1.0)).rgb)) * 0.25;
+        c = min(c, vec3(4.0)); // satu piksel sangat terang tidak boleh menjadi tompok besar
         float l = max(c.r, max(c.g, c.b));
         gl_FragColor = vec4(c * smoothstep(0.68, 1.05, l), 1.0);
       }`,
@@ -687,9 +695,9 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
     vertexShader: V_PENUH, depthTest: false, depthWrite: false,
     fragmentShader: `uniform sampler2D tWarna; uniform sampler2D tDalam; uniform sampler2D tK1; uniform sampler2D tK2;
       uniform mat4 uProjSongsang; uniform mat4 uKamDunia; uniform vec3 uKabusAsal; uniform float uTumpat; uniform float uKilau; uniform vec3 uMatahari;
-      varying vec2 vUv;
+      varying vec2 vUv; ${GLSL_BERSIH}
       void main() {
-        vec3 c = texture2D(tWarna, vUv).rgb;
+        vec3 c = bersih(texture2D(tWarna, vUv).rgb);
         // jarak & arah pandangan setiap piksel (dari penimbal kedalaman)
         float z = texture2D(tDalam, vUv).x;
         vec4 v = uProjSongsang * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); v.xyz /= v.w;
@@ -708,7 +716,7 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
         c += (air - uKabusAsal) * F;
         c *= mix(vec3(1.0), vec3(0.72, 0.96, 1.04), clamp(1.0 - exp(-dd * 2.2), 0.0, 1.0) * (1.0 - F));
         // kilauan
-        c += (texture2D(tK1, vUv).rgb * 0.45 + texture2D(tK2, vUv).rgb * 0.7) * uKilau;
+        c += (bersih(texture2D(tK1, vUv).rgb) * 0.45 + bersih(texture2D(tK2, vUv).rgb) * 0.7) * uKilau;
         // bahu nada lembut: tiada potongan keras pada sorotan
         vec3 b = max(c - 0.8, 0.0); c = min(c, 0.8) + 0.2 * (1.0 - exp(-b * 5.0));
         // kontras & ketepuan sedikit, vignet
@@ -718,6 +726,7 @@ export async function mulaLaut3D(canvas, { telefon = false, gagal = () => {} } =
         vec2 q = vUv - 0.5; c *= 1.0 - dot(q, q) * 0.62;
         // dither (elak jalur warna pada projektor)
         float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        c = any(isnan(c)) ? vec3(0.0) : clamp(c, 0.0, 1.0);
         gl_FragColor = vec4(c + (n - 0.5) / 255.0, 1.0);
       }`,
   }))
