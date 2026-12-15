@@ -108,13 +108,13 @@ html.kemas .staff-edit select { background: var(--k-surface-2); }
 
 /* Landing */
 html.kemas .crest::before, html.kemas .crest::after { display: none; }
-html.kemas .crest img { border-radius: 32px; box-shadow: var(--k-shadow-lg); border: 1px solid var(--k-line); }
+html.kemas .crest img, html.kemas .crest video { border-radius: 32px; box-shadow: var(--k-shadow-lg); border: 1px solid var(--k-line); }
 html.kemas .hero .eyebrow, html.kemas .head .eyebrow { letter-spacing: .02em; text-transform: none; font-size: 14px; font-weight: 600; color: var(--k-brand); }
 html.kemas .title { text-shadow: none; font-family: 'Inter', system-ui, sans-serif; font-weight: 700; letter-spacing: -.045em; }
 html.kemas .cta { box-shadow: 0 10px 24px -10px rgba(23, 96, 74, .55); border-radius: 14px; }
 
 /* Login */
-html.kemas .head img { box-shadow: var(--k-shadow); border: 1px solid var(--k-line); border-radius: 22px; width: 80px; height: 80px; }
+html.kemas .head img, html.kemas .head video { box-shadow: var(--k-shadow); border: 1px solid var(--k-line); border-radius: 22px; width: 80px; height: 80px; }
 html.kemas #view .btn-primary { box-shadow: none; border-radius: 12px; }
 
 /* =====================================================================
@@ -274,7 +274,7 @@ html.kemas body:has(.stage) .bg-tint, html.kemas body:has(#view) .bg-tint { disp
 html.kemas body:has(.stage) { --text: #F2F6F4; --muted: rgba(242, 246, 244, .78); color: #F2F6F4; }
 html.kemas body:has(.stage) .title { color: #fff; }
 html.kemas body:has(.stage) .hero .eyebrow { color: #A6E3C6; }
-html.kemas body:has(.stage) .crest img { border-color: rgba(255, 255, 255, .25); }
+html.kemas body:has(.stage) .crest img, html.kemas body:has(.stage) .crest video { border-color: rgba(255, 255, 255, .25); }
 html.kemas body:has(.stage) .cta, html.kemas body:has(.stage) .cta * { color: #10392C !important; }
 html.kemas body:has(.stage) .cta { background: #fff; box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .6); }
 html.kemas body:has(.stage) .cta:hover { background: #E9F3EE; }

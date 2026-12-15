@@ -52,7 +52,7 @@ for (const f of ['index.html', 'login.html', 'portal.html', 'manifest.json']) cp
 for (const d of ['shared', 'penyu']) cpSync(join(ROOT, d), join(out, d), { recursive: true })
 mkdirSync(join(out, 'assets'))
 // Templat Excel tidak dibawa: muat turun disekat dalam paparan artifact.
-for (const f of ['logo.png', 'background.mp4', 'icon-192.png', 'icon-512.png'])
+for (const f of ['logo.png', 'background.mp4', 'icon-192.png', 'icon-512.png', 'logo-gerak.mp4', 'logo-gerak.webm'])
   if (existsSync(join(ROOT, 'assets', f))) cpSync(join(ROOT, 'assets', f), join(out, 'assets', f))
 // Peta 3D pulau (satelit + ketinggian) untuk Mod Pembentangan.
 cpSync(join(ROOT, 'assets', 'peta'), join(out, 'assets', 'peta'), { recursive: true })
