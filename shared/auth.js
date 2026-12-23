@@ -13,9 +13,10 @@ export const ROOT = new URL('../', import.meta.url).href
 
 // Versi app (tarikh keluaran). Naikkan setiap kali deploy perubahan yang
 // pengguna akan nampak; dipaparkan di login, portal dan panel admin.
-export const APP_VERSION = '2026.12.23.1'
+export const APP_VERSION = '2026.12.24.1'
 
-// Tandatangan pemilik, dipaparkan di login dan portal. Jangan buang (HAK-CIPTA.md).
+// Tandatangan pemilik, dipaparkan di login, portal dan penutup
+// Mod Pembentangan. Jangan buang (HAK-CIPTA.md).
 export const PEMILIK = '© 2026 GMRSHK'
 
 // Pautan reset dari emel datang dengan token dalam #hash. Simpan dulu sebelum

@@ -96,6 +96,27 @@ test('Pilih pulau: kad bergambar, pulau semasa ditanda, jumlah telur dipaparkan'
   expect(page.errors).toEqual([])
 })
 
+test('Mod Pembentangan: skrin penutup memaparkan tandatangan pemilik', async ({ page }) => {
+  await boot(page, adminSession())
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => sessionStorage.setItem('penyu-island', 'PTB'))
+  await page.goto('penyu/#dashboard')
+  await page.click('#presModeBtn')
+  await expect(page.locator('.pres h1').first()).toBeVisible({ timeout: 35_000 })
+  await page.keyboard.press('ArrowRight')
+  await page.locator('.pres-isl[data-c="PTB"]').click({ timeout: 15_000 })
+  // Gelembung tahun sentiasa terapung: hantar klik terus (Playwright menunggu ia diam).
+  await page.locator('.pres-ychip').first().dispatchEvent('click')
+  // Slaid laporan satu demi satu sampai penutup.
+  await expect(async () => {
+    await page.keyboard.press('ArrowRight')
+    await expect(page.locator('.pres-tutup-ttd')).toBeVisible({ timeout: 700 })
+  }).toPass({ timeout: 30_000 })
+  await expect(page.locator('.pres-tutup-ttd')).toHaveText('© 2026 GMRSHK')
+  await expect(page.locator('.pres-tutup-ttd')).toBeInViewport()
+  expect(page.errors).toEqual([])
+})
+
 test('Mod Pembentangan: latar laut 3D hidup, kekunci 3 menukar ke 2D dan kembali', async ({ page }) => {
   await boot(page, adminSession())
   // Pelayar ujian (tanpa GPU) perlahan: jangan biar pengawal prestasi mematikan 3D.

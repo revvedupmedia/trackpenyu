@@ -30,6 +30,7 @@ test('setiap halaman ada meta pemilik', () => {
 test('setiap skrin memaparkan tandatangan', () => {
   assert.match(baca('shared/auth.js'), /export const PEMILIK = '© 2026 GMRSHK'/)
   for (const f of ['login.html', 'portal.html']) assert.match(baca(f), /getElementById\('ver'\)\.textContent = `\$\{PEMILIK\} · /, f)
+  assert.match(baca('penyu/index.html'), /<div class="pres-tutup-ttd[^>]*>\$\{PEMILIK\}<\/div>/, 'penutup Mod Pembentangan')
   for (const f of ['index.html', 'penyu/index.html', 'minyak/index.html']) assert.match(baca(f), /<footer[^>]*>[^\n]*© 2026 GMRSHK<\/footer>/, f)
 })
 
