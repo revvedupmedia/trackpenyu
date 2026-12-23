@@ -1,3 +1,4 @@
+// © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md.
 // Babak hidupan laut dalam latar 3D Mod Pembentangan (dipanggil dari laut3d.js).
 // Lima "cerita" kecil penyu hijau, semuanya dibina dalam kod (tiada fail model luar):
 //   1. Tidur di bawah batu karang      4. Stesen pembersihan (ikan kecil membersihkan tempurung)

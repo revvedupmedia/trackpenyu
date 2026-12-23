@@ -1,3 +1,4 @@
+// © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md.
 // ===========================================
 // Minyak Tracker v6 — dalam Portal LPP
 // Login dikongsi (../login.html). Hanya admin & kerani; RLS dalam Supabase

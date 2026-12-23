@@ -1,3 +1,4 @@
+// © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md.
 // Peta 3D kawasan tiga pulau (Mod Pembentangan, halaman "Pilih pulau").
 // Data sebenar (lihat assets/peta/SUMBER.md):
 //   - gambar satelit Copernicus Sentinel-2 (21 Julai 2025), 10 m sekitar pulau

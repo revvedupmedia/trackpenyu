@@ -1,3 +1,4 @@
+// © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md.
 // Gerak "Kemas 2026": reka bentuk baharu + peralihan pada setiap klik.
 // Skrip biasa (bukan modul), dimuat dalam <head> sebelum halaman dilukis.
 //  - Letak kelas "kemas" pada <html> (shared/kemas.css).

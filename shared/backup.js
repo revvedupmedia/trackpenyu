@@ -1,3 +1,4 @@
+// © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md.
 // Senarai jadual yang dimasukkan dalam Backup Data (Portal) dan dipulihkan oleh
 // alat/pulih-backup.mjs. Susunan = susunan pulih (staff_profiles dahulu).
 // Ujian tests/sql/run.sh GAGAL jika database ada jadual yang tiada di sini:

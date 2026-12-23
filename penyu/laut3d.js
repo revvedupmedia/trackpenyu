@@ -1,3 +1,4 @@
+// © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md.
 // Latar laut 3D untuk Mod Pembentangan (three.js, WebGL).
 // Hanya hiasan: tiada data, tiada teks dari pengguna atau database.
 //

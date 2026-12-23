@@ -1,7 +1,10 @@
 <!doctype html>
+<!-- © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md. -->
 <html lang="ms">
 <head>
 <meta charset="UTF-8" />
+<meta name="author" content="GMRSHK" />
+<meta name="copyright" content="© 2026 GMRSHK" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Portal LPP</title>
 <link rel="manifest" href="manifest.json" />
@@ -106,9 +109,9 @@
 </div>
 
 <script type="module">
-import { supabase, currentUser, appsFor, APPS, loginUrl, logout, ROOT, APP_VERSION, startIdleWatch, SUPABASE_URL, ROLE_LABEL } from './shared/auth.js'
+import { supabase, currentUser, appsFor, APPS, loginUrl, logout, ROOT, APP_VERSION, PEMILIK, startIdleWatch, SUPABASE_URL, ROLE_LABEL } from './shared/auth.js'
 import { BACKUP_TABLES, BACKUP_FORMAT } from './shared/backup.js'
-document.getElementById('ver').textContent = `Portal LPP · versi ${APP_VERSION}`
+document.getElementById('ver').textContent = `${PEMILIK} · Portal LPP · versi ${APP_VERSION}`
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 

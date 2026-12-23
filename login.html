@@ -1,7 +1,10 @@
 <!doctype html>
+<!-- © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md. -->
 <html lang="ms">
 <head>
 <meta charset="UTF-8" />
+<meta name="author" content="GMRSHK" />
+<meta name="copyright" content="© 2026 GMRSHK" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Log Masuk · Portal LPP</title>
 <link rel="manifest" href="manifest.json" />
@@ -40,8 +43,8 @@
 </div>
 
 <script type="module">
-import { supabase, ROOT, BOOT_RECOVERY, BOOT_AUTH_ERROR, RECOVERY_FLAG, APP_VERSION, needsMfa, reportError, checkPassword, startIdleWatch } from './shared/auth.js'
-document.getElementById('ver').textContent = `versi ${APP_VERSION}`
+import { supabase, ROOT, BOOT_RECOVERY, BOOT_AUTH_ERROR, RECOVERY_FLAG, APP_VERSION, PEMILIK, needsMfa, reportError, checkPassword, startIdleWatch } from './shared/auth.js'
+document.getElementById('ver').textContent = `${PEMILIK} · versi ${APP_VERSION}`
 
 const view = document.getElementById('view')
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))

@@ -1,3 +1,4 @@
+// © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md.
 // Animasi pembukaan LPP: satu animasi sahaja untuk semua app.
 // Skrip biasa (bukan module) dalam <head>, supaya lapisan muncul serta-merta
 // sebelum halaman dilukis.

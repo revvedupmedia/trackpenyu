@@ -1,5 +1,9 @@
 # Portal LPP
 
+**© 2026 GMRSHK. Hak cipta terpelihara.** Sistem ini direka dan dibangunkan oleh
+GMRSHK. Kod boleh dilihat di sini, tetapi tiada lesen diberi untuk menyalin,
+mengubah atau mengedarkannya. Butiran: [HAK-CIPTA.md](HAK-CIPTA.md).
+
 Portal aplikasi staf Lembaga Pengurusan Penyu. Staf log masuk sekali, kemudian
 pilih app yang dibenarkan untuk peranan mereka.
 
@@ -180,6 +184,7 @@ Rekod mileage dan minyak (Diesel & RON95 bot) bersama resit.
 
 | Fail | Fungsi |
 |---|---|
+| `HAK-CIPTA.md`, `AGENTS.md` | Pemilik & hak cipta (GMRSHK); nota yang sama untuk alat AI |
 | `index.html` | Landing page |
 | `login.html` | Log masuk, lupa kata laluan, tetapkan/tukar kata laluan (`?tukar=1`) |
 | `portal.html` | Pilih app selepas log masuk |
@@ -373,7 +378,7 @@ GitHub menjalankan semua ujian pada setiap push ke `main` (tab **Actions** →
 |---|---|---|
 | **Database** (`tests/sql/`) | Bina dari snapshot + migration dalam PostgreSQL sebenar; semakan RLS (staf/kerani/lihat/admin/tanpa log masuk), audit, MFA langkah 2, Urus Staf, wajib tukar kata laluan, keselamatan fungsi; **setiap jadual ada dalam backup**; backup → `alat/pulih-backup.mjs` → database baharu sama dengan asal; pusingan penuh `export-schema.sql` | `PGHOST=... PGUSER=... bash tests/sql/run.sh` |
 | **Pelayar** (`tests/e2e/`) | Landing, login, MFA, log keluar automatik, log ralat, backup, Penyu (semua skrin, library), Minyak (Tahun, penapis, Excel, Semakan Data, pendua, resit dikecilkan, Import Setel) | `cd tests && npm ci && npx playwright test` |
-| **Unit** (`tests/unit/`) | Pembaca resit Setel (teks sebenar tanpa data peribadi); alat pulih (SQL & muat naik fail); penjana Excel format rasmi (dropdown, formula, angka) | `cd tests && npm run unit` |
+| **Unit** (`tests/unit/`) | Pembaca resit Setel (teks sebenar tanpa data peribadi); alat pulih (SQL & muat naik fail); penjana Excel format rasmi (dropdown, formula, angka); tandatangan pemilik GMRSHK pada setiap skrin & fail kod | `cd tests && npm run unit` |
 | **CSS Penyu** | `penyu/tailwind.css` sepadan dengan kelas dalam kod | `bash tests/check-tailwind.sh` |
 
 Ujian pelayar guna Supabase palsu (`tests/fixtures/fake-supabase.mjs`) supaya

@@ -1,3 +1,4 @@
+// © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md.
 // 📋 Laporan Audit Minyak (admin sahaja; Log Perubahan hanya boleh dibaca admin).
 // Format: docs/Contoh_Format_Audit_Minyak.xlsx. Semua jumlah ditulis sebagai
 // formula Excel beserta nilainya, supaya juruaudit boleh menyemak semula.

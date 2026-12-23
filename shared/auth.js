@@ -1,3 +1,4 @@
+// © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md.
 // Dikongsi oleh semua halaman: landing, login, portal dan setiap app.
 // Satu projek Supabase = satu login untuk semua app.
 // Disimpan dalam repo dengan versi tetap (vendor/README.md), bukan dari CDN.
@@ -12,7 +13,10 @@ export const ROOT = new URL('../', import.meta.url).href
 
 // Versi app (tarikh keluaran). Naikkan setiap kali deploy perubahan yang
 // pengguna akan nampak; dipaparkan di login, portal dan panel admin.
-export const APP_VERSION = '2026.12.15.5'
+export const APP_VERSION = '2026.12.23.1'
+
+// Tandatangan pemilik, dipaparkan di login dan portal. Jangan buang (HAK-CIPTA.md).
+export const PEMILIK = '© 2026 GMRSHK'
 
 // Pautan reset dari emel datang dengan token dalam #hash. Simpan dulu sebelum
 // klien Supabase membaca & memadamkannya.
