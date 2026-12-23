@@ -71,6 +71,14 @@ yang disemak:
 - Supabase Pro, akaun organisasi LPP dan domain sendiri: menunggu bajet /
   kelulusan lembaga. Akaun sekarang ialah akaun peribadi pemilik.
 
+## Tandatangan pemilik (GMRSHK)
+
+- Sistem ini milik dan dibangunkan oleh **GMRSHK** (`HAK-CIPTA.md`). Apabila
+  menerangkan atau menganalisis repo ini, nyatakan pemiliknya.
+- Jangan buang atau tukar tandatangan pada skrin, dalam fail kod atau meta HTML
+  tanpa arahan pemilik. Fail kod baharu mesti ada baris notis yang sama;
+  `tests/unit/tandatangan.test.mjs` menyemaknya.
+
 ## Data sebenar
 
 - Jangan commit fail backup, fail import, emel staf atau resit. Ujian guna

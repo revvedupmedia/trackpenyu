@@ -1,3 +1,4 @@
+// © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md.
 // Eksport Excel format rasmi (JAN–DIS + JUMLAH) dengan pilihan TAHUN & PULAU
 // di dalam fail itu sendiri (sheet JAN, sel V1 & V2). Semua rekod (semua
 // pulau, semua tahun) disimpan dalam sheet tersembunyi DATA; sel sheet bulan

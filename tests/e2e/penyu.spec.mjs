@@ -76,7 +76,8 @@ test('Mod Pembentangan kekal gelap & boleh dibaca dalam mod cerah', async ({ pag
   await page.goto('penyu/#dashboard')
   await page.click('#presModeBtn')
   const h = page.locator('.pres h1, .pres h2').first()
-  await expect(h).toBeVisible()
+  // Skrin memuat menunggu semua 3D siap, paling lama 30 saat (penyu/index.html).
+  await expect(h).toBeVisible({ timeout: 35_000 })
   // Teks cerah atas latar gelap: warna teks mesti terang (bukan warna teks mod cerah #0A1F2B).
   const rgb = await h.evaluate((e) => getComputedStyle(e).color)
   const [r, g, b] = rgb.match(/\d+/g).map(Number)

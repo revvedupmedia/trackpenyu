@@ -1,3 +1,4 @@
+// © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md.
 // ---- Tambahan MOD DEMO (dilampirkan selepas tests/fixtures/fake-supabase.mjs) ----
 // Hanya untuk binaan demo (alat/demo/bina-demo.mjs). TIDAK digunakan oleh laman
 // sebenar. Database dalam memori pelayar: tiada apa-apa dihantar ke Supabase.

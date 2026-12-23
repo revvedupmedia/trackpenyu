@@ -1,3 +1,4 @@
+// © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md.
 // Baca resit PDF dari app Setel (PETRONAS) dan keluarkan maklumat entri minyak.
 // pdf.js disimpan dalam repo (vendor/) dengan versi tetap supaya tidak
 // bergantung pada CDN luar. Kalau Setel ubah format resit, parseSetelText()

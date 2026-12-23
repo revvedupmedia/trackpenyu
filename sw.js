@@ -1,3 +1,4 @@
+// © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md.
 // Satu service worker untuk seluruh laman (landing, portal & semua app).
 const CACHE_NAME = 'portal-v2'
 const APP_SHELL = ['./', './index.html', './login.html', './portal.html', './manifest.json',

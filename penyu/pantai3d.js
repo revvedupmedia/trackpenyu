@@ -1,3 +1,4 @@
+// © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md.
 // Babak pantai 3D (Mod Pembentangan): selepas pulau dipilih, kamera turun ke pantai.
 //   Pilih tahun: penyu merangkak naik dari laut (meninggalkan jejak), penyu bertelur.
 //   Laporan bahagian 1-3: lubang sarang, telur jatuh satu demi satu.

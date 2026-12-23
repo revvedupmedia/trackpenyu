@@ -1,3 +1,4 @@
+// © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md.
 // Gaya & alat Excel dikongsi oleh ⬇ Excel (app.js) dan 📋 Laporan Audit
 // (audit.js). Rujukan rupa: docs/Contoh_Format_Audit_Minyak.xlsx.
 

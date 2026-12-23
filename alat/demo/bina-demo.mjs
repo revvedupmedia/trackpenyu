@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md.
 // Bina DEMO Portal LPP: app sebenar (login, portal, Penyu) berjalan atas
 // database tiruan dalam pelayar, diisi dari fail backup Portal. Untuk
 // pembentangan: apa-apa yang ditekan dalam demo TIDAK sampai ke Supabase.

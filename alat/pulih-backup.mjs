@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2026 GMRSHK. Hak cipta terpelihara. Lihat HAK-CIPTA.md.
 // Pulih backup Portal LPP ke projek Supabase (baharu atau sedia ada).
 // Hanya perlu Node.js 18+ (tiada pakej lain). Panduan penuh: README.md,
 // bahagian "Pindah ke Supabase atau GitHub baharu".
