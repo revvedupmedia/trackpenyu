@@ -24,6 +24,16 @@ select test_assert((l).tindakan = 'ubah' and (l).butiran->0->'sebelum' = '{"juml
   'ubah entri: hanya medan yang berubah, nilai sebelum & selepas') from (select test_log() l) x;
 update daily_entries set jumlah_telur_diram_bertag = 120 where id = '66666666-0000-4000-8000-000000000001';
 select test_assert((l).butiran->0->'sebelum' = '{"jumlah_telur_diram_bertag":100}', 'simpan tanpa perubahan tidak menambah log') from (select test_log() l) x;
+update daily_entries set tarikh = '2032-05-02' where id = '66666666-0000-4000-8000-000000000001';
+select test_assert((l).bil = 1 and (l).butiran->0->'sebelum' = '{"tarikh":"2032-05-01"}' and (l).butiran->0->'selepas' = '{"tarikh":"2032-05-02"}', 'tukar tarikh entri = satu perubahan, bukan dua rekod') from (select test_log() l) x;
+insert into monthly_hatch (island, year, month, ram) values ('PTK', 2033, 6, 'LPP');
+update monthly_hatch set updated_by = 'aaaaaaaa-0000-4000-8000-000000000001', created_at = '2020-01-01' where island = 'PTK' and year = 2033 and month = 6;
+select test_assert((l).user_id = 'cccccccc-0000-4000-8000-000000000003' and (l).butiran->0->'selepas' ?& array['updated_by','created_at'], 'memalsukan "diubah oleh" / tarikh cipta tetap direkod atas nama sebenar') from (select test_log() l) x;
+-- Nota gergasi: cubaan menyumbat log supaya pemadaman tidak direkod.
+insert into daily_entries (island, tarikh, ram, created_by, catatan)
+  select 'PTK', d, 'LPP', 'cccccccc-0000-4000-8000-000000000003', repeat('x', 100000) from generate_series('2034-01-01'::date, '2034-03-01', '1 day') d;
+delete from daily_entries where tarikh between '2034-01-01' and '2034-03-01';
+select test_assert((l).tindakan = 'padam' and (l).bil = 60 and pg_column_size((l).penuh) < 200000 and (l).cari like '%15/02/2034%', 'nota gergasi dipotong; semua 60 rekod dipadam tetap direkod & boleh dicari') from (select test_log() l) x;
 select delete_entries_with_backup('daily_entries', array['66666666-0000-4000-8000-000000000001'::uuid], 'Padam di Log');
 select test_assert((l).tindakan = 'padam' and (l).sasaran = 'daily_entries' and (l).butiran->0->'sebelum'->>'jumlah_telur_diram_bertag' = '120' and (l).user_id is not null,
   'padam entri: data yang dipadam disimpan dalam log, sekali sahaja') from (select test_log() l) x;
@@ -50,8 +60,22 @@ select test_assert((l).tindakan = 'akaun' and (l).ringkas = 'Reset MFA: Staf PTK
 insert into minyak_entries (id, entry_date, fuel_type, amount, user_id) values ('66666666-0000-4000-8000-000000000009', '2033-01-02', 'diesel', 50, 'aaaaaaaa-0000-4000-8000-000000000001');
 update minyak_entries set deleted_at = now() where id = '66666666-0000-4000-8000-000000000009';
 select test_assert((l).tindakan = 'padam' and (l).app = 'minyak' and (l).ringkas like '02/01/2033 · Diesel · RM50%', 'Minyak: padam (boleh pulih) dipaparkan sebagai padam') from (select test_log() l) x;
+update minyak_entries set claim_status = 'claimed' where id = '66666666-0000-4000-8000-000000000009';
+select test_assert((l).tindakan = 'ubah' and (l).butiran->0->>'milik' = 'aaaaaaaa-0000-4000-8000-000000000001', 'Minyak: tanda claim direkod, dengan pemilik entri') from (select test_log() l) x;
 update minyak_entries set deleted_at = null where id = '66666666-0000-4000-8000-000000000009';
 select test_assert((l).tindakan = 'ubah' and (l).ringkas like 'Dipulihkan: %', 'Minyak: pulih direkod') from (select test_log() l) x;
+
+-- Import yang mengubah 30 hari, kemudian dibuang: satu rekod pemulihan, bukan 60.
+insert into import_log (batch, island, year, file_name, created_by) values ('88888888-0000-4000-8000-000000000001', 'PSB', 2033, 'ujian.xlsx', 'aaaaaaaa-0000-4000-8000-000000000001');
+insert into import_undo (batch, table_name, row_id, action, before) select '88888888-0000-4000-8000-000000000001', 'daily_entries', id, 'update', to_jsonb(d) from daily_entries d where tarikh between '2033-01-01' and '2033-01-30';
+update daily_entries set jumlah_telur_diram_bertag = 7 where tarikh between '2033-01-01' and '2033-01-30';
+update import_log set updated = 30 where batch = '88888888-0000-4000-8000-000000000001';
+select test_assert((l).ringkas like 'Import siap: %ujian.xlsx%', 'import Excel siap direkod dengan nama fail') from (select test_log() l) x;
+select undo_import('88888888-0000-4000-8000-000000000001');
+select test_assert((select (l).ringkas like 'Import dibuang%' from (select test_log() l) x) and (l).bil = 30 and (l).ringkas like 'Dikembalikan kepada data asal: 30 rekod%'
+  and (select sum(jumlah_telur_diram_bertag) = 0 and count(*) = 30 from daily_entries where tarikh between '2033-01-01' and '2033-01-30'), 'buang import: data asal kembali, satu rekod log pemulihan') from (select test_log(1) l) x;
+insert into targets (year, target_value, island) values (2035, 1, 'PTB');
+select test_assert((l).tindakan = 'tambah' and (l).ringkas = '2035 · PTB', 'selepas buang import, log berjalan semula') from (select test_log() l) x;
 
 -- ---------- Tab, muat turun, log keluar (dilapor oleh app) ----------
 set request.jwt.claim.sub = '11111111-0000-4000-8000-00000000000a';
@@ -70,7 +94,9 @@ do $$ begin perform catat_aktiviti('lain', '[]'); raise exception 'GAGAL: app ti
 do $$ begin perform catat_aktiviti('penyu', (select jsonb_agg(jsonb_build_object('t','tab','s','x')) from generate_series(1,51))); raise exception 'GAGAL: terlalu banyak acara diterima'; exception when raise_exception then
   if sqlerrm like 'GAGAL%' then raise; end if; raise notice 'OK: lebih 50 acara sekali hantar ditolak'; end $$;
 do $$ begin for i in 1..20 loop perform catat_aktiviti('penyu', (select jsonb_agg(jsonb_build_object('t','tab','s','Banjir')) from generate_series(1,50))); end loop; end $$;
+select catat_aktiviti('penyu', '[{"t":"muat_turun","s":"Excel"}]');
 reset role;
+select test_assert((select tindakan from test_log()) = 'muat_turun', 'had tab penuh: muat turun tetap direkod');
 select test_assert((select count(*) from activity_log where user_id = '11111111-0000-4000-8000-00000000000a') between 600 and 650, 'had sejam: tidak boleh memenuhkan database');
 delete from activity_log where sasaran = 'Banjir';
 
@@ -82,8 +108,11 @@ commit;
 select test_assert((l).tindakan = 'masuk' and (l).ip = '198.51.100.9' and (l).peranti = 'Telefon Staf' and (l).nama = 'Staf PTK', 'log masuk direkod oleh database dengan IP & peranti') from (select test_log() l) x;
 update auth.users set last_sign_in_at = now() + interval '1 hour' where email = 'staf@contoh.my';
 select test_assert((select count(*) from activity_log where tindakan = 'masuk') = 1, 'token diperbaharui bukan log masuk baharu');
+update staff_profiles set tukar_kata_laluan = true where full_name = 'Staf PTK';
+create temp table sblm as select max(id) id from activity_log;
 update auth.users set encrypted_password = 'baru' where email = 'staf@contoh.my';
-select test_assert((l).tindakan = 'akaun' and (l).ringkas = 'Kata laluan ditukar' and (l).nama = 'Staf PTK' and to_jsonb(l)::text not like '%"baru"%', 'tukar kata laluan direkod tanpa kata laluan') from (select test_log() l) x;
+select test_assert((select count(*) from activity_log where id > (select id from sblm)) = 1, 'tukar kata laluan kali pertama: tiada rekod palsu "Sistem"');
+select test_assert((l).tindakan = 'akaun' and (l).ringkas like 'Kata laluan akaun ini ditukar%' and (l).nama = 'Staf PTK' and to_jsonb(l)::text not like '%"baru"%', 'tukar kata laluan direkod tanpa kata laluan') from (select test_log() l) x;
 insert into auth.sessions (id, user_id, ip) values ('55555555-0000-4000-8000-000000000002', 'aaaaaaaa-0000-4000-8000-000000000001', '192.0.2.1');
 set role authenticated;
 set request.jwt.claim.sub = 'aaaaaaaa-0000-4000-8000-000000000001';
@@ -92,6 +121,12 @@ select catat_aktiviti('portal', '[{"t":"buka","s":"Portal"}]'); select catat_akt
 select test_assert((select string_agg(tindakan, ',' order by id) from activity_log where id > (select max(id) from activity_log where tindakan = 'akaun')) = 'masuk,mfa,buka,keluar',
   'admin: log masuk, kod MFA, buka app, log keluar (setiap satu sekali)');
 reset role;
+insert into auth.mfa_factors (id, user_id, status) values ('99999999-0000-4000-8000-0000000000aa', 'aaaaaaaa-0000-4000-8000-000000000001', 'unverified');
+update auth.mfa_factors set status = 'verified' where id = '99999999-0000-4000-8000-0000000000aa';
+select test_assert((l).ringkas like 'Peranti MFA BAHARU%' and (l).user_id = 'aaaaaaaa-0000-4000-8000-000000000001', 'peranti MFA baharu direkod') from (select test_log() l) x;
+set request.jwt.claim.sub = '';
+delete from auth.mfa_factors where id = '99999999-0000-4000-8000-0000000000aa';
+select test_assert((l).ringkas like 'Peranti MFA dibuang%' and (l).user_id is null, 'peranti MFA dibuang terus di Supabase direkod') from (select test_log() l) x;
 insert into auth.users (id, email) values ('77777777-0000-4000-8000-000000000001', 'baru@contoh.my');
 delete from auth.users where id = '77777777-0000-4000-8000-000000000001';
 select test_assert((select ringkas from test_log(1)) = 'Akaun login dicipta: baru@contoh.my' and (select ringkas from test_log()) = 'Akaun login dipadam: baru@contoh.my', 'akaun login dicipta & dipadam direkod');
@@ -100,10 +135,12 @@ delete from targets where year = 2033;
 select test_assert((l).nama = 'Sistem (terus di Supabase)' and (l).tindakan = 'padam', 'perubahan terus dalam Supabase turut direkod') from (select test_log() l) x;
 
 -- ---------- Log gagal tidak menghalang kerja ----------
-alter table activity_log add constraint uji_gagal check (ringkas not like '%2034%');
+alter table activity_log add constraint uji_gagal check (ringkas not like '2034%');
 insert into targets (year, target_value, island) values (2034, 1, 'PTB');
 select test_assert((select count(*) from targets where year = 2034) = 1 and (select count(*) from client_errors where page = 'targets INSERT') = 1, 'log gagal: data tetap disimpan, ralat dicatat untuk admin');
 alter table activity_log drop constraint uji_gagal;
+select test_assert((l).tindakan = 'tambah' and (l).sasaran = 'targets' and (l).ringkas like 'Butiran gagal direkod%', 'butiran gagal: siapa, bila dan jadual tetap direkod') from (select test_log() l) x;
+begin; truncate monthly_targets; select test_assert((l).tindakan = 'padam' and (l).sasaran = 'monthly_targets', 'kosongkan jadual terus di Supabase direkod') from (select test_log() l) x; rollback;
 alter table activity_log rename column ip to ip_x;
 update auth.users set last_sign_in_at = now() + interval '2 hour', encrypted_password = 'lain' where email = 'staf@contoh.my';
 select test_assert((select encrypted_password from auth.users where email = 'staf@contoh.my') = 'lain', 'log gagal: log masuk tidak terhalang');
@@ -142,7 +179,7 @@ delete from daily_entries where tarikh >= '2033-01-01'; delete from monthly_hatc
 delete from auth.sessions;
 insert into login_log (staff_id, island) values ('cccccccc-0000-4000-8000-000000000003', 'PTK');
 drop function public.test_log(int);
-drop table activity_log;
+drop table activity_log; delete from targets where year = 2035;
 \ir ../../migration-sejarah-log.sql
 create temp table n1 as select count(*) n from activity_log;
 \ir ../../migration-sejarah-log.sql

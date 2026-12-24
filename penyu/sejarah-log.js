@@ -42,8 +42,10 @@ const MEDAN = {
   import_batch: 'Kumpulan import', batch: 'Kumpulan import', file_name: 'Nama fail', inserted: 'Rekod baharu', updated: 'Rekod dikemas kini', deleted: 'Rekod dipadam', undone_at: 'Dibuang pada',
   fuel_type: 'Jenis minyak', amount: 'Jumlah (RM)', odometer_start: 'Odometer mula', odometer_end: 'Odometer tamat', distance_km: 'Jarak (km)', liters: 'Liter', litres: 'Liter', station: 'Stesen',
   needs_claim: 'Perlu claim', claim_status: 'Status claim', receipt_path: 'Fail resit', receipt_ref: 'No. rujukan resit', user_email: 'Emel', deleted_at: 'Dipadam pada', deleted_by: 'Dipadam oleh', dup_ok: 'Disahkan bukan pendua',
-  key: 'Tetapan', value: 'Nilai',
+  key: 'Tetapan', value: 'Nilai', created_at: 'Masa dicipta', updated_by: 'Diubah oleh',
+  claimed_at: 'Tarikh claim', claimed_by: 'Ditanda claim oleh', receipt_hash: 'Cap jari resit (dikira oleh app)', receipt_url: 'Pautan resit lama',
 }
+// Medan teknikal: disorok bagi tambah/padam, tetapi SENTIASA dipaparkan bila diubah.
 const SEMBUNYI = new Set(['receipt_hash', 'import_batch', 'batch', 'receipt_url'])
 const LAJUR = 'id, masa, user_id, nama, peranan, tindakan, app, sasaran, pulau, ringkas, bil, butiran, ip, peranti'
 
@@ -56,25 +58,28 @@ export function namaPeranti(ua) {
 }
 
 // Tetapan disimpan sebagai objek bertingkat: ratakan supaya hanya bahagian yang berubah dipaparkan.
-function ratakan(o, awal = '', keluar = {}) {
+function ratakan(o, sorok, awal = '', keluar = {}) {
   for (const [k, v] of Object.entries(o || {})) {
     const nama = awal ? `${awal} › ${k}` : (MEDAN[k] || k)
-    if (SEMBUNYI.has(k) && !awal) continue
-    if (v && typeof v === 'object' && !Array.isArray(v)) ratakan(v, nama, keluar)
+    if (sorok && SEMBUNYI.has(k) && !awal) continue
+    if (v && typeof v === 'object' && !Array.isArray(v)) ratakan(v, sorok, nama, keluar)
     else keluar[nama] = { k, v }
   }
   return keluar
 }
 
 export function perubahan(b, staf = new Map()) {
-  const s = ratakan(b?.sebelum), n = ratakan(b?.selepas)
+  const sorok = !(b?.sebelum && b?.selepas)
+  const s = ratakan(b?.sebelum, sorok), n = ratakan(b?.selepas, sorok)
   const nilai = (x) => {
     if (!x || x.v === null || x.v === undefined || x.v === '') return '—'
     const { k, v } = x
     if (v === true) return 'Ya'
     if (v === false) return 'Tidak'
-    if (['created_by', 'user_id', 'deleted_by'].includes(k)) return staf.get(v) || 'Akaun lain'
+    if (['created_by', 'updated_by', 'user_id', 'deleted_by', 'claimed_by'].includes(k)) return staf.get(v) || 'Akaun lain'
     if (k === 'role') return PERANAN[v] || v
+    if (k === 'claim_status') return { pending: 'Belum claim', claimed: 'Dah claim', not_applicable: 'Tidak berkaitan' }[v] || v
+    if (k === 'fuel_type') return { diesel: 'Diesel', ron95: 'RON95' }[v] || v
     if (typeof v === 'object') return JSON.stringify(v)
     if (/^\d{4}-\d\d-\d\d$/.test(v)) return v.split('-').reverse().join('/')
     if (/^\d{4}-\d\d-\d\dT/.test(v)) return new Date(v).toLocaleString('ms-MY')
@@ -141,9 +146,9 @@ export function paparSejarahLog(supabase, { toast = () => {} } = {}) {
     <div class="slog-jenis" role="group" aria-label="Jenis tindakan">${TAPIS.map(([k, n]) => `<button type="button" data-k="${k}" aria-pressed="${k === 'semua'}">${esc(n)}</button>`).join('')}</div>
     <div class="slog-tapis">
       <label>Staf<select data-f="staf"><option value="">Semua staf</option><option value="sistem">Sistem (terus di Supabase)</option></select></label>
-      <label>Dari tarikh<input type="date" data-f="dari"></label>
-      <label>Hingga tarikh<input type="date" data-f="hingga"></label>
-      <label>Cari dalam butiran<input type="search" data-f="cari" placeholder="cth: 02/10/2026" maxlength="80"></label>
+      <label>Dari tarikh<input type="date" max="9999-12-31" data-f="dari"></label>
+      <label>Hingga tarikh<input type="date" max="9999-12-31" data-f="hingga"></label>
+      <label>Cari tarikh / nama rekod<input type="search" data-f="cari" placeholder="cth: 02/10/2026" maxlength="80"></label>
     </div>
     <div class="slog-jadual"><table class="slog-utama">
       <thead><tr><th>Masa</th><th>Staf</th><th>Tindakan</th><th>Perkara</th><th>Butiran</th><th>Peranti &amp; IP</th></tr></thead>
@@ -209,6 +214,7 @@ export function paparSejarahLog(supabase, { toast = () => {} } = {}) {
     if (semula) { terakhir = null; bilangan = 0; status.hidden = false; status.textContent = 'Memuatkan log…'; tbody.innerHTML = ''; lagi.hidden = true; q('[data-kira]').textContent = '' }
     let s = supabase.from('activity_log').select(LAJUR)
     const f = Object.fromEntries([...el.querySelectorAll('[data-f]')].map((i) => [i.dataset.f, i.value.trim()]))
+    if ([f.dari, f.hingga].some((t) => t && !/^[12]\d{3}-\d\d-\d\d$/.test(t))) { status.hidden = false; status.textContent = 'Tarikh tidak sah. Semak tahun yang ditaip.'; return }
     const kinds = TAPIS.find(([k]) => k === jenis)[2]
     if (kinds) s = s.in('tindakan', kinds)
     if (f.staf === 'sistem') s = s.is('user_id', null)
@@ -216,7 +222,7 @@ export function paparSejarahLog(supabase, { toast = () => {} } = {}) {
     // Tarikh ikut waktu peranti admin (Malaysia), bukan UTC.
     if (f.dari) s = s.gte('masa', new Date(f.dari + 'T00:00:00').toISOString())
     if (f.hingga) { const d = new Date(f.hingga + 'T00:00:00'); d.setDate(d.getDate() + 1); s = s.lt('masa', d.toISOString()) }
-    if (f.cari) s = s.ilike('ringkas', '%' + f.cari.replace(/[\\%_*]/g, (c) => c === '*' ? '_' : '\\' + c) + '%')
+    if (f.cari) s = s.ilike('cari', '%' + f.cari.replace(/[\\%_*]/g, (c) => c === '*' ? '_' : '\\' + c) + '%')
     if (terakhir) s = s.lt('id', terakhir)
     const { data, error } = await s.order('id', { ascending: false }).limit(SETIAP + 1)
     if (g !== giliran) return   // tapisan sudah ditukar semasa menunggu

@@ -154,7 +154,6 @@ else {
     notice.textContent = 'Akaun anda belum didaftarkan sebagai staf. Sila hubungi admin.'
     notice.hidden = false
   } else {
-    try { if (!sessionStorage.getItem('log-buka-portal')) { sessionStorage.setItem('log-buka-portal', '1'); window.lppCatat?.('buka', 'Portal') } } catch {}
     document.getElementById('hello').textContent = `Selamat datang, ${profile.full_name}`
     document.getElementById('who').textContent = `${ROLE_LABEL[profile.role] || profile.role} · ${profile.island} · ${user.email}`
 
@@ -170,7 +169,10 @@ else {
     if (apps.length === 1 && !denied) {
       if (window.lppIntro) try { sessionStorage.setItem('lpp-intro', '1') } catch {}
       location.replace(ROOT + apps[0].href)
-    } else main.hidden = false
+    } else {
+      main.hidden = false
+      try { if (!sessionStorage.getItem('log-buka-portal')) { sessionStorage.setItem('log-buka-portal', '1'); window.lppCatat?.('buka', 'Portal') } } catch {}
+    }
 
     document.getElementById('apps').innerHTML = apps.length
       ? apps.map(a => `

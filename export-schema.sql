@@ -157,7 +157,7 @@ set check_function_bodies = off;$h$,
   -- semua orang boleh EXECUTE, jadi sekatan mesti dieksport secara jelas).
   union all
   select 14, '~fn.' || f.proname || '(' || pg_get_function_identity_arguments(f.oid) || ')',
-    format('revoke§ execute on function public.%I(%s) from public, anon;', f.proname, pg_get_function_identity_arguments(f.oid))
+    format('revoke§ execute on function public.%I(%s) from public, anon, authenticated;', f.proname, pg_get_function_identity_arguments(f.oid))
     || case when g.roles <> '' then format(E'\ngrant§ execute on function public.%I(%s) to %s;', f.proname, pg_get_function_identity_arguments(f.oid), g.roles) else '' end
   from fn f
   cross join lateral (select concat_ws(', ',

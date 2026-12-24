@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { boot, profiles, adminSession, calls, KERANI } from '../fixtures/helpers.mjs'
 
 const UA = 'Mozilla/5.0 (Linux; Android 14; SM-A155F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'
-const baris = (id, o) => ({ id, masa: `2026-12-20T0${id % 9}:10:00Z`, user_id: 'u-staf', nama: 'Staf Ujian', peranan: 'staff', app: 'penyu', pulau: 'PTK', bil: 1, butiran: null, penuh: null, ip: '203.0.113.7', peranti: UA, ringkas: null, ...o })
+const baris = (id, o) => ({ id, masa: `2026-12-20T0${id % 9}:10:00Z`, user_id: 'u-staf', nama: 'Staf Ujian', peranan: 'staff', app: 'penyu', pulau: 'PTK', bil: 1, butiran: null, penuh: null, ip: '203.0.113.7', peranti: UA, ringkas: null, cari: [o.ringkas, ...(o.penuh || o.butiran || []).map((b) => b.rekod)].join(' '), ...o })
 const harian = (n) => ({ rekod: `${String(n).padStart(2, '0')}/01/2026 · PTB · LPP`, selepas: { tarikh: `2026-01-${String(n).padStart(2, '0')}`, jumlah_telur_diram_bertag: n * 10 } })
 const LOG = [
   baris(1, { tindakan: 'masuk', app: 'portal', sasaran: 'Log masuk', pulau: null }),
@@ -53,6 +53,8 @@ test('Sejarah Log: jadual, butiran sebelum/selepas dan tapisan', async ({ page }
   await page.locator('[data-f=staf]').selectOption('')
   await page.locator('[data-f=cari]').fill('02/10/2026')
   await expect(rows(page)).toHaveCount(3)
+  await page.locator('[data-f=cari]').fill('04/01/2026')   // di tengah rekod berkumpulan
+  await expect(rows(page)).toHaveCount(1)
   await page.locator('[data-f=cari]').fill('100%')
   await expect(page.locator('.slog-kosong')).toContainText('Tiada log yang sepadan')
   await page.locator('[data-f=cari]').fill('')
@@ -101,4 +103,21 @@ test('App melapor: buka app, tab dilihat (sekali setiap tab) dan log keluar', as
   await page.evaluate(() => { const s = window.__calls; addEventListener('pagehide', () => { localStorage.__urutan = JSON.stringify(s.slice(-2).map((c) => [c[0], c[2]?.p_acara?.[0].t])) }); window.logout() })
   await page.waitForURL(/login\.html/)
   expect(JSON.parse(await page.evaluate(() => localStorage.__urutan))).toEqual([['rpc', 'keluar'], ['signOut', null]])
+})
+
+test('App melapor pulau yang sebenarnya dilihat di Dashboard', async ({ page }) => {
+  await boot(page, adminSession())
+  await page.addInitScript(() => sessionStorage.setItem('penyu-island', 'PTB'))
+  await page.goto('penyu/#dashboard')
+  await page.locator('[data-isl=PSB]').click()
+  await expect.poll(async () => (await calls(page)).filter((c) => c[1] === 'catat_aktiviti').flatMap((c) => c[2].p_acara).filter((e) => e.s === 'Dashboard').map((e) => e.p)).toEqual(['PTB', 'PSB'])
+})
+
+test('Nota padam dari staf dipaparkan sebagai teks dalam Sejarah Import (tiada skrip berjalan)', async ({ page }) => {
+  // Nota dihantar melalui fungsi database, jadi staf boleh menulis apa-apa.
+  await boot(page, adminSession({ import_log: [{ batch: 'b1', island: 'PTK', year: 2026, file_name: '<img src=x onerror="window.__xss=1">', inserted: 0, updated: 0, deleted: 1, created_at: '2026-12-20T01:00:00Z', undone_at: null }] }))
+  await page.addInitScript(() => sessionStorage.setItem('penyu-island', 'PTB'))
+  await page.goto('penyu/#admin')
+  await expect(page.locator('#importHist')).toContainText('<img src=x')
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined()
 })

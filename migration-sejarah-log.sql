@@ -39,15 +39,26 @@ returns jsonb language sql immutable set search_path to 'public' as $$
   select jsonb_agg(r->k order by n) from unnest(kunci) with ordinality u(k, n);
 $$;
 
+-- Teks sangat panjang dipotong supaya log tidak boleh disumbat sampai gagal.
+create or replace function public._log_pendek(o jsonb)
+returns jsonb language sql immutable set search_path to 'public' as $$
+  select coalesce(jsonb_object_agg(k, case when jsonb_typeof(v) = 'string' and length(v#>>'{}') > 2000
+    then to_jsonb(left(v#>>'{}', 2000) || '… (dipotong)') else v end), '{}') from jsonb_each(o) e(k, v);
+$$;
+
 -- Satu butiran: rekod mana, nilai sebelum & selepas. Untuk UBAH, hanya lajur
 -- yang benar-benar berubah; NULL jika tiada apa berubah.
 create or replace function public._log_butiran(lama jsonb, baru jsonb)
 returns jsonb language plpgsql stable set search_path to 'public' as $$
 declare
-  bising constant text[] := array['created_at','updated_at','updated_by'];
+  bising text[] := array['created_at','updated_at','updated_by'];
   s jsonb; b jsonb;
 begin
   if lama is not null and baru is not null then
+    -- "Diubah oleh" yang jujur (diri sendiri) tidak perlu dipaparkan; jika
+    -- ditukar kepada nama orang lain, atau tarikh cipta diusik, rekodkan.
+    bising := case when auth.uid() is null or baru->>'updated_by' = auth.uid()::text
+      then array['updated_at','updated_by'] else array['updated_at'] end;
     select jsonb_object_agg(k, lama->k), jsonb_object_agg(k, baru->k) into s, b
       from (select jsonb_object_keys(lama || baru) k) x
      where (lama->k) is distinct from (baru->k) and not k = any(bising);
@@ -58,9 +69,9 @@ begin
   end if;
   return jsonb_strip_nulls(jsonb_build_object(
     'rekod', _log_label(coalesce(baru, lama)),
-    'milik', coalesce(baru, lama)->>'created_by'))
-    || case when s is null then '{}' else jsonb_build_object('sebelum', s) end
-    || case when b is null then '{}' else jsonb_build_object('selepas', b) end;
+    'milik', coalesce(coalesce(baru, lama)->>'created_by', coalesce(baru, lama)->>'user_id')))
+    || case when s is null then '{}' else jsonb_build_object('sebelum', _log_pendek(s)) end
+    || case when b is null then '{}' else jsonb_build_object('selepas', _log_pendek(b)) end;
 end;
 $$;
 
@@ -91,6 +102,9 @@ begin
     bil integer not null default 1,
     butiran jsonb,                -- 3 rekod pertama: [{rekod, milik, sebelum, selepas}]
     penuh jsonb,                  -- semua rekod, jika lebih daripada 3
+    -- Untuk carian: ringkasan + nama SETIAP rekod (import 100 hari = 100 tarikh).
+    cari text generated always as (coalesce(ringkas, '') || ' ' ||
+      coalesce(jsonb_path_query_array(coalesce(penuh, butiran), '$[*].rekod')::text, '')) stored,
     ip text,
     peranti text,
     sesi uuid
@@ -127,6 +141,7 @@ $mula$;
 
 create index if not exists idx_activity_log_masa on public.activity_log (masa desc);
 create index if not exists idx_activity_log_user on public.activity_log (user_id, id desc);
+create index if not exists idx_activity_log_user_masa on public.activity_log (user_id, masa desc);
 create index if not exists idx_activity_log_tindakan on public.activity_log (tindakan, id desc);
 -- Satu sesi login = satu rekod "masuk" dan satu rekod "mfa".
 create unique index if not exists uq_activity_log_sesi on public.activity_log (sesi, tindakan)
@@ -176,14 +191,21 @@ exception when others then raise warning 'Sejarah Log: %', p_ralat;
 end;
 $$;
 
--- Trigger data: sekali setiap arahan (import 365 hari = satu rekod log yang
--- mengandungi 365 butiran). Argumen: app, lajur kunci.
+-- Trigger data: sekali setiap arahan SQL (tambah 100 baris serentak = satu
+-- rekod log dengan 100 butiran). Argumen: app, lajur kunci/susunan.
 create or replace function public._log_data()
 returns trigger language plpgsql security definer set search_path to 'public' as $$
 declare
   v_kunci text[] := string_to_array(tg_argv[1], ',');
   v_b jsonb; v_tindakan text; v_pulau text; v_ringkas text;
 begin
+  -- Buang import memulihkan rekod satu demi satu; undo_import() menulis satu
+  -- rekod log untuk semuanya. Tetapan ini tidak boleh dihidupkan dari app.
+  if current_setting('lpp.log_senyap', true) = '1' then return null; end if;
+  if tg_op = 'TRUNCATE' then
+    perform _log_tulis('padam', tg_argv[0], tg_table_name, null, 'SEMUA rekod dikosongkan (TRUNCATE)');
+    return null;
+  end if;
   if tg_op = 'INSERT' then
     v_tindakan := 'tambah';
     select jsonb_agg(_log_butiran(null, r) order by _log_kunci(r, v_kunci)), case when count(distinct r->>'island') = 1 then min(r->>'island') end
@@ -195,9 +217,13 @@ begin
   else
     v_tindakan := 'ubah';
     select jsonb_agg(b order by k), case when count(distinct isl) = 1 then min(isl) end into v_b, v_pulau
-      from (select _log_butiran(l.r, n.r) b, coalesce(n.k, l.k) k, coalesce(n.r, l.r)->>'island' isl
-              from (select to_jsonb(t) r, _log_kunci(to_jsonb(t), v_kunci) k from lama t) l
-              full join (select to_jsonb(t) r, _log_kunci(to_jsonb(t), v_kunci) k from baru t) n on n.k = l.k) x
+      -- Padankan ikut id (tarikh & RAM boleh diubah staf), atau kunci jika tiada id.
+      -- distinct on: foreign key boleh mengubah baris yang sama dua kali dalam satu arahan.
+      from (select _log_butiran(l.r, n.r) b, _log_kunci(coalesce(n.r, l.r), v_kunci) k, coalesce(n.r, l.r)->>'island' isl
+              from (select distinct on (p) r, p from (select r, i, coalesce(r->'id', _log_kunci(r, v_kunci)) p
+                      from (select to_jsonb(t) r, row_number() over () i from lama t) a) b order by p, i) l
+              full join (select distinct on (p) r, p from (select r, i, coalesce(r->'id', _log_kunci(r, v_kunci)) p
+                      from (select to_jsonb(t) r, row_number() over () i from baru t) a) b order by p, i desc) n on n.p = l.p) x
      where b is not null;
   end if;
   if v_b is null then return null; end if;   -- tiada baris / tiada apa berubah
@@ -206,16 +232,27 @@ begin
   if tg_table_name = 'import_log' and tg_op = 'INSERT' then
     -- Padam di skrin Log turut menulis import_log; padaman itu sudah direkod.
     if coalesce((v_b->0->'selepas'->>'inserted')::int, 0) + coalesce((v_b->0->'selepas'->>'updated')::int, 0) = 0 then return null; end if;
-  elsif tg_table_name = 'minyak_entries' and tg_op = 'UPDATE' and v_b->0->'selepas' ? 'deleted_at' then
+  elsif tg_table_name = 'import_log' and tg_op = 'UPDATE' then
+    v_ringkas := case when v_b->0->'selepas'->>'undone_at' is not null then 'Import dibuang, data asal dipulihkan: '
+      when v_b->0->'selepas' ?| array['inserted','updated','deleted'] then 'Import siap: ' else '' end || v_ringkas;
+  elsif tg_table_name = 'minyak_entries' and tg_op = 'UPDATE' and v_b @? '$[*].selepas.deleted_at' then
     -- Minyak: padam = tanda deleted_at, boleh dipulihkan.
-    if v_b->0->'selepas'->>'deleted_at' is not null then v_tindakan := 'padam';
+    if v_b @? '$[*].selepas.deleted_at ? (@ != null)' then v_tindakan := 'padam';
     else v_ringkas := 'Dipulihkan: ' || v_ringkas; end if;
+  elsif tg_table_name = 'staff_profiles' and pg_trigger_depth() > 1 and v_b->0->'selepas' = '{"tukar_kata_laluan": false}' then
+    -- Kesan automatik staf menukar kata laluan; sudah direkod sebagai "Kata laluan ditukar".
+    return null;
   end if;
 
   perform _log_tulis(v_tindakan, tg_argv[0], tg_table_name, v_pulau, v_ringkas, v_b);
   return null;
 exception when others then
   perform _log_gagal(tg_table_name || ' ' || tg_op, sqlerrm);
+  -- Butiran gagal (cth terlalu besar): tetap rekod siapa, bila dan jadual mana.
+  begin
+    perform _log_tulis(case tg_op when 'INSERT' then 'tambah' when 'UPDATE' then 'ubah' else 'padam' end,
+      tg_argv[0], tg_table_name, null, 'Butiran gagal direkod: ' || sqlerrm);
+  exception when others then null; end;
   return null;
 end;
 $$;
@@ -234,6 +271,8 @@ begin
     execute format('drop trigger if exists log_tambah on public.%I', t.jadual);
     execute format('drop trigger if exists log_ubah on public.%I', t.jadual);
     execute format('drop trigger if exists log_padam on public.%I', t.jadual);
+    execute format('drop trigger if exists log_kosong on public.%I', t.jadual);
+    execute format('create trigger log_kosong after truncate on public.%I for each statement execute function public._log_data(%L, %L)', t.jadual, t.app, t.kunci);
     execute format('create trigger log_tambah after insert on public.%I referencing new table as baru for each statement execute function public._log_data(%L, %L)', t.jadual, t.app, t.kunci);
     execute format('create trigger log_ubah after update on public.%I referencing old table as lama new table as baru for each statement execute function public._log_data(%L, %L)', t.jadual, t.app, t.kunci);
     execute format('create trigger log_padam after delete on public.%I referencing old table as lama for each statement execute function public._log_data(%L, %L)', t.jadual, t.app, t.kunci);
@@ -282,10 +321,10 @@ begin
     perform _log_tulis('akaun', 'portal', 'Akaun login', null, 'Akaun login dipadam: ' || coalesce(old.email, '?'));
   else
     if new.encrypted_password is distinct from old.encrypted_password then
-      perform _log_tulis('akaun', 'portal', 'Akaun login', null, 'Kata laluan ditukar', null, new.id);
+      perform _log_tulis('akaun', 'portal', 'Akaun login', null, 'Kata laluan akaun ini ditukar (oleh pemiliknya, atau direset di Supabase)', null, new.id);
     end if;
     if new.email is distinct from old.email then
-      perform _log_tulis('akaun', 'portal', 'Akaun login', null, 'Emel ditukar: ' || coalesce(old.email, '?') || ' → ' || coalesce(new.email, '?'), null, new.id);
+      perform _log_tulis('akaun', 'portal', 'Akaun login', null, 'Emel akaun ini ditukar: ' || coalesce(old.email, '?') || ' → ' || coalesce(new.email, '?'), null, new.id);
     end if;
     if new.last_sign_in_at is distinct from old.last_sign_in_at then perform _log_masuk(new.id); end if;
   end if;
@@ -308,12 +347,98 @@ exception when insufficient_privilege then
 end;
 $auth$;
 
+-- Peranti MFA (telefon Authenticator) didaftar atau dibuang.
+create or replace function public._log_mfa()
+returns trigger language plpgsql security definer set search_path to 'public' as $$
+declare v_nama text;
+begin
+  if tg_op = 'DELETE' then
+    -- auth.uid() ada = butang Reset MFA di Portal (sudah direkod dari staff_audit).
+    if old.status::text <> 'verified' or auth.uid() is not null then return null; end if;
+    select coalesce(p.full_name, u.email::text) into v_nama from auth.users u left join public.staff_profiles p on p.id = u.id where u.id = old.user_id;
+    if v_nama is null then return null; end if;   -- akaun itu sendiri dipadam
+    perform _log_tulis('akaun', 'portal', 'Akaun login', null, 'Peranti MFA dibuang (bukan melalui Portal): ' || v_nama);
+  elsif new.status::text = 'verified' and (tg_op = 'INSERT' or old.status::text is distinct from new.status::text) then
+    perform _log_tulis('akaun', 'portal', 'Akaun login', null, 'Peranti MFA BAHARU didaftar untuk akaun ini', null, new.user_id);
+  end if;
+  return null;
+exception when others then perform _log_gagal('auth.mfa_factors ' || tg_op, sqlerrm); return null;
+end;
+$$;
+
+do $mfa$
+begin
+  drop trigger if exists log_mfa on auth.mfa_factors;
+  create trigger log_mfa after insert or update or delete on auth.mfa_factors for each row execute function public._log_mfa();
+exception when insufficient_privilege then
+  raise warning 'Trigger auth.mfa_factors tidak dibenarkan: pendaftaran peranti MFA tidak akan direkod';
+end;
+$mfa$;
+
+-- Buang import: sama seperti asal (schema-snapshot), kecuali pemulihan ditulis
+-- sebagai SATU rekod log, bukan beratus "Padam" + "Tambah" yang mengelirukan.
+create or replace function public.undo_import(p_batch uuid)
+returns jsonb language plpgsql security definer set search_path to 'public' as $$
+declare
+  r record;
+  n_removed integer := 0;
+  n_tmp integer := 0;
+  n_restored integer := 0;
+  v_b jsonb;
+begin
+  if not is_admin() then
+    raise exception 'Hanya admin boleh buang import';
+  end if;
+
+  delete from daily_entries where import_batch = p_batch;
+  get diagnostics n_removed = row_count;
+  delete from monthly_summaries where import_batch = p_batch;
+  get diagnostics n_tmp = row_count;
+  n_removed := n_removed + n_tmp;
+  delete from monthly_hatch where import_batch = p_batch;
+  get diagnostics n_tmp = row_count;
+  n_removed := n_removed + n_tmp;
+
+  perform set_config('lpp.log_senyap', '1', true);
+  for r in select * from import_undo where batch = p_batch order by id desc loop
+    if r.table_name = 'daily_entries' then
+      delete from daily_entries where id = r.row_id;
+      insert into daily_entries select * from jsonb_populate_record(null::daily_entries, r.before);
+    elsif r.table_name = 'nest_records' then
+      delete from nest_records where id = r.row_id;
+      insert into nest_records select * from jsonb_populate_record(null::nest_records, r.before);
+    else
+      delete from monthly_summaries
+        where island = (r.before->>'island')::island_code
+          and year = (r.before->>'year')::int and month = (r.before->>'month')::int;
+      insert into monthly_summaries select * from jsonb_populate_record(null::monthly_summaries, r.before);
+    end if;
+    n_restored := n_restored + 1;
+  end loop;
+  perform set_config('lpp.log_senyap', '', true);
+
+  if n_restored > 0 then
+    begin
+      select jsonb_agg(_log_butiran(null, before) order by before->>'tarikh', before->>'tarikh_dijumpai', id) into v_b from import_undo where batch = p_batch;
+      perform _log_tulis('ubah', 'penyu', 'import_log', null, 'Dikembalikan kepada data asal: ' || _log_ringkas(v_b), v_b);
+    exception when others then perform _log_gagal('undo_import', sqlerrm);
+    end;
+  end if;
+
+  delete from import_undo where batch = p_batch;
+  update import_log set undone_at = now() where batch = p_batch;
+  return jsonb_build_object('removed', n_removed, 'restored', n_restored);
+end;
+$$;
+revoke all on function public.undo_import(uuid) from public, anon;
+grant execute on function public.undo_import(uuid) to authenticated;
+
 -- ---------- Dipanggil oleh app ----------
 -- p_acara: [{"t":"tab","s":"Dashboard","p":"PTB","r":"...","lalu":0}, ...]
 create or replace function public.catat_aktiviti(p_app text, p_acara jsonb)
 returns void language plpgsql security definer set search_path to 'public' as $$
 declare
-  v_uid uuid := auth.uid(); v_aal text := auth.jwt()->>'aal'; v_sesi uuid; e jsonb; v_lalu numeric; v_r text;
+  v_uid uuid := auth.uid(); v_tab int; v_lain int; v_aal text := auth.jwt()->>'aal'; v_sesi uuid; e jsonb; v_lalu numeric; v_r text;
 begin
   if v_uid is null then raise exception 'Perlu log masuk' using errcode = '42501'; end if;
   if not exists (select 1 from public.staff_profiles where id = v_uid and active) then
@@ -322,8 +447,9 @@ begin
   if p_app is null or p_app not in ('portal','penyu','minyak') then raise exception 'App tidak sah'; end if;
   if p_acara is null or jsonb_typeof(p_acara) <> 'array' or jsonb_array_length(p_acara) > 50 then raise exception 'Acara tidak sah'; end if;
   -- Had: elak sesiapa memenuhkan database dengan rekod palsu.
-  if (select count(*) from (select 1 from public.activity_log
-        where user_id = v_uid and masa > now() - interval '1 hour' and tindakan in ('buka','tab','muat_turun','keluar') limit 600) x) >= 600 then return; end if;
+  -- Dikira berasingan: banyak lihat tab tidak boleh menyorok muat turun / log keluar.
+  select count(*) filter (where tindakan in ('buka','tab')), count(*) filter (where tindakan in ('muat_turun','keluar'))
+    into v_tab, v_lain from public.activity_log where user_id = v_uid and masa > now() - interval '1 hour';
 
   -- Sandaran jika trigger auth.users tiada, dan pengesahan MFA admin.
   begin
@@ -343,6 +469,8 @@ begin
 
   for e in select * from jsonb_array_elements(p_acara) loop
     continue when coalesce(e->>'t', '') not in ('buka','tab','muat_turun','keluar') or coalesce(e->>'s', '') = '';
+    if e->>'t' in ('buka','tab') then v_tab := v_tab + 1; continue when v_tab > 600;
+    else v_lain := v_lain + 1; continue when v_lain > 200; end if;
     v_lalu := case when jsonb_typeof(e->'lalu') = 'number' then (e->>'lalu')::numeric else 0 end;
     v_r := nullif(left(coalesce(e->>'r', ''), 200), '');
     -- Dibuka semasa tiada internet: masa rekod ialah masa server terima.
@@ -362,6 +490,8 @@ $$;
 revoke all on function public._log_label(jsonb) from public, anon, authenticated;
 revoke all on function public._log_kunci(jsonb, text[]) from public, anon, authenticated;
 revoke all on function public._log_butiran(jsonb, jsonb) from public, anon, authenticated;
+revoke all on function public._log_pendek(jsonb) from public, anon, authenticated;
+revoke all on function public._log_mfa() from public, anon, authenticated;
 revoke all on function public._log_ringkas(jsonb) from public, anon, authenticated;
 revoke all on function public._log_tulis(text, text, text, text, text, jsonb, uuid) from public, anon, authenticated;
 revoke all on function public._log_gagal(text, text) from public, anon, authenticated;

@@ -157,6 +157,7 @@ function openAdminDialog() {
   if(addDialog.open)addDialog.close();
   if(detailDialog.open)detailDialog.close();
   adminDialog.showModal();
+  window.lppCatat?.('tab','Panel Admin Minyak');
   refreshLegacyStatus();
   loadAudit();
   // Tempoh laporan audit lalai = paparan semasa (bulan atau tahun).
@@ -876,6 +877,7 @@ function openImport(){
   document.getElementById('importClaimAll').checked=false;
   importList.innerHTML='';
   importDialog.showModal();
+  window.lppCatat?.('tab','Import Setel');
 }
 
 async function addImportFiles(files){
@@ -1084,7 +1086,7 @@ async function saveImport(){
 // odometer songsang, tarikh masa depan, jumlah luar biasa, resit tiada, claim
 // lama tertunggak. Lencana pada butang = bilangan isu merah + kuning.
 const checkDialog=document.getElementById('checkDialog');
-document.getElementById('checkOpen').addEventListener('click',()=>{checkDialog.showModal();renderChecks();});
+document.getElementById('checkOpen').addEventListener('click',()=>{checkDialog.showModal();window.lppCatat?.('tab','Semakan Data Minyak');renderChecks();});
 document.getElementById('checkClose').addEventListener('click',()=>checkDialog.close());
 let chk={entries:[],deleted:[],issues:[]};
 
@@ -1282,6 +1284,7 @@ function openDetail(entry,isOwner){
     const recBox=document.createElement('div');
     recBox.innerHTML='<div class="detail-row"><span class="detail-label">Resit</span><span class="detail-value">Memuatkan...</span></div>';
     detailBody.appendChild(recBox);
+    window.lppCatat?.('tab','Resit minyak',{ringkas:`${entry.entry_date.split('-').reverse().join('/')} · RM${entry.amount}`});
     receiptLink(entry).then(url=>{
       if(curEntry!==entry)return;
       if(!url){recBox.innerHTML='<div class="detail-row"><span class="detail-label">Resit</span><span class="detail-value">Tidak dapat dibuka</span></div>';return;}
@@ -1317,7 +1320,6 @@ function openDetail(entry,isOwner){
 // Resit baharu: signed URL (bucket private, sah 1 jam). Resit lama yang belum
 // dipindah: pautan awam projek lama (hanya jalan jika projek lama aktif).
 async function receiptLink(entry){
-  window.lppCatat?.('tab','Resit minyak',{ringkas:`${entry.entry_date} · RM${entry.amount}`});
   if(entry.receipt_url)return entry.receipt_url;
   const{data,error}=await sb.storage.from(RECEIPT_BUCKET).createSignedUrl(entry.receipt_path,3600);
   return error?null:data.signedUrl;

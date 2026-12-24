@@ -95,6 +95,9 @@ export async function currentUser() {
 // (klien sementara, tidak disimpan). Had cubaan dikawal oleh Supabase.
 // Pulangkan null jika betul, atau objek ralat.
 export async function checkPassword(email, password) {
+  // Semakan ini ialah log masuk sebenar bagi Supabase; jelaskan supaya tidak
+  // disangka orang lain. Rekod "Log masuk" itu sendiri sengaja TIDAK disorok.
+  catat('tab', 'Tukar kata laluan', { ringkas: 'Kata laluan semasa disemak: satu rekod "Log masuk" tambahan pada masa ini ialah semakan tersebut' })
   const tmp = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'portal-semak-kata-laluan' }
   })
@@ -142,7 +145,8 @@ export function catat(jenis, sasaran, { pulau, ringkas } = {}) {
   if (logMati) return
   barisLog.push({ t: jenis, s: String(sasaran).slice(0, 80), p: pulau || undefined, r: ringkas ? String(ringkas).slice(0, 200) : undefined, pada: Date.now() })
   if (barisLog.length > 50) barisLog.shift()   // luar talian lama: simpan 50 terakhir
-  if (!pemasaLog) pemasaLog = setTimeout(hantarLog, 400)
+  if (jenis === 'muat_turun') hantarLog()   // terus: pengguna mungkin segera menutup halaman
+  else if (!pemasaLog) pemasaLog = setTimeout(hantarLog, 400)
 }
 async function hantarLog() {
   clearTimeout(pemasaLog); pemasaLog = null
@@ -151,10 +155,10 @@ async function hantarLog() {
   try {
     const { error } = await supabase.rpc('catat_aktiviti', { p_app: appLog, p_acara: hantar.map(({ pada, ...e }) => ({ ...e, lalu: Math.round((Date.now() - pada) / 1000) })) })
     if (!error) return
-    // Fungsi belum dipasang dalam database, atau akaun tidak dibenarkan: berhenti mencuba.
-    if (/PGRST202|42883|42501/.test(error.code || '')) { logMati = true; return }
-    // Tiada kod = tiada sambungan: cuba lagi bersama laporan seterusnya.
-    if (!error.code) barisLog = [...hantar, ...barisLog].slice(-50)
+    // Fungsi belum dipasang dalam database, atau akaun dinyahaktif: berhenti mencuba.
+    if (/PGRST202|42883/.test(error.code || '') || /Staf aktif sahaja/.test(error.message || '')) { logMati = true; return }
+    // Tiada sambungan, atau sesi belum sempat diperbaharui (42501): cuba lagi bersama laporan seterusnya.
+    if (!error.code || error.code === '42501' || /^PGRST30/.test(error.code)) barisLog = [...hantar, ...barisLog].slice(-50)
   } catch { barisLog = [...hantar, ...barisLog].slice(-50) }
 }
 addEventListener('online', hantarLog)

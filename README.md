@@ -183,6 +183,9 @@ Rekod mileage dan minyak (Diesel & RON95 bot) bersama resit.
   dilihat, muat turun dan log keluar **dilapor oleh app** (`catat()` dalam
   `shared/auth.js`). Tiada sesiapa boleh mengubah atau memadam log dari app.
   Jika merekod gagal, kerja staf tetap disimpan dan ralat masuk Log Ralat.
+  Supabase tidak memberitahu siapa menukar kata laluan: rekodnya atas nama
+  akaun itu, sama ada ditukar sendiri atau direset di Supabase. Menukar kata
+  laluan sendiri menambah satu rekod "Log masuk" (semakan kata laluan semasa).
   Rekod "lihat tab" disimpan 180 hari, yang lain terus. Tidak direkod:
   cubaan log masuk yang gagal (lihat Supabase → Logs → Auth) dan bacaan data
   terus melalui API. Ujian: `tests/sql/sejarah-log.sql`,

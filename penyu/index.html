@@ -556,7 +556,11 @@ const NAMA_TAB = { island: 'Pilih Pulau', entry: 'Entri', entries: 'Log Entri', 
 let tabDicatat = ''
 function catatTab(route, sub = '') {
   const nama = NAMA_TAB[route] || NAMA_TAB.entry
-  const pulau = route === 'island' ? null : state.island
+  // Dashboard & Butiran Bulan boleh memaparkan pulau lain daripada pulau pilihan.
+  const pulau = route === 'island' ? null
+    : route === 'monthdetail' ? state.viewMonth?.island || state.island
+    : route === 'dashboard' && VIEW_ALL_ROLES.includes(state.profile?.role) ? state.viewIsland || state.island
+    : state.island
   const kunci = nama + sub + pulau
   if (kunci === tabDicatat) return
   tabDicatat = kunci
@@ -606,7 +610,7 @@ async function render(route) {
   app.innerHTML = ''
   const el = await (screens[route] || screenEntry)()
   if (tok !== renderTok) return // skrin lain diminta semasa menunggu: jangan tindih
-  catatTab(route)
+  catatTab(route, route === 'admin' && state.profile?.role === 'admin' ? { pres: 'Pembentangan', log: 'Sejarah Log' }[state.adminTab] : '')
   app.appendChild(el)
   window.lppIntroSiap?.() // animasi pembukaan boleh keluar: skrin pertama sudah ada
 }
@@ -3061,7 +3065,7 @@ async function screenAdmin() {
       row.className = 'flex items-center justify-between gap-2 border-b border-white/10 pb-2 mb-2 text-sm'
       row.innerHTML = `
         <div class="${it.undone ? 'opacity-50' : ''}">
-          <div class="font-semibold">${it.title}</div>
+          <div class="font-semibold">${presEsc(it.title)}</div>
           <div class="text-xs opacity-70">${it.sub} · ${fmtDateTime(it.when)}${it.undone ? ` · <b>dibuang ${fmtDateTime(it.undone)}</b>` : ''}</div>
         </div>
         ${it.undone ? '' : '<button class="btn btn-sm" style="background:rgba(225,96,76,.15); border:1px solid rgba(225,96,76,.4); color:#E1604C;">Buang</button>'}
@@ -4414,7 +4418,7 @@ function yearSummary(months, year) {
 }
 
 async function openPresentation(opts = {}) {
-  window.lppCatat?.('tab', 'Mod Pembentangan', { pulau: state.island })
+  window.lppCatat?.('tab', 'Mod Pembentangan')
   injectPresStyles()
   document.getElementById('pres')?.remove()
   const thisYear = new Date().getFullYear()
