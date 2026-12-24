@@ -13,7 +13,7 @@ export const ROOT = new URL('../', import.meta.url).href
 
 // Versi app (tarikh keluaran). Naikkan setiap kali deploy perubahan yang
 // pengguna akan nampak; dipaparkan di login, portal dan panel admin.
-export const APP_VERSION = '2026.12.24.1'
+export const APP_VERSION = '2026.12.24.2'
 
 // Tandatangan pemilik, dipaparkan di login, portal dan penutup
 // Mod Pembentangan. Jangan buang (HAK-CIPTA.md).
@@ -121,8 +121,47 @@ export async function requireApp(appId) {
     if (event === 'SIGNED_OUT') location.replace(loginUrl())
   })
   startIdleWatch()
+  appLog = appId
+  // Sekali setiap sesi pelayar, bukan setiap kali halaman dimuat semula.
+  try {
+    if (sessionStorage.getItem('log-buka-' + appId) !== user.id) {
+      sessionStorage.setItem('log-buka-' + appId, user.id)
+      catat('buka', APPS.find(a => a.id === appId).name)
+    }
+  } catch {}
   return { user, profile }
 }
+
+// ---------- Sejarah Log ----------
+// Lapor tab yang dibuka, muat turun dan log keluar (Penyu → Admin → Sejarah
+// Log). Tambah/ubah/padam data TIDAK dilapor dari sini: database merekodnya
+// sendiri (migration-sejarah-log.sql). Gagal melapor tidak mengganggu app.
+//   jenis: 'buka' | 'tab' | 'muat_turun' | 'keluar'
+let appLog = 'portal', barisLog = [], pemasaLog = null, logMati = false
+export function catat(jenis, sasaran, { pulau, ringkas } = {}) {
+  if (logMati) return
+  barisLog.push({ t: jenis, s: String(sasaran).slice(0, 80), p: pulau || undefined, r: ringkas ? String(ringkas).slice(0, 200) : undefined, pada: Date.now() })
+  if (barisLog.length > 50) barisLog.shift()   // luar talian lama: simpan 50 terakhir
+  if (!pemasaLog) pemasaLog = setTimeout(hantarLog, 400)
+}
+async function hantarLog() {
+  clearTimeout(pemasaLog); pemasaLog = null
+  if (logMati || !barisLog.length || !navigator.onLine) return
+  const hantar = barisLog; barisLog = []
+  try {
+    const { error } = await supabase.rpc('catat_aktiviti', { p_app: appLog, p_acara: hantar.map(({ pada, ...e }) => ({ ...e, lalu: Math.round((Date.now() - pada) / 1000) })) })
+    if (!error) return
+    // Fungsi belum dipasang dalam database, atau akaun tidak dibenarkan: berhenti mencuba.
+    if (/PGRST202|42883|42501/.test(error.code || '')) { logMati = true; return }
+    // Tiada kod = tiada sambungan: cuba lagi bersama laporan seterusnya.
+    if (!error.code) barisLog = [...hantar, ...barisLog].slice(-50)
+  } catch { barisLog = [...hantar, ...barisLog].slice(-50) }
+}
+addEventListener('online', hantarLog)
+document.addEventListener('visibilitychange', () => { if (document.hidden) hantarLog() })
+// Dipanggil oleh app sebagai window.lppCatat?.(): jika pelayar masih simpan
+// auth.js versi lama, app tetap berjalan (import nama baharu akan gagal terus).
+window.lppCatat = catat
 
 // reason: 'idle' bila dilog keluar automatik (dipaparkan di halaman login).
 // Sekali sahaja: panggilan berulang (cth semakan tidak aktif yang tertunggak
@@ -131,6 +170,9 @@ let loggingOut = false
 export async function logout(reason) {
   if (loggingOut) return
   loggingOut = true
+  // Rekod dahulu (selepas signOut tiada kebenaran lagi), tetapi jangan tunggu lama.
+  catat('keluar', 'Log keluar', { ringkas: reason === 'idle' ? `Automatik: tiada aktiviti ${IDLE_MINUTES} minit` : 'Tekan butang Log Keluar' })
+  await Promise.race([hantarLog(), new Promise(r => setTimeout(r, 1500))])
   try { await supabase.auth.signOut() } catch {}
   try { sessionStorage.clear() } catch {}
   location.replace(loginUrl('', reason === 'idle' ? 'sebab=tidak-aktif' : ''))

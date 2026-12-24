@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 SNAPSHOT=$(ls schema-snapshot-*.sql | sort | tail -1)
 # Migration yang lebih baru daripada snapshot (ikut README → Setup).
-MIGRATIONS=(migration-minyak-liter-claim.sql migration-lihat-sahaja.sql migration-tukar-kata-laluan.sql)
+MIGRATIONS=(migration-minyak-liter-claim.sql migration-lihat-sahaja.sql migration-tukar-kata-laluan.sql migration-sejarah-log.sql)
 OUT=$(mktemp -d)
 export PGOPTIONS="-c client_min_messages=warning"
 psql_db() { psql -X -q -v ON_ERROR_STOP=1 -d "$@"; }
@@ -38,6 +38,9 @@ psql_db lpp_test -f tests/sql/kata-laluan.sql 2>&1 | grep -E 'OK:|GAGAL|ERROR' |
 
 echo "== Minyak: liter, stesen, tarikh claim"
 psql_db lpp_test -f tests/sql/minyak-claim.sql 2>&1 | grep -E 'OK:|GAGAL|ERROR' | sed 's/^.*NOTICE:  /  /'
+
+echo "== Sejarah Log (siapa buat apa; admin sahaja boleh baca)"
+psql_db lpp_test -f tests/sql/sejarah-log.sql 2>&1 | grep -E 'OK:|GAGAL|ERROR' | sed 's/^.*NOTICE:  /  /'
 
 echo "== Backup lengkap & pulih (alat/pulih-backup.mjs)"
 bash tests/sql/pulih.sh

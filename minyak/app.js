@@ -6,7 +6,7 @@
 // ===========================================
 
 import { supabase as sb, requireApp, logout, APP_VERSION } from '../shared/auth.js';
-import { loadExcelJS, XL, xlHeader, xlTitle, xlPage, serialDate, downloadWorkbook } from './xl.js?v=20';
+import { loadExcelJS, XL, xlHeader, xlTitle, xlPage, serialDate, downloadWorkbook } from './xl.js?v=21';
 
 const MONTH_NAMES = ['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
 const RECEIPT_BUCKET = 'minyak-receipts';  // private: buka guna signed URL
@@ -177,7 +177,7 @@ document.getElementById('auditReportBtn').addEventListener('click',async()=>{
   if(from>to)return fail('Tarikh Dari mesti sebelum Hingga.');
   btn.disabled=true;btn.textContent='Menyedia laporan...';
   try{
-    const [ExcelJS,audit]=await Promise.all([loadExcelJS(),import('./audit.js?v=20')]);
+    const [ExcelJS,audit]=await Promise.all([loadExcelJS(),import('./audit.js?v=21')]);
     const data=await audit.collectAuditData(sb,from,to);
     if(!data.entries.length)throw new Error('Tiada entri dalam tempoh ini.');
     const {wb,summary}=audit.buildAuditWorkbook(ExcelJS,data,{user:state.currentUser?.email,version:APP_VERSION});
@@ -1317,6 +1317,7 @@ function openDetail(entry,isOwner){
 // Resit baharu: signed URL (bucket private, sah 1 jam). Resit lama yang belum
 // dipindah: pautan awam projek lama (hanya jalan jika projek lama aktif).
 async function receiptLink(entry){
+  window.lppCatat?.('tab','Resit minyak',{ringkas:`${entry.entry_date} · RM${entry.amount}`});
   if(entry.receipt_url)return entry.receipt_url;
   const{data,error}=await sb.storage.from(RECEIPT_BUCKET).createSignedUrl(entry.receipt_path,3600);
   return error?null:data.signedUrl;

@@ -31,3 +31,6 @@ alter table auth.users add column if not exists raw_app_meta_data jsonb;
 create table if not exists auth.identities (id uuid primary key default gen_random_uuid(), provider_id text not null,
   user_id uuid not null references auth.users(id) on delete cascade, identity_data jsonb not null, provider text not null,
   created_at timestamptz, updated_at timestamptz, unique (provider_id, provider));
+-- Sesi login (IP & pelayar), dibaca oleh migration-sejarah-log.sql.
+create table if not exists auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz default now(), aal text, user_agent text, ip inet);

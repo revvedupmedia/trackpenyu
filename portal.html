@@ -154,6 +154,7 @@ else {
     notice.textContent = 'Akaun anda belum didaftarkan sebagai staf. Sila hubungi admin.'
     notice.hidden = false
   } else {
+    try { if (!sessionStorage.getItem('log-buka-portal')) { sessionStorage.setItem('log-buka-portal', '1'); window.lppCatat?.('buka', 'Portal') } } catch {}
     document.getElementById('hello').textContent = `Selamat datang, ${profile.full_name}`
     document.getElementById('who').textContent = `${ROLE_LABEL[profile.role] || profile.role} · ${profile.island} · ${user.email}`
 
@@ -426,6 +427,7 @@ async function setupAdmin() {
       const a = document.createElement('a')
       a.href = URL.createObjectURL(blob); a.download = `Backup_PortalLPP_${tag}.zip`
       document.body.appendChild(a); a.click(); a.remove()
+      window.lppCatat?.('muat_turun', 'Backup Data (semua)', { ringkas: a.download })
       setTimeout(() => URL.revokeObjectURL(a.href), 60e3)
       await supabase.from('app_settings').upsert({ key: 'last_backup', value: { at: stamp.toISOString(), by: user.email, rows, files: meta.files ? files.included : null } }, { onConflict: 'key' })
       prog.textContent = `Siap: ${rows.toLocaleString()} baris, ${accounts.length} akaun${meta.files ? `, ${files.included} fail` : ''}, ${(blob.size / 1048576).toFixed(1)} MB.` +
