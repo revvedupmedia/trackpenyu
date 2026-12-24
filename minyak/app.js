@@ -651,7 +651,7 @@ function renderHistory(){
         <div class="h-bottom">
           <div style="display:flex;flex-direction:column;gap:1px;">
             <span class="h-date">${fmtDateShort(entry.entry_date)}</span>
-            <span class="h-owner">${entry.user_email||''}</span>
+            <span class="h-owner">${esc(entry.user_email)}</span>
           </div>
           <div class="h-meta">${kmH}${recH}${clH}</div>
         </div>
@@ -1290,8 +1290,8 @@ function openDetail(entry,isOwner){
       if(!url){recBox.innerHTML='<div class="detail-row"><span class="detail-label">Resit</span><span class="detail-value">Tidak dapat dibuka</span></div>';return;}
       const isPdf=(entry.receipt_path||entry.receipt_url).toLowerCase().includes('.pdf');
       recBox.innerHTML=isPdf
-        ?`<a href="${url}" target="_blank" rel="noopener" class="detail-receipt-link">📄 Buka Resit (PDF)</a>`
-        :`<img src="${url}" class="detail-receipt" alt="Resit"/><a href="${url}" target="_blank" rel="noopener" class="detail-receipt-link" style="margin-top:8px;">⬇ Download Resit</a>`;
+        ?`<a href="${esc(url)}" target="_blank" rel="noopener" class="detail-receipt-link">📄 Buka Resit (PDF)</a>`
+        :`<img src="${esc(url)}" class="detail-receipt" alt="Resit"/><a href="${esc(url)}" target="_blank" rel="noopener" class="detail-receipt-link" style="margin-top:8px;">⬇ Download Resit</a>`;
     });
   }
   // Claim toggle
@@ -1320,12 +1320,13 @@ function openDetail(entry,isOwner){
 // Resit baharu: signed URL (bucket private, sah 1 jam). Resit lama yang belum
 // dipindah: pautan awam projek lama (hanya jalan jika projek lama aktif).
 async function receiptLink(entry){
-  if(entry.receipt_url)return entry.receipt_url;
+  // receipt_url ialah teks bebas dalam database: terima pautan Supabase sahaja.
+  if(entry.receipt_url)return /^https:\/\/[a-z0-9-]+\.supabase\.co\//.test(entry.receipt_url)?entry.receipt_url:null;
   const{data,error}=await sb.storage.from(RECEIPT_BUCKET).createSignedUrl(entry.receipt_path,3600);
   return error?null:data.signedUrl;
 }
 
-function row(l,v,m=false){return`<div class="detail-row"><span class="detail-label">${l}</span><span class="detail-value${m?' mono':''}">${v}</span></div>`;}
+function row(l,v,m=false){return`<div class="detail-row"><span class="detail-label">${l}</span><span class="detail-value${m?' mono':''}">${esc(v)}</span></div>`;}
 
 async function deleteEntry(entry){
   if(state.semakan){
