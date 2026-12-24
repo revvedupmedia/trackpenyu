@@ -263,7 +263,7 @@
 
 <script type="module">
 // Login, lupa kata laluan & reset kini di ../login.html (dikongsi semua app).
-import { supabase, requireApp, appsFor, logout as portalLogout, APP_VERSION, VIEW_ALL_ROLES } from '../shared/auth.js'
+import { supabase, requireApp, appsFor, logout as portalLogout, APP_VERSION, PEMILIK, VIEW_ALL_ROLES } from '../shared/auth.js'
 import { buildRasmiWorkbook } from './eksport-rasmi.js'
 const app = document.getElementById('app')
 const ISLANDS = [
@@ -4209,6 +4209,8 @@ function injectPresStyles() {
   .pres-tutup-lapis .pres-btn { background:rgba(8,22,34,.38); border-color:rgba(255,255,255,.3); backdrop-filter:blur(6px); }
   .pres-tutup .pres-logo { filter: drop-shadow(0 4px 18px rgba(40,20,30,.45)); aspect-ratio:1; object-fit:cover; background:#fff; }
   /* garis luar gelap: teks kekal jelas walaupun projektor memutihkan langit fajar */
+  /* Tandatangan pemilik: garis luar gelap supaya jelas atas laut & pantulan matahari. */
+  .pres-tutup-ttd { font-size:clamp(.95rem,1.15vw,1.35rem); font-weight:600; letter-spacing:.06em; -webkit-text-stroke:.16em rgba(8,22,34,.85); paint-order:stroke fill; }
   .pres-tutup .pres-title { -webkit-text-stroke: .055em rgba(30,16,52,.92); paint-order: stroke fill; }
   .pres-tutup > div, .pres-tutup .pres-eyebrow { -webkit-text-stroke: .09em rgba(30,16,52,.9); paint-order: stroke fill; }
   .pres-muat { position:absolute; inset:0; z-index:30; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
@@ -5287,9 +5289,12 @@ async function openPresentation(opts = {}) {
         <div class="pa" ${delay(1, b0)} style="font-size:clamp(1.05rem,1.8vw,1.4rem); opacity:.92">${presMulti(P.name)}</div>
         ${P.date ? `<div class="pres-eyebrow pa" ${delay(2, b0)}>${presEsc(P.date)}</div>` : ''}
         </div>
-        <div class="flex gap-3 flex-wrap justify-center pa" ${delay(4, b0)}>
-          <button class="pres-btn" id="cBack" style="font-size:1rem; padding:.7rem 1.3rem">‹ Rumusan</button>
-          <button class="pres-btn" id="cHome" style="font-size:1rem; padding:.7rem 1.3rem">Utama</button>
+        <div class="flex flex-col items-center gap-3">
+          <div class="flex gap-3 flex-wrap justify-center pa" ${delay(4, b0)}>
+            <button class="pres-btn" id="cBack" style="font-size:1rem; padding:.7rem 1.3rem">‹ Rumusan</button>
+            <button class="pres-btn" id="cHome" style="font-size:1rem; padding:.7rem 1.3rem">Utama</button>
+          </div>
+          <div class="pres-tutup-ttd pa" ${delay(5, b0)}>${PEMILIK}</div>
         </div>
       </div>`, (scr) => {
       // logo video bermula dari awal tepat ketika logo muncul (main → undur → main, berulang)
