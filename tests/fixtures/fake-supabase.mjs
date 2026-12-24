@@ -17,6 +17,7 @@ function query(table) {
   const b = {
     select() { if (st.op !== 'select') st.ret = true; return b },
     eq(c, v) { st.filters.push((r) => String(r[c]) === String(v)); return b },
+    neq(c, v) { st.filters.push((r) => String(r[c]) !== String(v)); return b },
     is(c, v) { st.filters.push((r) => (r[c] ?? null) === v); return b },
     in(c, vs) { const s = vs.map(String); st.filters.push((r) => s.includes(String(r[c]))); return b },
     gte(c, v) { st.filters.push((r) => r[c] >= v); return b },

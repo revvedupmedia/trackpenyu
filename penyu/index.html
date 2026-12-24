@@ -275,7 +275,7 @@ const SPECIES = ['Penyu Agar (Green Turtle)','Penyu Karah (Hawksbill)','Lain-lai
 const MONTH_LABELS = ['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis']
 const MONTH_SHEET_NAMES = ['JAN','FEB','MAC','APRIL','MEI','JUN','JULAI','OGOS','SEPT','OKTO','NOV','DIS']
 
-let state = { island: sessionStorage.getItem('penyu-island') || null, profile: null, editTarget: null, entriesTab: 'saya' }
+let state = { island: ['PTB', 'PTK', 'PSB'].find(k => k === sessionStorage.getItem('penyu-island')) || null, profile: null, editTarget: null, entriesTab: 'saya' }
 
 // ---------- Theme ----------
 // Ikon tema: bulan (mod cerah sekarang, tekan untuk gelap) / matahari.
@@ -722,7 +722,7 @@ function screenEntry() {
       <p class="text-xs opacity-70 mb-2">Biasanya kerana tarikh + RAM itu sudah ada Entri Harian. Masukkan semula ke borang untuk pilih Ganti / Campur, atau buang.</p>
       ${failed.map((f, i) => `
         <div class="flex items-center justify-between gap-2 border-t border-white/10 py-2 text-xs">
-          <div class="tabular-num">${f.payload?.tarikh ? fmtDate(f.payload.tarikh) : ''} · ${f.payload?.ram || ''} · ${f.table === 'daily_entries' ? `${(f.payload.jumlah_telur_diram_bertag||0) + (f.payload.jumlah_telur_diram_takbertag||0)} telur` : f.table}<div class="opacity-60">${f.code === '23505' ? 'Sudah ada Entri Harian untuk tarikh + RAM ini' : f.error}</div></div>
+          <div class="tabular-num">${presEsc(f.payload?.tarikh ? fmtDate(f.payload.tarikh) : '')} · ${presEsc(f.payload?.ram)} · ${f.table === 'daily_entries' ? `${Number(f.payload.jumlah_telur_diram_bertag||0) + Number(f.payload.jumlah_telur_diram_takbertag||0)} telur` : presEsc(f.table)}<div class="opacity-60">${f.code === '23505' ? 'Sudah ada Entri Harian untuk tarikh + RAM ini' : presEsc(f.error)}</div></div>
           <div class="flex gap-1 flex-shrink-0">
             ${f.table === 'daily_entries' && f.op === 'insert' ? `<button class="btn btn-ghost btn-sm" data-retry="${i}">Ke borang</button>` : ''}
             <button class="btn btn-sm" data-drop="${i}" style="background:rgba(225,96,76,.15); border:1px solid rgba(225,96,76,.4); color:#E1604C;">Buang</button>
@@ -768,7 +768,7 @@ function buildHarianForm() {
     holder.innerHTML = ''
     const c = card(`
       <form id="harianForm" class="space-y-4">
-        <div><label class="text-sm opacity-80">Tarikh</label><input type="date" required value="${draft.tarikh || today}" id="h_tarikh" /></div>
+        <div><label class="text-sm opacity-80">Tarikh</label><input type="date" required value="${presEsc(draft.tarikh || today)}" id="h_tarikh" /></div>
         <div>
           <label class="text-sm opacity-80">RAM</label>
           <div class="seg mt-1">
@@ -777,12 +777,12 @@ function buildHarianForm() {
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <div><label class="text-xs opacity-70">Bilangan Penyu Bertag</label><input type="number" inputmode="numeric" id="h_bp_bertag" value="${draft.bp_bertag ?? ''}" /></div>
-          <div><label class="text-xs opacity-70">Bilangan Penyu Tak Bertag</label><input type="number" inputmode="numeric" id="h_bp_takbertag" value="${draft.bp_takbertag ?? ''}" /></div>
+          <div><label class="text-xs opacity-70">Bilangan Penyu Bertag</label><input type="number" inputmode="numeric" id="h_bp_bertag" value="${presEsc(draft.bp_bertag)}" /></div>
+          <div><label class="text-xs opacity-70">Bilangan Penyu Tak Bertag</label><input type="number" inputmode="numeric" id="h_bp_takbertag" value="${presEsc(draft.bp_takbertag)}" /></div>
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <div><label class="text-xs opacity-70">Jumlah Telur Diram (Bertag)</label><input type="number" inputmode="numeric" id="h_telur_bertag" value="${draft.telur_bertag ?? ''}" class="text-lg" /></div>
-          <div><label class="text-xs opacity-70">Jumlah Telur Diram (Tak Bertag)</label><input type="number" inputmode="numeric" id="h_telur_takbertag" value="${draft.telur_takbertag ?? ''}" class="text-lg" /></div>
+          <div><label class="text-xs opacity-70">Jumlah Telur Diram (Bertag)</label><input type="number" inputmode="numeric" id="h_telur_bertag" value="${presEsc(draft.telur_bertag)}" class="text-lg" /></div>
+          <div><label class="text-xs opacity-70">Jumlah Telur Diram (Tak Bertag)</label><input type="number" inputmode="numeric" id="h_telur_takbertag" value="${presEsc(draft.telur_takbertag)}" class="text-lg" /></div>
         </div>
         <div><label class="text-sm opacity-80">Catatan (pilihan)</label><textarea id="h_catatan" rows="2">${presEsc(draft.catatan)}</textarea></div>
         <button type="submit" class="btn btn-primary w-full">Semak &amp; Hantar →</button>
@@ -951,7 +951,7 @@ function buildIndividuForm() {
     holder.innerHTML = ''
     const c = card(`
       <div class="space-y-4">
-        <div><label class="text-sm opacity-80">Tarikh</label><input type="date" required value="${draft.tarikh}" id="i_tarikh" /></div>
+        <div><label class="text-sm opacity-80">Tarikh</label><input type="date" required value="${presEsc(draft.tarikh)}" id="i_tarikh" /></div>
         <div>
           <label class="text-sm opacity-80">Bilangan Penyu Hari Ini</label>
           <select id="i_count">${Array.from({length:30},(_,i)=>i+1).map(n=>`<option value="${n}" ${n==draft.count?'selected':''}>${n} ekor</option>`).join('')}</select>
@@ -990,7 +990,7 @@ function buildIndividuForm() {
             <button type="button" data-val="SFC" class="${t.ram==='SFC'?'active':''}">SFC</button>
           </div>
         </div>
-        <input type="number" inputmode="numeric" placeholder="Jumlah telur" value="${t.jumlah}" data-role="jumlah" class="text-lg" />
+        <input type="number" inputmode="numeric" placeholder="Jumlah telur" value="${presEsc(t.jumlah)}" data-role="jumlah" class="text-lg" />
       `, 'mb-0')
       tc.querySelectorAll('[data-role="bertag"] button').forEach(b => b.onclick = () => {
         t.bertag = b.dataset.val === 'true'
@@ -1061,7 +1061,7 @@ function buildIndividuForm() {
       <h2 class="font-display text-xl mb-4">Sahkan ${draft.count} Rekod Penyu</h2>
       ${warnHTML}
       <div class="space-y-1 text-sm max-h-64 overflow-y-auto mb-4">
-        ${draft.turtles.map((t,i) => `<div class="flex justify-between border-b border-white/10 py-1.5"><span class="opacity-70">Penyu #${i+1} · ${t.ram} · ${t.bertag?'Bertag':'Tak Bertag'}</span><span class="font-semibold tabular-num">${t.jumlah} telur</span></div>`).join('')}
+        ${draft.turtles.map((t,i) => `<div class="flex justify-between border-b border-white/10 py-1.5"><span class="opacity-70">Penyu #${i+1} · ${presEsc(t.ram)} · ${t.bertag?'Bertag':'Tak Bertag'}</span><span class="font-semibold tabular-num">${t.jumlah} telur</span></div>`).join('')}
       </div>
       <div class="flex justify-between text-sm mb-4 pt-2 border-t border-white/20"><span class="opacity-80 font-semibold">Jumlah Keseluruhan</span><span class="font-display text-lg tabular-num">${totalTelur} telur</span></div>
       ${dayCheckHTML(turtleCheck)}
@@ -1447,7 +1447,7 @@ async function screenEntries() {
     const [dailyRes, nestRes] = await Promise.all([dq, nq])
     if (dailyRes.error || nestRes.error) {
       listEl.innerHTML = ''
-      listEl.appendChild(card(`<div class="text-sm text-red-400">Ralat memuatkan entri: ${dailyRes.error?.message || nestRes.error?.message}</div>`))
+      listEl.appendChild(card(`<div class="text-sm text-red-400">Ralat memuatkan entri: ${presEsc(dailyRes.error?.message || nestRes.error?.message)}</div>`))
       return
     }
     const daily = dailyRes.data, nests = nestRes.data
@@ -3447,7 +3447,7 @@ async function screenAdmin() {
 
   if (!isKerani) {
   const historyRows = (logins||[]).map(l => {
-    const name = l.staff_profiles?.full_name || 'Tidak diketahui'
+    const name = presEsc(l.staff_profiles?.full_name || 'Tidak diketahui')
     const island = l.staff_profiles?.island || l.island || '-'
     const time = new Date(l.logged_in_at).toLocaleString('ms-MY')
     return `<div class="flex justify-between border-b border-white/10 pb-2 text-sm"><span>${name} <span class="opacity-60">(${island})</span></span><span class="opacity-70 tabular-num">${time}</span></div>`
