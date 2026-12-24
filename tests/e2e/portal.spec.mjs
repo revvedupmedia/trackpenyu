@@ -78,7 +78,7 @@ test('ralat JavaScript dihantar ke log ralat', async ({ page }) => {
 })
 
 test('backup: ZIP mengandungi Excel + JSON semua jadual dan tarikh direkod', async ({ page }) => {
-  const daily = Array.from({ length: 2300 }, (_, i) => ({ id: 'd' + i, tarikh: '2026-01-01', catatan: i === 7 ? { a: 1 } : null }))
+  const daily = Array.from({ length: 2300 }, (_, i) => ({ id: 'd' + i, tarikh: '2026-01-01', catatan: i === 7 ? { a: 1 } : i === 8 ? 'x'.repeat(40000) : null }))   // 40,000 aksara: lebih had sel Excel
   await boot(page, { ...adminSession({ daily_entries: daily, staff_audit: [{ id: 1, action: 'daftar' }] }),
     accounts: [{ id: 'u-admin', email: 'admin@contoh.my', mfa: true }, { id: 'u-kerani', email: 'kerani@contoh.my' }] })
   await page.goto('portal.html')
@@ -90,6 +90,7 @@ test('backup: ZIP mengandungi Excel + JSON semua jadual dan tarikh direkod', asy
   expect(names.some((n) => n.endsWith('.xlsx'))).toBe(true)
   const json = JSON.parse(await zip.file(names.find((n) => n.endsWith('.json'))).async('string'))
   expect(json.data.daily_entries).toHaveLength(2300)   // lebih 1000 baris: semua halaman diambil
+  expect(json.data.daily_entries[8].catatan).toHaveLength(40000)   // JSON kekal penuh
   expect(json.data.staff_profiles).toHaveLength(3)
   expect(Object.keys(json.data)).toContain('staff_audit')
   // Akaun login dengan ID asal (untuk pulih), tiada kata laluan.

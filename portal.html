@@ -358,7 +358,7 @@ async function setupAdmin() {
     status.hidden = false
     status.className = 'msg ' + (d === null || d > 30 ? 'msg-err' : 'msg-ok')
     status.innerHTML = d === null ? '⚠️ Belum pernah backup.'
-      : `${d > 30 ? '⚠️ ' : '✓ '}Backup terakhir ${d === 0 ? 'hari ini' : d + ' hari lalu'} oleh ${esc(last.by || '?')} (${(last.rows || 0).toLocaleString()} baris${last.files != null ? `, ${last.files} fail` : ''}).${d > 30 ? ' Disyorkan sebulan sekali.' : ''}`
+      : `${d > 30 ? '⚠️ ' : '✓ '}Backup terakhir ${d === 0 ? 'hari ini' : d + ' hari lalu'} oleh ${esc(last.by || '?')} (${(Number(last.rows) || 0).toLocaleString()} baris${last.files != null ? `, ${Number(last.files) || 0} fail` : ''}).${d > 30 ? ' Disyorkan sebulan sekali.' : ''}`
   }
   showLast()
 

@@ -377,6 +377,9 @@ document.getElementById('bgRemoveBtn').addEventListener('click', async()=>{
 // Entri yang diimport dari projek lama masih ada receipt_url (pautan awam
 // projek lama). Salin fail ke bucket baharu pada receipt_path yang sama, kemudian
 // kosongkan receipt_url. Entri baharu tidak pernah ada receipt_url.
+// receipt_url ialah teks bebas dalam database: terima pautan Supabase sahaja.
+const pautanLama=u=>/^https:\/\/[a-z0-9-]+\.supabase\.co\//.test(u||'')?u:null;
+
 async function legacyEntries(){
   const {data,error}=await sb.from('minyak_entries').select('id,receipt_url,receipt_path').not('receipt_url','is',null);
   if(error)throw new Error(error.message);
@@ -397,6 +400,10 @@ async function refreshLegacyStatus(){
 
 // Upload satu fail resit ke receipt_path entri, kemudian tanda entri sudah dipindah.
 async function migrateReceipt(entry,blob){
+  // receipt_path ditulis oleh pemilik entri: jangan sampai menimpa resit entri lain.
+  const {data:lain,error:lainE}=await sb.from('minyak_entries').select('id').eq('receipt_path',entry.receipt_path).neq('id',entry.id).limit(1);
+  if(lainE)throw new Error(lainE.message);
+  if(lain.length)throw new Error('laluan resit sama dengan entri lain, tidak ditimpa');
   const {error:upE}=await sb.storage.from(RECEIPT_BUCKET).upload(entry.receipt_path,blob,{upsert:true,contentType:blob.type||undefined});
   if(upE)throw new Error(upE.message);
   const {error:updE}=await sb.from('minyak_entries').update({receipt_url:null}).eq('id',entry.id);
@@ -452,6 +459,7 @@ document.getElementById('legacyBtn').addEventListener('click',async()=>{
     for(const [n,e] of list.entries()){
       st.textContent=`Memindah ${n+1} / ${list.length}...`;
       try{
+        if(!pautanLama(e.receipt_url))throw new Error('pautan resit tidak sah');
         const res=await fetch(e.receipt_url);
         if(!res.ok)throw new Error(`HTTP ${res.status}`);
         await migrateReceipt(e,await res.blob());
@@ -1320,8 +1328,7 @@ function openDetail(entry,isOwner){
 // Resit baharu: signed URL (bucket private, sah 1 jam). Resit lama yang belum
 // dipindah: pautan awam projek lama (hanya jalan jika projek lama aktif).
 async function receiptLink(entry){
-  // receipt_url ialah teks bebas dalam database: terima pautan Supabase sahaja.
-  if(entry.receipt_url)return /^https:\/\/[a-z0-9-]+\.supabase\.co\//.test(entry.receipt_url)?entry.receipt_url:null;
+  if(entry.receipt_url)return pautanLama(entry.receipt_url);
   const{data,error}=await sb.storage.from(RECEIPT_BUCKET).createSignedUrl(entry.receipt_path,3600);
   return error?null:data.signedUrl;
 }

@@ -2,7 +2,7 @@
 // dimasukkan mentah ke HTML, kod penyerang berjalan dengan sesi MFA admin.
 import { test, expect } from '@playwright/test'
 import { createRequire } from 'node:module'
-import { boot, adminSession, KERANI } from '../fixtures/helpers.mjs'
+import { boot, calls, adminSession, KERANI } from '../fixtures/helpers.mjs'
 
 const XLSX = createRequire(import.meta.url)('../../vendor/sheetjs-0.20.3/xlsx.full.min.js')
 const JAHAT = '</textarea><img src=x onerror="window.__xss=1">'
@@ -64,4 +64,41 @@ test('Minyak: emel, nota, stesen dan pautan resit kerani kekal teks', async ({ p
   await expect(page.locator('.detail-value', { hasText: 'onerror' })).toHaveCount(3)
   await expect(page.getByText('Tidak dapat dibuka')).toBeVisible()
   await tiadaSkrip(page)
+})
+
+test('Status backup kekal teks', async ({ page }) => {
+  await boot(page, adminSession({ app_settings: [{ key: 'last_backup', value: { at: `${bulanIni}-01T01:00:00Z`, by: JAHAT, rows: JAHAT, files: JAHAT } }] }))
+  await page.goto('portal.html')
+  await expect(page.locator('#backupStatus')).toContainText('Backup terakhir')
+  await tiadaSkrip(page)
+})
+
+test('Simpanan pelayar yang diusik (giliran offline, draf, pulau) kekal teks', async ({ page }) => {
+  await page.addInitScript((c) => {
+    localStorage.setItem('penyu-queue-failed', JSON.stringify([{ table: c, error: c, payload: { tarikh: '2026-01-01', ram: c } }]))
+    localStorage.setItem('draft-harian', JSON.stringify({ tarikh: '"><img src=x onerror="window.__xss=1">', bp_bertag: '"><img src=x onerror="window.__xss=1">' }))
+  }, JAHAT)
+  await bukaPenyu(page, {}, 'entry')
+  await expect(page.locator('#h_bp_bertag')).toBeVisible()
+  await tiadaSkrip(page)
+  await page.addInitScript((c) => sessionStorage.setItem('penyu-island', c), JAHAT)
+  await page.reload()
+  await expect(page.locator('#app')).toContainText('PTB')   // nilai palsu diabaikan: pilih pulau semula
+  await tiadaSkrip(page)
+})
+
+test('Pindah Resit Lama: pautan luar ditolak, resit entri lain tidak ditimpa', async ({ page }) => {
+  const e = (id, x) => ({ id, entry_date: `${bulanIni}-01`, fuel_type: 'diesel', amount: 50, user_id: KERANI.id, user_email: KERANI.email, claim_status: 'not_applicable', deleted_at: null, created_at: `${bulanIni}-01T01:00:00Z`, ...x })
+  const lama = 'https://projeklama.supabase.co/storage/v1/object/public/r/'
+  await page.route('https://projeklama.supabase.co/**', (r) => r.fulfill({ contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' }, body: 'jpg' }))
+  await boot(page, adminSession({ minyak_entries: [
+    e('ok', { receipt_url: lama + 'ok.jpg', receipt_path: 'k/ok.jpg' }),
+    e('luar', { receipt_url: 'https://penyerang.example/x.jpg', receipt_path: 'k/luar.jpg' }),
+    e('mangsa', { receipt_path: 'k/mangsa.jpg' }),
+    e('timpa', { receipt_url: lama + 'palsu.jpg', receipt_path: 'k/mangsa.jpg' })] }))
+  await page.goto('minyak/')
+  await page.click('#adminBtn')
+  await page.click('#legacyBtn')
+  await expect(page.locator('#legacyMsg')).toContainText('1 berjaya, 2 gagal')
+  expect((await calls(page)).filter((c) => c[0] === 'upload').map((c) => c[2])).toEqual(['k/ok.jpg'])
 })

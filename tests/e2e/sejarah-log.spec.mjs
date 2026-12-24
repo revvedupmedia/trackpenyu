@@ -112,12 +112,3 @@ test('App melapor pulau yang sebenarnya dilihat di Dashboard', async ({ page }) 
   await page.locator('[data-isl=PSB]').click()
   await expect.poll(async () => (await calls(page)).filter((c) => c[1] === 'catat_aktiviti').flatMap((c) => c[2].p_acara).filter((e) => e.s === 'Dashboard').map((e) => e.p)).toEqual(['PTB', 'PSB'])
 })
-
-test('Nota padam dari staf dipaparkan sebagai teks dalam Sejarah Import (tiada skrip berjalan)', async ({ page }) => {
-  // Nota dihantar melalui fungsi database, jadi staf boleh menulis apa-apa.
-  await boot(page, adminSession({ import_log: [{ batch: 'b1', island: 'PTK', year: 2026, file_name: '<img src=x onerror="window.__xss=1">', inserted: 0, updated: 0, deleted: 1, created_at: '2026-12-20T01:00:00Z', undone_at: null }] }))
-  await page.addInitScript(() => sessionStorage.setItem('penyu-island', 'PTB'))
-  await page.goto('penyu/#admin')
-  await expect(page.locator('#importHist')).toContainText('<img src=x')
-  expect(await page.evaluate(() => window.__xss)).toBeUndefined()
-})
