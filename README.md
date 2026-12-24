@@ -238,7 +238,7 @@ daripada snapshot (senarai sama dalam `tests/sql/run.sh` → `MIGRATIONS`):
    butang admin "Wajib tukar kata laluan" dalam Urus Staf
 4. `migration-sejarah-log.sql` — **Sejarah Log**: jadual `activity_log`
    (siapa log masuk, lihat tab apa, tambah/ubah/padam data apa). Log lama
-   disalin sekali. Run **sebelum** app versi 2026.12.24.2 dideploy
+   disalin sekali. Run **sebelum** app versi 2026.12.24.3 dideploy
 
 Snapshot ini sudah termasuk **MFA admin langkah 2**
 (`migration-mfa-admin-wajib.sql`): database hanya beri kuasa admin kepada sesi
