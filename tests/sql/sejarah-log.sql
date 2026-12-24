@@ -32,6 +32,8 @@ select test_assert((l).user_id = 'cccccccc-0000-4000-8000-000000000003' and (l).
 -- Nota gergasi: cubaan menyumbat log supaya pemadaman tidak direkod.
 insert into daily_entries (island, tarikh, ram, created_by, catatan)
   select 'PTK', d, 'LPP', 'cccccccc-0000-4000-8000-000000000003', repeat('x', 100000) from generate_series('2034-01-01'::date, '2034-03-01', '1 day') d;
+update daily_entries set catatan = catatan || 'y' where tarikh = '2034-01-01';
+select test_assert((l).butiran->0->'sebelum' <> (l).butiran->0->'selepas', 'ubah hujung nota panjang tetap kelihatan sebagai perubahan') from (select test_log() l) x;
 delete from daily_entries where tarikh between '2034-01-01' and '2034-03-01';
 select test_assert((l).tindakan = 'padam' and (l).bil = 60 and pg_column_size((l).penuh) < 200000 and (l).cari like '%15/02/2034%', 'nota gergasi dipotong; semua 60 rekod dipadam tetap direkod & boleh dicari') from (select test_log() l) x;
 select delete_entries_with_backup('daily_entries', array['66666666-0000-4000-8000-000000000001'::uuid], 'Padam di Log');

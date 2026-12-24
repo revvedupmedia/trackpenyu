@@ -13,7 +13,7 @@ export const ROOT = new URL('../', import.meta.url).href
 
 // Versi app (tarikh keluaran). Naikkan setiap kali deploy perubahan yang
 // pengguna akan nampak; dipaparkan di login, portal dan panel admin.
-export const APP_VERSION = '2026.12.24.2'
+export const APP_VERSION = '2026.12.24.3'
 
 // Tandatangan pemilik, dipaparkan di login, portal dan penutup
 // Mod Pembentangan. Jangan buang (HAK-CIPTA.md).
@@ -95,14 +95,16 @@ export async function currentUser() {
 // (klien sementara, tidak disimpan). Had cubaan dikawal oleh Supabase.
 // Pulangkan null jika betul, atau objek ralat.
 export async function checkPassword(email, password) {
-  // Semakan ini ialah log masuk sebenar bagi Supabase; jelaskan supaya tidak
-  // disangka orang lain. Rekod "Log masuk" itu sendiri sengaja TIDAK disorok.
-  catat('tab', 'Tukar kata laluan', { ringkas: 'Kata laluan semasa disemak: satu rekod "Log masuk" tambahan pada masa ini ialah semakan tersebut' })
   const tmp = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'portal-semak-kata-laluan' }
   })
   const { error } = await tmp.auth.signInWithPassword({ email, password })
-  if (!error) { try { await tmp.auth.signOut({ scope: 'local' }) } catch {} }
+  if (!error) {
+    try { await tmp.auth.signOut({ scope: 'local' }) } catch {}
+    // Semakan ini ialah log masuk sebenar bagi Supabase; jelaskan supaya tidak
+    // disangka orang lain. Rekod "Log masuk" itu sendiri sengaja TIDAK disorok.
+    catat('tab', 'Tukar kata laluan', { ringkas: 'Kata laluan semasa disemak: satu rekod "Log masuk" tambahan pada masa ini ialah semakan tersebut' })
+  }
   return error || null
 }
 

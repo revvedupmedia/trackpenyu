@@ -40,10 +40,11 @@ returns jsonb language sql immutable set search_path to 'public' as $$
 $$;
 
 -- Teks sangat panjang dipotong supaya log tidak boleh disumbat sampai gagal.
+-- Panjang & cap (md5) menunjukkan perubahan walaupun selepas bahagian yang dipotong.
 create or replace function public._log_pendek(o jsonb)
 returns jsonb language sql immutable set search_path to 'public' as $$
   select coalesce(jsonb_object_agg(k, case when jsonb_typeof(v) = 'string' and length(v#>>'{}') > 2000
-    then to_jsonb(left(v#>>'{}', 2000) || '… (dipotong)') else v end), '{}') from jsonb_each(o) e(k, v);
+    then to_jsonb(left(v#>>'{}', 2000) || '… (dipotong: ' || length(v#>>'{}') || ' aksara, ' || left(md5(v#>>'{}'), 6) || ')') else v end), '{}') from jsonb_each(o) e(k, v);
 $$;
 
 -- Satu butiran: rekod mana, nilai sebelum & selepas. Untuk UBAH, hanya lajur

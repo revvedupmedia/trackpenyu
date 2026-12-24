@@ -60,6 +60,8 @@ psql -X -At -d lpp_rebuild -c "select has_function_privilege('anon', 'public.get
   || { echo "GAGAL: database dibina dari eksport membuka semula fungsi kepada anon"; exit 1; }
 [ "$(psql -X -At -d lpp_rebuild -c "select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname like '\\_log%' and has_function_privilege('authenticated', oid, 'execute')")" = 0 ] \
   || { echo "GAGAL: database dibina dari eksport membenarkan staf memalsukan Sejarah Log"; exit 1; }
+[ "$(psql -X -At -d lpp_rebuild -c "select count(*) from pg_trigger where not tgisinternal and tgname in ('log_akaun', 'log_mfa')")" = 2 ] \
+  || { echo "GAGAL: trigger Sejarah Log pada jadual auth tiada dalam eksport"; exit 1; }
 echo "  OK: sekatan EXECUTE fungsi dibawa dalam eksport & bina semula"
 echo "  OK: eksport -> bina semula -> eksport sama ($(grep -c '^create table' "$OUT/a.sql") jadual, $(grep -c '^create policy' "$OUT/a.sql") polisi)"
 echo "SEMUA UJIAN SQL LULUS"
