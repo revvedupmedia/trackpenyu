@@ -118,7 +118,7 @@ html.light .slog { --g: rgba(10,31,43,.14); --g2: rgba(10,31,43,.04); }
 html.light .slog .biru { color: #14577F; } html.light .slog .hijau { color: #0B6B4C; } html.light .slog .kuning { color: #7A4B00; }
 html.light .slog .merah { color: #A3301D; } html.light .slog .ungu { color: #553099; }
 .slog-togol { font-size: .75rem; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; padding: .2rem 0; }
-.slog-butiran td { background: var(--g2); }
+.slog-butiran > td { background: var(--g2); }
 .slog-butiran .rekod { font-weight: 700; margin: .5rem 0 .2rem; }
 .slog-butiran table { width: auto; min-width: min(560px, 100%); margin-bottom: .5rem; }
 .slog-butiran table td, .slog-butiran table th { padding: .3rem .7rem .3rem 0; }
@@ -131,7 +131,7 @@ html.light .slog .merah { color: #A3301D; } html.light .slog .ungu { color: #553
   .slog-utama > tbody > tr { display: grid; grid-template-columns: 1fr auto; gap: .1rem .6rem; padding: .7rem .8rem; border-bottom: 1px solid var(--g); }
   .slog-utama > tbody > tr > td { padding: 0; border: 0; }
   .slog-utama > tbody > tr > td.lebar { grid-column: 1 / -1; }
-  .slog-utama > tbody > tr.slog-butiran { display: block; }
+  .slog-utama > tbody > tr.slog-butiran { display: block; background: var(--g2); } .slog-butiran > td { display: block; background: none; }
 }`
 
 export function paparSejarahLog(supabase, { toast = () => {} } = {}) {
