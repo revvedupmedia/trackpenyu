@@ -13,7 +13,7 @@ export const ROOT = new URL('../', import.meta.url).href
 
 // Versi app (tarikh keluaran). Naikkan setiap kali deploy perubahan yang
 // pengguna akan nampak; dipaparkan di login, portal dan panel admin.
-export const APP_VERSION = '2026.12.24.1'
+export const APP_VERSION = '2026.12.24.2'
 
 // Tandatangan pemilik, dipaparkan di login, portal dan penutup
 // Mod Pembentangan. Jangan buang (HAK-CIPTA.md).
