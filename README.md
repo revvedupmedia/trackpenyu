@@ -377,7 +377,7 @@ GitHub menjalankan semua ujian pada setiap push ke `main` (tab **Actions** →
 | Ujian | Apa yang disemak | Jalan secara lokal |
 |---|---|---|
 | **Database** (`tests/sql/`) | Bina dari snapshot + migration dalam PostgreSQL sebenar; semakan RLS (staf/kerani/lihat/admin/tanpa log masuk), audit, MFA langkah 2, Urus Staf, wajib tukar kata laluan, keselamatan fungsi; **setiap jadual ada dalam backup**; backup → `alat/pulih-backup.mjs` → database baharu sama dengan asal; pusingan penuh `export-schema.sql` | `PGHOST=... PGUSER=... bash tests/sql/run.sh` |
-| **Pelayar** (`tests/e2e/`) | Landing, login, MFA, log keluar automatik, log ralat, backup, Penyu (semua skrin, library), Minyak (Tahun, penapis, Excel, Semakan Data, pendua, resit dikecilkan, Import Setel) | `cd tests && npm ci && npx playwright test` |
+| **Pelayar** (`tests/e2e/`) | Landing, login, MFA, log keluar automatik, log ralat, backup, Penyu (semua skrin, library), Minyak (Tahun, penapis, Excel, Semakan Data, pendua, resit dikecilkan, Import Setel), teks jahat daripada staf kekal teks pada skrin admin | `cd tests && npm ci && npx playwright test` |
 | **Unit** (`tests/unit/`) | Pembaca resit Setel (teks sebenar tanpa data peribadi); alat pulih (SQL & muat naik fail); penjana Excel format rasmi (dropdown, formula, angka); tandatangan pemilik GMRSHK pada setiap skrin & fail kod | `cd tests && npm run unit` |
 | **CSS Penyu** | `penyu/tailwind.css` sepadan dengan kelas dalam kod | `bash tests/check-tailwind.sh` |
 

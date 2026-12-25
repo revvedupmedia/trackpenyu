@@ -355,7 +355,7 @@ async function setupAdmin() {
     status.hidden = false
     status.className = 'msg ' + (d === null || d > 30 ? 'msg-err' : 'msg-ok')
     status.innerHTML = d === null ? '⚠️ Belum pernah backup.'
-      : `${d > 30 ? '⚠️ ' : '✓ '}Backup terakhir ${d === 0 ? 'hari ini' : d + ' hari lalu'} oleh ${esc(last.by || '?')} (${(last.rows || 0).toLocaleString()} baris${last.files != null ? `, ${last.files} fail` : ''}).${d > 30 ? ' Disyorkan sebulan sekali.' : ''}`
+      : `${d > 30 ? '⚠️ ' : '✓ '}Backup terakhir ${d === 0 ? 'hari ini' : d + ' hari lalu'} oleh ${esc(last.by || '?')} (${(Number(last.rows) || 0).toLocaleString()} baris${last.files != null ? `, ${Number(last.files) || 0} fail` : ''}).${d > 30 ? ' Disyorkan sebulan sekali.' : ''}`
   }
   showLast()
 
@@ -405,7 +405,11 @@ async function setupAdmin() {
       const wb = XLSX.utils.book_new()
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Backup Portal LPP'], ['Dijana', stamp.toLocaleString('ms-MY')], ['Oleh', user.email], ['Versi app', APP_VERSION], ['Supabase', SUPABASE_URL], [], ...info]), 'Maklumat')
       // Excel untuk dibaca; JSON = salinan lengkap (sel Excel dihadkan 32,767 aksara).
-      const cell = (v) => v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v).slice(0, 32000) : v
+      // Had sel Excel 32,767 aksara; salinan JSON dalam ZIP kekal penuh.
+      const cell = (v) => {
+        const t = v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : v
+        return typeof t === 'string' ? t.slice(0, 32000) : t
+      }
       const sheet = (name, data) => {
         const cols = [...new Set(data.flatMap(r => Object.keys(r)))]
         XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cols, ...data.map(r => cols.map(c => cell(r[c])))]), name.slice(0, 31))
