@@ -6,7 +6,7 @@
 // ===========================================
 
 import { supabase as sb, requireApp, logout, APP_VERSION } from '../shared/auth.js';
-import { loadExcelJS, XL, xlHeader, xlTitle, xlPage, serialDate, downloadWorkbook } from './xl.js?v=20';
+import { loadExcelJS, XL, xlHeader, xlTitle, xlPage, serialDate, downloadWorkbook } from './xl.js?v=22';
 
 const MONTH_NAMES = ['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
 const RECEIPT_BUCKET = 'minyak-receipts';  // private: buka guna signed URL
@@ -157,6 +157,7 @@ function openAdminDialog() {
   if(addDialog.open)addDialog.close();
   if(detailDialog.open)detailDialog.close();
   adminDialog.showModal();
+  window.lppCatat?.('tab','Panel Admin Minyak');
   refreshLegacyStatus();
   loadAudit();
   // Tempoh laporan audit lalai = paparan semasa (bulan atau tahun).
@@ -177,7 +178,7 @@ document.getElementById('auditReportBtn').addEventListener('click',async()=>{
   if(from>to)return fail('Tarikh Dari mesti sebelum Hingga.');
   btn.disabled=true;btn.textContent='Menyedia laporan...';
   try{
-    const [ExcelJS,audit]=await Promise.all([loadExcelJS(),import('./audit.js?v=20')]);
+    const [ExcelJS,audit]=await Promise.all([loadExcelJS(),import('./audit.js?v=22')]);
     const data=await audit.collectAuditData(sb,from,to);
     if(!data.entries.length)throw new Error('Tiada entri dalam tempoh ini.');
     const {wb,summary}=audit.buildAuditWorkbook(ExcelJS,data,{user:state.currentUser?.email,version:APP_VERSION});
@@ -884,6 +885,7 @@ function openImport(){
   document.getElementById('importClaimAll').checked=false;
   importList.innerHTML='';
   importDialog.showModal();
+  window.lppCatat?.('tab','Import Setel');
 }
 
 async function addImportFiles(files){
@@ -1092,7 +1094,7 @@ async function saveImport(){
 // odometer songsang, tarikh masa depan, jumlah luar biasa, resit tiada, claim
 // lama tertunggak. Lencana pada butang = bilangan isu merah + kuning.
 const checkDialog=document.getElementById('checkDialog');
-document.getElementById('checkOpen').addEventListener('click',()=>{checkDialog.showModal();renderChecks();});
+document.getElementById('checkOpen').addEventListener('click',()=>{checkDialog.showModal();window.lppCatat?.('tab','Semakan Data Minyak');renderChecks();});
 document.getElementById('checkClose').addEventListener('click',()=>checkDialog.close());
 let chk={entries:[],deleted:[],issues:[]};
 
@@ -1290,6 +1292,7 @@ function openDetail(entry,isOwner){
     const recBox=document.createElement('div');
     recBox.innerHTML='<div class="detail-row"><span class="detail-label">Resit</span><span class="detail-value">Memuatkan...</span></div>';
     detailBody.appendChild(recBox);
+    window.lppCatat?.('tab','Resit minyak',{ringkas:`${entry.entry_date.split('-').reverse().join('/')} · RM${entry.amount}`});
     receiptLink(entry).then(url=>{
       if(curEntry!==entry)return;
       if(!url){recBox.innerHTML='<div class="detail-row"><span class="detail-label">Resit</span><span class="detail-value">Tidak dapat dibuka</span></div>';return;}

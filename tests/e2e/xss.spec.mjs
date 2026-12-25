@@ -66,12 +66,8 @@ test('Minyak: emel, nota, stesen dan pautan resit kerani kekal teks', async ({ p
   await tiadaSkrip(page)
 })
 
-test('Nama staf dalam Sejarah Log Masuk dan status backup kekal teks', async ({ page }) => {
-  const tables = { login_log: [{ id: 1, staff_id: KERANI.id, island: 'PTB', logged_in_at: `${bulanIni}-01T01:00:00Z`, staff_profiles: { full_name: JAHAT, island: 'PTB' } }],
-    app_settings: [{ key: 'last_backup', value: { at: `${bulanIni}-01T01:00:00Z`, by: JAHAT, rows: JAHAT, files: JAHAT } }] }
-  await bukaPenyu(page, tables, 'admin')
-  await expect(page.locator('body')).toContainText(JAHAT)
-  await tiadaSkrip(page)
+test('Status backup kekal teks', async ({ page }) => {
+  await boot(page, adminSession({ app_settings: [{ key: 'last_backup', value: { at: `${bulanIni}-01T01:00:00Z`, by: JAHAT, rows: JAHAT, files: JAHAT } }] }))
   await page.goto('portal.html')
   await expect(page.locator('#backupStatus')).toContainText('Backup terakhir')
   await tiadaSkrip(page)

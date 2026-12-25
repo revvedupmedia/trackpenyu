@@ -551,6 +551,22 @@ document.addEventListener('keydown', (e) => {
   if (goBack()) e.preventDefault()
 })
 
+// Sejarah Log: tab apa yang dilihat, sekali setiap kali bertukar tab atau pulau.
+const NAMA_TAB = { island: 'Pilih Pulau', entry: 'Entri', entries: 'Log Entri', editentry: 'Ubah Entri', monthdetail: 'Butiran Bulan', dashboard: 'Dashboard', admin: 'Admin' }
+let tabDicatat = ''
+function catatTab(route, sub = '') {
+  const nama = NAMA_TAB[route] || NAMA_TAB.entry
+  // Dashboard & Butiran Bulan boleh memaparkan pulau lain daripada pulau pilihan.
+  const pulau = route === 'island' ? null
+    : route === 'monthdetail' ? state.viewMonth?.island || state.island
+    : route === 'dashboard' && VIEW_ALL_ROLES.includes(state.profile?.role) ? state.viewIsland || state.island
+    : state.island
+  const kunci = nama + sub + pulau
+  if (kunci === tabDicatat) return
+  tabDicatat = kunci
+  window.lppCatat?.('tab', nama + (sub ? ': ' + sub : ''), { pulau })
+}
+
 let lastRoute = null, renderTok = 0
 async function render(route) {
   // Skrin lama (login di sini dulu) => halaman login bersama.
@@ -594,6 +610,7 @@ async function render(route) {
   app.innerHTML = ''
   const el = await (screens[route] || screenEntry)()
   if (tok !== renderTok) return // skrin lain diminta semasa menunggu: jangan tindih
+  catatTab(route, route === 'admin' && state.profile?.role === 'admin' ? { pres: 'Pembentangan', log: 'Sejarah Log' }[state.adminTab] : '')
   app.appendChild(el)
   window.lppIntroSiap?.() // animasi pembukaan boleh keluar: skrin pertama sudah ada
 }
@@ -2547,7 +2564,6 @@ async function screenAdmin() {
   const year = new Date().getFullYear()
   const { data: t } = await supabase.from('targets').select('*').eq('year', year).eq('island', state.island).maybeSingle()
   const { data: mt } = await supabase.from('monthly_targets').select('*').eq('year', year).eq('island', state.island)
-  const { data: logins } = await supabase.from('login_log').select('*, staff_profiles(full_name, island)').order('logged_in_at', { ascending: false }).limit(20)
 
   const wrap = document.createElement('div')
   wrap.innerHTML = `
@@ -2558,9 +2574,11 @@ async function screenAdmin() {
     ${isKerani ? '' : `<div class="seg mb-5" id="adminTabs">
       <button type="button" data-t="data">Data &amp; Tetapan</button>
       <button type="button" data-t="pres">Pembentangan</button>
+      <button type="button" data-t="log">Sejarah Log</button>
     </div>`}
     <div id="adminBody" class="space-y-5 stagger"></div>
-    <div id="adminPres" class="space-y-5 hidden"></div>`
+    <div id="adminPres" class="space-y-5 hidden"></div>
+    <div id="adminLog" class="hidden"></div>`
   const body = wrap.querySelector('#adminBody')
 
   async function loadMonthlyTargets(yr, isl) {
@@ -3446,14 +3464,6 @@ async function screenAdmin() {
   } // end !isKerani (import history + legacy)
 
   if (!isKerani) {
-  const historyRows = (logins||[]).map(l => {
-    const name = presEsc(l.staff_profiles?.full_name || 'Tidak diketahui')
-    const island = l.staff_profiles?.island || l.island || '-'
-    const time = new Date(l.logged_in_at).toLocaleString('ms-MY')
-    return `<div class="flex justify-between border-b border-white/10 pb-2 text-sm"><span>${name} <span class="opacity-60">(${island})</span></span><span class="opacity-70 tabular-num">${time}</span></div>`
-  }).join('') || '<div class="text-sm opacity-70">Belum ada rekod log masuk.</div>'
-  body.appendChild(card(`<h2 class="font-display text-lg mb-3">Sejarah Log Masuk Staf</h2><div class="space-y-2">${historyRows}</div>`))
-
   body.appendChild(card(`
     <h2 class="font-display text-lg mb-3">Video Latar Belakang</h2>
     <p class="text-sm opacity-70">Ganti fail <code class="bg-black/30 px-1 rounded">assets/background.mp4</code> dalam repo, then:</p>
@@ -3580,9 +3590,26 @@ git push</pre>
       tabs.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.t === t))
       body.classList.toggle('hidden', t !== 'data')
       presBody.classList.toggle('hidden', t !== 'pres')
+      logBody.classList.toggle('hidden', t !== 'log')
+      if (t === 'log') bukaLog()
     }
-    tabs.querySelectorAll('button').forEach(b => b.onclick = () => showTab(b.dataset.t))
-    showTab(state.adminTab === 'pres' ? 'pres' : 'data')
+    const logBody = wrap.querySelector('#adminLog')
+    let logDimuat = false
+    const bukaLog = async () => {
+      if (logDimuat) return
+      logDimuat = true
+      try {
+        const { paparSejarahLog } = await import('./sejarah-log.js?v=1')
+        const el = paparSejarahLog(supabase)
+        logBody.replaceChildren(el)
+        await el.mula()
+      } catch (err) {
+        logDimuat = false
+        logBody.textContent = 'Gagal memuatkan Sejarah Log: ' + err.message
+      }
+    }
+    tabs.querySelectorAll('button').forEach(b => b.onclick = () => { showTab(b.dataset.t); catatTab('admin', b.dataset.t === 'data' ? '' : b.textContent) })
+    showTab(['pres', 'log'].includes(state.adminTab) ? state.adminTab : 'data')
   }
   wrap.insertAdjacentHTML('beforeend', `<p class="text-center text-xs opacity-60 mt-6">Penyu Tracker · versi ${APP_VERSION}</p>`)
   return wrap
@@ -3965,6 +3992,7 @@ async function generatePresDeck(island, year) {
 
   const fname = `Pembentangan-${island}-${year}.pptx`
   await pptx.writeFile({ fileName: fname })
+  window.lppCatat?.('muat_turun', 'PowerPoint', { ringkas: fname })
   return fname
 }
 
@@ -4042,6 +4070,7 @@ async function exportToExcel(island, year) {
   a.href = url
   a.download = `Penyu-${island}-${year}.xlsx`
   document.body.appendChild(a); a.click(); a.remove()
+  window.lppCatat?.('muat_turun', 'Excel Penyu', { ringkas: a.download })
 }
 
 
@@ -4390,6 +4419,7 @@ function yearSummary(months, year) {
 }
 
 async function openPresentation(opts = {}) {
+  window.lppCatat?.('tab', 'Mod Pembentangan')
   injectPresStyles()
   document.getElementById('pres')?.remove()
   const thisYear = new Date().getFullYear()

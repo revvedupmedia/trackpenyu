@@ -23,6 +23,7 @@ export const BACKUP_TABLES = [
   'minyak_entries_audit',
   'staff_audit',
   'client_errors',
+  'activity_log',
 ]
 
 // Format fail backup. Naikkan jika bentuk JSON berubah (alat pulih menyemaknya).

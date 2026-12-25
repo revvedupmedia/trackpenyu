@@ -118,11 +118,11 @@ set check_function_bodies = off;$h$,
   select 10, t.relname || '.' || tg.tgname, pg_get_triggerdef(tg.oid, true) || ';'
   from tbl t join pg_trigger tg on tg.tgrelid = t.oid
   where not tg.tgisinternal
-  -- Trigger kita pada auth.users (cth padam tanda wajib tukar kata laluan).
+  -- Trigger kita pada jadual auth (tanda wajib tukar kata laluan, Sejarah Log).
   union all
-  select 10, 'auth.users.' || tg.tgname, pg_get_triggerdef(tg.oid, true) || ';'
+  select 10, tg.tgrelid::regclass || '.' || tg.tgname, pg_get_triggerdef(tg.oid, true) || ';'
   from pg_trigger tg join pg_proc p on p.oid = tg.tgfoid join pg_namespace n on n.oid = p.pronamespace
-  where tg.tgrelid = 'auth.users'::regclass and not tg.tgisinternal and n.nspname = 'public'
+  where tg.tgrelid in ('auth.users'::regclass, 'auth.mfa_factors'::regclass) and not tg.tgisinternal and n.nspname = 'public'
 
   -- 11. Row Level Security
   union all
@@ -157,7 +157,7 @@ set check_function_bodies = off;$h$,
   -- semua orang boleh EXECUTE, jadi sekatan mesti dieksport secara jelas).
   union all
   select 14, '~fn.' || f.proname || '(' || pg_get_function_identity_arguments(f.oid) || ')',
-    format('revoke§ execute on function public.%I(%s) from public, anon;', f.proname, pg_get_function_identity_arguments(f.oid))
+    format('revoke§ execute on function public.%I(%s) from public, anon, authenticated;', f.proname, pg_get_function_identity_arguments(f.oid))
     || case when g.roles <> '' then format(E'\ngrant§ execute on function public.%I(%s) to %s;', f.proname, pg_get_function_identity_arguments(f.oid), g.roles) else '' end
   from fn f
   cross join lateral (select concat_ws(', ',

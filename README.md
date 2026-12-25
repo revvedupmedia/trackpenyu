@@ -176,6 +176,20 @@ Rekod mileage dan minyak (Diesel & RON95 bot) bersama resit.
   boleh tukar kata laluan sendiri: Portal → **🔑 Tukar kata laluan**, atau
   Penyu → bar bawah **🔑** (staf/lihat). Kata laluan semasa disemak dahulu.
   Ujian: `tests/sql/kata-laluan.sql`, `tests/e2e/kata-laluan.spec.mjs`.
+- **Sejarah Log** (Penyu Tracker → Admin → Sejarah Log; admin dengan MFA
+  sahaja). Log masuk, tukar kata laluan dan setiap tambah/ubah/padam data
+  Penyu, Minyak, staf dan tetapan direkod oleh **database** (trigger), jadi
+  tidak boleh dielak dari app, termasuk perubahan terus di Supabase. Tab yang
+  dilihat, muat turun dan log keluar **dilapor oleh app** (`catat()` dalam
+  `shared/auth.js`). Tiada sesiapa boleh mengubah atau memadam log dari app.
+  Jika merekod gagal, kerja staf tetap disimpan dan ralat masuk Log Ralat.
+  Supabase tidak memberitahu siapa menukar kata laluan: rekodnya atas nama
+  akaun itu, sama ada ditukar sendiri atau direset di Supabase. Menukar kata
+  laluan sendiri menambah satu rekod "Log masuk" (semakan kata laluan semasa).
+  Rekod "lihat tab" disimpan 180 hari, yang lain terus. Tidak direkod:
+  cubaan log masuk yang gagal (lihat Supabase → Logs → Auth) dan bacaan data
+  terus melalui API. Ujian: `tests/sql/sejarah-log.sql`,
+  `tests/e2e/sejarah-log.spec.mjs`.
 - **Log keluar automatik** selepas 30 minit tanpa aktiviti (amaran 1 minit
   sebelum). Tetapan: `IDLE_MINUTES` dalam `shared/auth.js`.
 - Nombor versi app: `APP_VERSION` dalam `shared/auth.js` (naikkan setiap deploy).
@@ -222,6 +236,9 @@ daripada snapshot (senarai sama dalam `tests/sql/run.sh` → `MIGRATIONS`):
 3. `migration-tukar-kata-laluan.sql` — **wajib tukar kata laluan** pada
    log masuk pertama (staf baru didaftar & akaun belum pernah log masuk);
    butang admin "Wajib tukar kata laluan" dalam Urus Staf
+4. `migration-sejarah-log.sql` — **Sejarah Log**: jadual `activity_log`
+   (siapa log masuk, lihat tab apa, tambah/ubah/padam data apa). Log lama
+   disalin sekali. Run **sebelum** app versi 2026.12.24.3 dideploy
 
 Snapshot ini sudah termasuk **MFA admin langkah 2**
 (`migration-mfa-admin-wajib.sql`): database hanya beri kuasa admin kepada sesi

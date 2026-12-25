@@ -21,6 +21,8 @@ function query(table) {
     is(c, v) { st.filters.push((r) => (r[c] ?? null) === v); return b },
     in(c, vs) { const s = vs.map(String); st.filters.push((r) => s.includes(String(r[c]))); return b },
     gte(c, v) { st.filters.push((r) => r[c] >= v); return b },
+    lt(c, v) { st.filters.push((r) => r[c] < v); return b },
+    ilike(c, v) { const re = new RegExp('^' + v.replace(/\\(.)|%|_|[.*+?^${}()|[\]]/g, (m, x) => x ? x.replace(/\W/, '\\$&') : m === '%' ? '.*' : m === '_' ? '.' : '\\' + m) + '$', 'is'); st.filters.push((r) => re.test(r[c] ?? '')); return b },
     lte(c, v) { st.filters.push((r) => r[c] <= v); return b },
     not(c, op, v) { st.filters.push((r) => (r[c] ?? null) !== v); return b },
     order(c, o = {}) { st.order.push([c, o.ascending !== false]); return b },

@@ -60,4 +60,5 @@ export async function downloadWorkbook(wb, filename) {
   a.download = filename
   document.body.appendChild(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
+  window.lppCatat?.('muat_turun', 'Excel Minyak', { ringkas: filename })
 }
